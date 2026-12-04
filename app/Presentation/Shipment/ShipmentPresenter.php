@@ -96,6 +96,12 @@ final class ShipmentPresenter extends BasePresenter
     {
         $this->template->row = $this->owned($id);
         $this->template->history = $this->shipments->history((int) $this->getUser()->getId(), $id);
+        $this->template->pin = null;
+        try {
+            $this->template->pin = $this->codes->reveal((int) $this->getUser()->getId(), $id);
+        } catch (DomainException $e) {
+            $this->flashMessage($e->getMessage());
+        }
     }
 
     public function actionEdit(int $id): void
@@ -125,21 +131,6 @@ final class ShipmentPresenter extends BasePresenter
             $this->error($e->getMessage(), 404);
         }
         $this->redirect('default');
-    }
-
-    public function actionCode(int $id): void
-    {
-        $row = $this->owned($id);
-        $this->template->row = $row;
-        $this->template->pin = null;
-        if ($this->getHttpRequest()->isMethod('POST')) {
-            try {
-                $this->template->pin = $this->codes->reveal((int) $this->getUser()->getId(), $id);
-            } catch (DomainException $e) {
-                $this->flashMessage($e->getMessage());
-                $this->redirect('detail', $id);
-            }
-        }
     }
 
     private function owned(int $id): \Nette\Database\Row

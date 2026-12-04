@@ -20,10 +20,6 @@
         <div class="col-5 col-sm-4 d-flex flex-column align-items-end justify-content-between gap-1">
             <div class="d-flex align-items-center gap-2">
                 <strong n:if="$pin !== null" class="font-monospace fs-5 text-break"><span class="visually-hidden">Výdejní kód </span>{$pin}</strong>
-                <form n:if="$detail && $row->has_pin" action="{link code $row->id}" method="post">
-                    <input type="hidden" name="csrf" value="{$csrf}">
-                    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-key" aria-hidden="true"></i> Ukázat kód</button>
-                </form>
                 <div class="dropdown">
                     <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Akce zásilky {$row->tracking_number ?? $row->order_reference}"><i class="bi bi-list" aria-hidden="true"></i></button>
                     <div class="dropdown-menu dropdown-menu-end">
