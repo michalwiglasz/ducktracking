@@ -60,6 +60,13 @@ $expected = $parser->parse($original);
 expect($expected?->status === ShipmentStatus::InTransit && $expected->eventKind === 'delivery_attempt_failed'
     && $expected->deliveryWindowStart === null, 'Neúspěšný pokus ponechá zásilku v přepravě.');
 expect($parser->parse($forward($forwardedBody)) == $expected, 'Přeposlané avízo použije původní čas, předmět i tělo.');
+$mapTarget = '<https://maps.example.org/search/' . str_repeat('a', 280) . '>';
+$place = " Název: Test & spol. Adresa: Testovací 12/A <#m_-123_>\n{$mapTarget}12345 Město <#m_-123_> Mapa: zde";
+$addressNotice = $parser->parse($forward($forwardedBody . $place));
+expect($addressNotice?->pickupName === 'Test & spol.' && $addressNotice->pickupAddress === 'Testovací 12/A 12345 Město',
+    'Dlouhý cíl mapy a interní odkazy Gmailu nesmí přerušit čtení viditelné adresy.');
+expect($addressNotice == $parser->parse($forward($forwardedBody . str_replace('<#m_-123_>', '<#m_-456_>', $place))),
+    'Různé interní odkazy stejného avíza nemění identitu události.');
 $html = '<div>' . nl2br(htmlspecialchars($forwardedBody), false) . '</div>';
 expect($parser->parse($forward($html, 'text/html')) == $expected, 'Přeposlané HTML avízo.');
 $attached = "From: user@example.org\r\nSubject: Fwd: PPL\r\nContent-Type: multipart/mixed; boundary=testmail\r\n\r\n"

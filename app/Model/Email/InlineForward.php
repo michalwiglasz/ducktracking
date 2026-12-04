@@ -45,7 +45,9 @@ final class InlineForward
         if (!$date || !filter_var($from, FILTER_VALIDATE_EMAIL)) {
             return null;
         }
-        return new EmailMessage(strtolower($from), $headers['subject'], $date, trim(preg_replace('/\s+/u', ' ', $sections[1])));
+        // Gmail appends link targets to visible text in the plain-text copy.
+        $body = preg_replace('~<(?:https?://|#m_)[^<>\s]*>~iu', ' ', $sections[1]);
+        return new EmailMessage(strtolower($from), $headers['subject'], $date, trim(preg_replace('/\s+/u', ' ', $body)));
     }
 
     private static function date(string $value): ?DateTimeImmutable

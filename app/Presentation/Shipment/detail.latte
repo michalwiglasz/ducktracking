@@ -3,7 +3,7 @@
 {include '_card.latte', row: $row, pin: null, detail: true}
 <h2 class="h5 mt-4">Historie zásilky</h2>
 <ol class="list-group">
-<li class="list-group-item" n:foreach="$history as $event"><strong>{if $event->event_kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->event_kind === 'delivery_attempt_failed'}Neúspěšný pokus o doručení{elseif $event->status}{var $eventStatus = DuckTracking\Model\Shipment\ShipmentStatus::from($event->status)}<i class="bi bi-{$eventStatus->icon()}" aria-hidden="true"></i> {$eventStatus->label()}{elseif $event->event_kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
+<li class="list-group-item" n:foreach="$history as $event"><strong>{if $event->event_kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->event_kind === 'delivery_attempt_failed'}Neúspěšný pokus o doručení{elseif $event->status}{DuckTracking\Model\Shipment\ShipmentStatus::from($event->status)->label()}{elseif $event->event_kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
 <span class="d-block text-body-secondary small">{($event->occurred_at ?? $event->received_at)|pragueTime} · {$event->source === 'manual' ? 'Ručně' : 'E-mail'}</span>
 <span class="d-block text-body-secondary small" n:if="$event->estimated_delivery_at">Odhad doručení: {$event->estimated_delivery_at|pragueTime}</span>
 <span class="d-block text-body-secondary small" n:if="$event->delivery_window_start_at && $event->delivery_window_end_at">Doručení: {$event->delivery_window_start_at|pragueTime} – {$event->delivery_window_end_at|pragueTime}</span>

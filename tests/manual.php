@@ -118,7 +118,7 @@ try {
     $edit = $detail . '/upravit';
     $db->prepare("UPDATE shipments SET status='ready_for_pickup' WHERE id=?")->execute([$active->id]);
     [, $overview] = $request();
-    check(str_contains($overview, 'bg-warning-subtle border-warning') && str_contains($overview, 'bi-geo-alt-fill'), 'Zvýraznění a ikona zásilky k vyzvednutí.');
+    check(str_contains($overview, 'bg-warning-subtle border-warning') && !str_contains($overview, 'bi-geo-alt-fill'), 'Zvýraznění zásilky k vyzvednutí bez ikony stavu.');
     $db->prepare("UPDATE shipments SET status='registered' WHERE id=?")->execute([$active->id]);
     $receive = $detail . '/prevzit';
     $reveal = $detail . '/kod';

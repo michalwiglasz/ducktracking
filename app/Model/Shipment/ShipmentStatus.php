@@ -23,18 +23,6 @@ enum ShipmentStatus: string
         return $this !== self::Delivered && array_search($next, $phases, true) >= array_search($this, $phases, true);
     }
 
-    public function icon(): string
-    {
-        return match ($this) {
-            self::Registered => 'clipboard',
-            self::Preparing => 'box-seam',
-            self::Shipped => 'box-arrow-up-right',
-            self::InTransit => 'truck',
-            self::ReadyForPickup => 'geo-alt-fill',
-            self::Delivered => 'check-circle-fill',
-        };
-    }
-
     public function label(): string
     {
         return match ($this) {
