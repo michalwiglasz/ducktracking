@@ -42,3 +42,12 @@ Integrační test vytvoří vlastní dočasné účty, používá skutečnou Mar
 ## Diagnostika
 
 Volba development zapíná lokální Tracy lištu. Produkční režim zapisuje do var/log mimo www. Cestu lze změnit položkou log_dir v config.local.php. Adresář musí být zapisovatelný pro webové PHP.
+
+## Vyzkoušení e-mailového parseru
+
+Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výstup uvádí dopravce, druh události a stav. Osobní údaje ani výdejní kód se nevypisují.
+
+```sh
+docker compose exec -T web php bin/inspect-email.php < zprava.eml
+docker compose exec -T web php tests/ppl-email.php
+```

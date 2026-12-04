@@ -25,5 +25,9 @@ services:
     - DuckTracking\Model\Carrier\Zasilkovna
     - DuckTracking\Model\Carrier\CarrierRegistry(typed(DuckTracking\Model\Carrier\Carrier))
 
+    - DuckTracking\Model\Email\MimeDecoder
+    - DuckTracking\Model\Carrier\PplEmailParser
+    - DuckTracking\Model\Email\EmailParser(parsers: typed(DuckTracking\Model\Email\CarrierEmailParser))
+
 tracy:
     keysToHide: [password, db_password, dbPassword, key, secretKey, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode]

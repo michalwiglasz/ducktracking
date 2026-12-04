@@ -60,3 +60,9 @@ Zpracování zprávy a zápis změn uzavřít v jedné transakci. Čas poslední
 ## Pořadí realizace
 
 [Plán implementace](implementace.md) uvádí závislosti, použitelné milníky a ověření každé fáze.
+
+## Rozhraní pro parsování e-mailů
+
+Vstupem služby EmailParser je obsah jedné zprávy .eml. EmailDecoder převádí MIME, znakovou sadu a kódování hlaviček na EmailMessage s adresou From, předmětem, datem a textem. CarrierEmailParser přijímá EmailMessage a vrací ShipmentNotice nebo null pro cizí či nerozpoznanou šablonu. Další implementaci stačí zaregistrovat jako službu v services.neon. DI předá všechny parsery společnému vstupu.
+
+ShipmentNotice obsahuje kód dopravce, číslo zásilky, ShipmentStatus, druh události a volitelné údaje pro přehled. Časy jsou v UTC. U PPL se připomínka liší od první výzvy druhem události, obě potvrzují možnost vyzvednutí. From a předmět slouží k rozpoznání šablony. Před automatickým zápisem musí import nezávisle vyhodnotit důvěryhodnost zprávy a vlastníka schránky. Parser provádí pouze lokální čtení.
