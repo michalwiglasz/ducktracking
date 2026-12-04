@@ -1,5 +1,12 @@
-<article n:class="card, mb-2, $row->status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup->value ? 'bg-warning-subtle border-warning'">
-    {var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
+{var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
+{var $readyForPickup = $status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup}
+{var $daysRemaining = $readyForPickup && $row['pickup_until']? ($row['pickup_until']|pragueDaysRemaining) : null}
+
+<article n:class="card, mb-2, match(true) {
+        $readyForPickup == false => '',
+        $daysRemaining <= 2 => 'bg-danger-subtle border-danger',
+        default => 'bg-warning-subtle border-warning',
+    }">
     <div class="card-body row g-0 flex-nowrap justify-content-between gap-2 p-2 px-sm-3">
         <div class="col text-break">
             {var $title = ($row->sender ?: 'Neznámý odesílatel') . ' - ' . ($row->tracking_number ?? $row->order_reference)}
@@ -12,7 +19,21 @@
                     <a class="link-body-emphasis" n:href="detail $row->id">{$title}</a>
                 </h3>
             {/if}
-            <p class="small text-body-secondary mb-0">{$status->label()}</p>
+            <p class="small text-body-secondary mb-0">
+                {$status->label()}
+                {if $daysRemaining !== null}
+                    do {$row['pickup_until']|pragueTime}
+                    {if $daysRemaining === 0}
+                        <b>(dnes)</b>
+                    {elseif $daysRemaining === 1}
+                        <b>(zítra)</b>
+                    {elseif $daysRemaining <= 4}
+                        <b>({$daysRemaining} dny)</b>
+                    {else}
+                        <b>({$daysRemaining} dní)</b>
+                    {/if}
+                {/if}
+            </p>
             <p n:if="$status === DuckTracking\Model\Shipment\ShipmentStatus::InTransit && $row->current_notice === 'delivery_attempt_failed'" class="small text-warning-emphasis mb-0">Neúspěšný pokus o doručení</p>
             {var $place = implode(', ', array_unique(array_filter([$row->pickup_name, $row->pickup_address])))}
             <p n:if="$place !== ''" class="small mb-0"><span class="visually-hidden">Místo doručení: </span>{$place}</p>
