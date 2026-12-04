@@ -4,47 +4,77 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Shipment;
 
 use DomainException;
+use DuckTracking\Model\Carrier\CarrierRegistry;
 use Nette\Database\Connection;
 use Nette\Database\Row;
 
 final class ShipmentRepository
 {
-    public function __construct(private Connection $db) {}
+    public function __construct(private Connection $db, private CarrierRegistry $carriers) {}
 
-    private const ARCHIVED = "status = 'delivered' AND COALESCE(status_at, created_at) < UTC_TIMESTAMP() - INTERVAL 3 DAY";
+    private const ARCHIVE_CUTOFF = 'UTC_TIMESTAMP() - INTERVAL 3 DAY';
 
     private const CURRENT_NOTICE = "(SELECT e.event_kind FROM shipment_events e WHERE e.shipment_id = s.id
-        AND e.source = 'email' AND e.status = s.status AND COALESCE(e.occurred_at, e.received_at) = s.last_notice_at
+        AND e.source = 'email' AND e.status = s.status AND e.event_at = s.last_notice_at
         ORDER BY e.id DESC LIMIT 1) AS current_notice";
 
-    /** @return list<Row> */
+    private const CODE_MASK = "(SELECT c.display_mask FROM shipment_pickup_credentials c WHERE c.shipment_id = s.id
+        AND s.status <> 'delivered' AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS code_mask";
+
+    /** @return list<Shipment> */
     public function overview(int $owner): array
     {
-        return $this->db->fetchAll('SELECT s.*, ' . self::CURRENT_NOTICE . ' FROM shipments s WHERE user_id = ? AND NOT (' . self::ARCHIVED . ')
-            ORDER BY COALESCE(status_at, created_at) DESC, id DESC', $owner);
+        $open = array_filter(ShipmentStatus::cases(), static fn(ShipmentStatus $s) => $s !== ShipmentStatus::Delivered);
+        $rows = $this->db->fetchAll('SELECT s.*, ' . self::CURRENT_NOTICE . ', ' . self::CODE_MASK . '
+            FROM shipments s WHERE s.user_id = ? AND (s.status IN (?) OR (s.status = ? AND s.status_at >= ' . self::ARCHIVE_CUTOFF . '))
+            ORDER BY s.status_at DESC, s.id DESC', $owner, array_column($open, 'value'), ShipmentStatus::Delivered->value);
+        return array_map($this->mapShipment(...), $rows);
     }
 
-    /** @return list<Row> */
+    /** @return list<Shipment> */
     public function archive(int $owner): array
     {
-        return $this->db->fetchAll('SELECT * FROM shipments WHERE user_id = ? AND ' . self::ARCHIVED . '
-            ORDER BY COALESCE(status_at, created_at) DESC, id DESC', $owner);
+        $rows = $this->db->fetchAll('SELECT s.* FROM shipments s WHERE s.user_id = ? AND s.status = ? AND s.status_at < ' . self::ARCHIVE_CUTOFF . '
+            ORDER BY s.status_at DESC, s.id DESC', $owner, ShipmentStatus::Delivered->value);
+        return array_map($this->mapShipment(...), $rows);
     }
 
-    public function owned(int $owner, int $id): Row
+    public function owned(int $owner, int $id): Shipment
     {
-        return $this->db->fetch('SELECT s.*, ' . self::CURRENT_NOTICE . ', EXISTS(SELECT 1 FROM shipment_pickup_credentials c WHERE s.status <> \'delivered\' AND c.shipment_id = s.id
-            AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
+        $row = $this->db->fetch('SELECT s.*, ' . self::CURRENT_NOTICE . ', ' . self::CODE_MASK . '
             FROM shipments s WHERE s.user_id = ? AND s.id = ?', $owner, $id)
             ?? throw new DomainException('Zásilka nebyla nalezena.');
+        return $this->mapShipment($row);
     }
 
-    /** @return list<Row> */
+    public function findForImport(int $owner, string $carrier, ?string $number, ?string $order): ?Shipment
+    {
+        $this->db->query('SELECT id FROM users WHERE id = ? FOR UPDATE', $owner);
+        if ($number !== null) {
+            $row = $this->db->fetch('SELECT * FROM shipments WHERE user_id = ? AND carrier = ? AND tracking_key = ? FOR UPDATE',
+                $owner, $carrier, $number);
+        } else {
+            $matches = $this->db->fetchAll('SELECT * FROM shipments WHERE user_id = ? AND carrier = ? AND order_reference = ? LIMIT 2 FOR UPDATE',
+                $owner, $carrier, $order);
+            if (count($matches) > 1) {
+                throw new DomainException('Objednávka má více zásilek. Avízo nelze jednoznačně přiřadit.');
+            }
+            $row = $matches[0] ?? null;
+        }
+        return $row ? $this->mapShipment($row) : null;
+    }
+
+    private function mapShipment(Row $row): Shipment
+    {
+        return Shipment::fromRow($row, $this->carriers->get($row->carrier));
+    }
+
+    /** @return list<ShipmentEvent> */
     public function history(int $owner, int $id): array
     {
-        return $this->db->fetchAll('SELECT e.* FROM shipment_events e JOIN shipments s ON s.id = e.shipment_id
-            WHERE s.user_id = ? AND s.id = ? ORDER BY COALESCE(e.occurred_at, e.received_at) DESC, e.id DESC',
-            $owner, $id);
+        $rows = $this->db->fetchAll('SELECT e.* FROM shipment_events e JOIN shipments s ON s.id = e.shipment_id
+            WHERE s.user_id = ? AND s.id = ? ORDER BY e.event_at DESC, e.id DESC', $owner, $id);
+        return array_map(ShipmentEvent::fromRow(...), $rows);
     }
 
     public function save(int $owner, ?int $id, array $values): int

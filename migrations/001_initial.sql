@@ -19,7 +19,7 @@ CREATE TABLE shipments (
  source ENUM('manual','email') NOT NULL DEFAULT 'manual',
  status ENUM('registered','preparing','shipped','in_transit','ready_for_pickup','delivered') NOT NULL DEFAULT 'registered',
  status_before_delivery VARCHAR(32),
- status_at DATETIME,
+ status_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  last_notice_at DATETIME,
  estimated_delivery_at DATETIME,
  delivery_window_start_at DATETIME,
@@ -31,7 +31,7 @@ CREATE TABLE shipments (
  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
  UNIQUE(user_id,carrier,tracking_key),
  INDEX(user_id,carrier,order_reference),
- INDEX(user_id,created_at),
+ INDEX shipment_status_time(user_id,status,status_at,id),
  CHECK (tracking_number IS NOT NULL OR order_reference IS NOT NULL),
  CHECK ((delivery_window_start_at IS NULL AND delivery_window_end_at IS NULL) OR
         (delivery_window_start_at IS NOT NULL AND delivery_window_end_at IS NOT NULL AND delivery_window_end_at > delivery_window_start_at))
@@ -40,6 +40,7 @@ CREATE TABLE shipments (
 CREATE TABLE shipment_pickup_credentials (
  shipment_id BIGINT UNSIGNED PRIMARY KEY,
  ciphertext BLOB NOT NULL,
+ display_mask VARCHAR(128) CHARACTER SET ascii NOT NULL,
  nonce BINARY(24) NOT NULL,
  key_version SMALLINT UNSIGNED NOT NULL DEFAULT 1,
  source ENUM('manual','email') NOT NULL,
@@ -65,7 +66,8 @@ CREATE TABLE shipment_events (
  pickup_until DATETIME,
  location VARCHAR(255),
  UNIQUE(shipment_id,source,event_key),
- INDEX(shipment_id,occurred_at),
+ event_at DATETIME AS (COALESCE(occurred_at,received_at)) PERSISTENT,
+ INDEX shipment_event_time(shipment_id,event_at,id),
  FOREIGN KEY (shipment_id) REFERENCES shipments(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

@@ -1,0 +1,68 @@
+<?php
+declare(strict_types=1);
+
+namespace DuckTracking\Model\Shipment;
+
+use DateTimeInterface;
+use DuckTracking\Model\Carrier\Carrier;
+use Nette\Database\Row;
+
+final readonly class Shipment
+{
+	public function __construct(
+		public int $id,
+		public Carrier $carrier,
+		public ShipmentStatus $status,
+		public ?string $trackingNumber,
+		public ?string $orderReference,
+		public ?string $label,
+		public ?string $sender,
+		public ?string $trackingUrl,
+		public ?string $pickupName,
+		public ?string $pickupAddress,
+		public ?DateTimeInterface $pickupUntil,
+		public ?DateTimeInterface $estimatedDeliveryAt,
+		public ?DateTimeInterface $deliveryWindowStart,
+		public ?DateTimeInterface $deliveryWindowEnd,
+		public ?DateTimeInterface $lastNoticeAt,
+		public ?string $statusBeforeDelivery,
+		public ?string $currentNotice,
+		public ?string $codeMask,
+	) {}
+
+
+	public static function fromRow(Row $row, Carrier $carrier): self
+	{
+		return new self($row->id, $carrier, ShipmentStatus::from($row->status), $row->tracking_number,
+			$row->order_reference, $row->label, $row->sender, $row->tracking_url, $row->pickup_name,
+			$row->pickup_address, $row->pickup_until, $row->estimated_delivery_at, $row->delivery_window_start_at,
+			$row->delivery_window_end_at, $row->last_notice_at, $row->status_before_delivery, $row->current_notice ?? null,
+			$row->code_mask ?? null);
+	}
+
+
+	public function getTrackingUrl(): ?string
+	{
+		return $this->carrier->trackingUrl($this->trackingUrl, $this->trackingNumber, $this->orderReference);
+	}
+
+
+	public function getReference(): string
+	{
+		return $this->trackingNumber ?? $this->orderReference;
+	}
+
+
+	public function getDescription(): string
+	{
+		return ($this->sender ?: $this->carrier->label) . ' - ' . $this->getReference();
+	}
+
+
+	public function getFormDefaults(): array
+	{
+		return ['carrier' => $this->carrier->code, 'tracking_number' => $this->trackingNumber,
+			'order_reference' => $this->orderReference, 'label' => $this->label, 'sender' => $this->sender,
+			'tracking_url' => $this->trackingUrl];
+	}
+}

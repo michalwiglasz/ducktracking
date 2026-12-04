@@ -1,17 +1,17 @@
-{var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
+{var $status = $row->status}
 {var $readyForPickup = $status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup}
-{var $daysRemaining = $readyForPickup && $row['pickup_until']? ($row['pickup_until']|pragueDaysRemaining) : null}
+{var $daysRemaining = $readyForPickup && $row->pickupUntil? ($row->pickupUntil|pragueDaysRemaining) : null}
 
 <article n:class="card, mb-2, match(true) {
         $readyForPickup == false => '',
-        $daysRemaining <= 2 => 'bg-danger-subtle border-danger',
+        $daysRemaining !== null && $daysRemaining <= 2 => 'bg-danger-subtle border-danger',
         default => 'bg-warning-subtle border-warning',
     }">
     <div class="card-body g-0 flex-nowrap justify-content-between gap-2 p-2 px-sm-3">
         <div class="row">
             <div class="col text-break">
-                {var $title = $title = $row->sender && $row->label ? "$row->label ($row->sender)" : ($row->sender ?: $row->label ?: 'Neznámý odesílatel')}
-                {var $number = $row->tracking_number ?? $row->order_reference}
+                {var $title = $row->sender && $row->label ? "$row->label ($row->sender)" : ($row->sender ?: $row->label ?: $row->carrier->label)}
+                {var $number = $row->getReference()}
                 {if $detail}
                     <h1 class="h5 mb-1">
                         {$title}
@@ -22,20 +22,20 @@
                     </h3>
                 {/if}
                 <p n:if="$number" class="small text-body-secondary mb-1 d-inline-flex align-items-center">
-                    <img class="object-fit-contain me-1" style="height: 1.1em" src="{$basePath}/carriers/{$row->carrier}-sq.svg" alt="{$carriers[$row->carrier]}" title="{$carriers[$row->carrier]}">
+                    <img class="object-fit-contain me-1" style="height: 1.1em" src="{$basePath}/carriers/{$row->carrier->code}-sq.svg" alt="{$row->carrier->label}" title="{$row->carrier->label}">
                     {$number}
                 </p>
             </div>
             <div class="col-auto d-flex flex-column align-items-end justify-content-between gap-1">
                 <div class="d-flex align-items-center gap-2">
-                    <strong n:if="$pin !== null" class="font-monospace fs-5 text-break"><span class="visually-hidden">Výdejní kód </span>
-                        <span style="letter-spacing: 0.05em;">{$pin}</span>
+                    <strong n:if="$row->codeMask !== null" class="font-monospace fs-5 text-break"><span class="visually-hidden">Výdejní kód </span>
+                        <span data-pickup-code="{$row->id}" data-mask="{$row->codeMask}" style="white-space: pre-wrap">{$row->codeMask}</span>
                     </strong>
                     <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Akce zásilky {$row->tracking_number ?? $row->order_reference}"><i class="bi bi-list" aria-hidden="true"></i></button>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Akce zásilky {$row->getReference()}"><i class="bi bi-list" aria-hidden="true"></i></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <a n:if="!$detail" class="dropdown-item" n:href="detail $row->id"><i class="bi bi-info-circle" aria-hidden="true"></i> Detail zásilky</a>
-                            {var $tracking = trackingUrl($row)}
+                            {var $tracking = $row->getTrackingUrl()}
                             <a n:if="$tracking" class="dropdown-item" href="{$tracking}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Sledovat u dopravce</a>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item" n:href="edit $row->id"><i class="bi bi-pencil" aria-hidden="true"></i> Upravit</a>
@@ -52,7 +52,7 @@
                 <p class="small text-body-secondary mb-0">
                     {$status->label()}
                     {if $daysRemaining !== null}
-                        {$row['pickup_until']|pragueDayUntil} {$row['pickup_until']|pragueTime}
+                        {$row->pickupUntil|pragueDayUntil} {$row->pickupUntil|pragueTime}
                         {if $daysRemaining === 0}
                             <b>(dnes)</b>
                         {elseif $daysRemaining === 1}
@@ -62,15 +62,15 @@
                         {/if}
                     {/if}
                 </p>
-                <p n:if="$status === DuckTracking\Model\Shipment\ShipmentStatus::InTransit && $row->current_notice === 'delivery_attempt_failed'" class="small text-warning-emphasis mb-0">Neúspěšný pokus o doručení</p>
-                {var $place = implode(', ', array_unique(array_filter([$row->pickup_name, $row->pickup_address])))}
+                <p n:if="$status === DuckTracking\Model\Shipment\ShipmentStatus::InTransit && $row->currentNotice === 'delivery_attempt_failed'" class="small text-warning-emphasis mb-0">Neúspěšný pokus o doručení</p>
+                {var $place = implode(', ', array_unique(array_filter([$row->pickupName, $row->pickupAddress])))}
                 <p n:if="$place !== ''" class="small mb-0"><span class="visually-hidden">Místo doručení: </span>{$place}</p>
             </div>
         </div>
     </div>
     {if $detail}
-        <div n:if="$row->tracking_number && $row->order_reference || $row->last_notice_at || $row->estimated_delivery_at || $row->delivery_window_start_at || $row->pickup_until" class="card-footer small">
-            <p n:if="$row->tracking_number && $row->order_reference">Číslo objednávky: {$row->order_reference}</p>
+        <div n:if="$row->trackingNumber && $row->orderReference || $row->lastNoticeAt || $row->estimatedDeliveryAt || $row->deliveryWindowStart || $row->pickupUntil" class="card-footer small">
+            <p n:if="$row->trackingNumber && $row->orderReference">Číslo objednávky: {$row->orderReference}</p>
             {include '_terms.latte', row: $row, status: $status}
         </div>
     {/if}

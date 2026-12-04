@@ -28,12 +28,12 @@ final class PickupCodes
         $nonce = random_bytes(24);
         $cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($pin, (string) $id, $nonce, $this->key);
         $result = $this->db->query("INSERT INTO shipment_pickup_credentials
-            (shipment_id, ciphertext, nonce, source, effective_at, updated_at, expires_at)
-            SELECT id, ?, ?, ?, ?, UTC_TIMESTAMP(), pickup_until FROM shipments
+            (shipment_id, display_mask, ciphertext, nonce, source, effective_at, updated_at, expires_at)
+            SELECT id, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), pickup_until FROM shipments
             WHERE user_id = ? AND id = ? AND status <> ?
-            ON DUPLICATE KEY UPDATE ciphertext = VALUES(ciphertext), nonce = VALUES(nonce), source = VALUES(source),
+            ON DUPLICATE KEY UPDATE display_mask = VALUES(display_mask), ciphertext = VALUES(ciphertext), nonce = VALUES(nonce), source = VALUES(source),
             effective_at = VALUES(effective_at), updated_at = VALUES(updated_at), expires_at = VALUES(expires_at)",
-            $cipher, $nonce, $source, $at, $owner, $id, ShipmentStatus::Delivered->value);
+            preg_replace('/[^ ]/us', '*', $pin), $cipher, $nonce, $source, $at, $owner, $id, ShipmentStatus::Delivered->value);
         if (!$result->getRowCount()) {
             throw new DomainException('Pro tuto zásilku nelze uložit výdejní kód.');
         }

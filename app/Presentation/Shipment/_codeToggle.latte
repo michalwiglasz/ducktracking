@@ -1,0 +1,6 @@
+<button type="button" class="btn btn-outline-secondary" id="toggle-codes" aria-pressed="false"
+	data-url="{link codes, shipmentId: $shipmentId}" data-csrf="{$csrf}">
+	<i class="bi bi-eye" aria-hidden="true"></i> <span>Zobrazit kódy</span>
+</button>
+<span id="codes-error" class="text-danger" role="alert"></span>
+<script defer src="{$basePath}/pickup-codes.js"></script>

@@ -45,8 +45,8 @@ final class AlzaEmailParser implements CarrierEmailParser
             }
         }
         // Plain-text exports use quantity, product name and price in that order.
-        if (preg_match('/\b\d+\s*[x×] (.{1,255}?) [\d ]+(?:,\d{2})? Kč/u', $message->text, $match)) {
-            return trim($match[1]);
+        if (preg_match('/\b\d+\s*[x×] (?!Doprava\b|Sleva\b)(.{1,255}?) [\d ]+(?:,\d{2})? Kč/u', $message->text, $match)) {
+            return mb_substr(trim($match[1]), 0, 255);
         }
         return null;
     }

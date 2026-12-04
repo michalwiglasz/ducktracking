@@ -1,7 +1,7 @@
 <div class="modal fade" id="receive-{$row->id}" tabindex="-1" aria-labelledby="receive-title-{$row->id}" aria-hidden="true">
 <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
 <div class="modal-header"><h2 class="modal-title fs-5" id="receive-title-{$row->id}">Potvrdit doručení?</h2></div>
-<div class="modal-body">{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</div>
+<div class="modal-body">{$row->getDescription()}</div>
 <form class="modal-footer" action="{link receive $row->id}" method="post">
 <input type="hidden" name="csrf" value="{$csrf}">
 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-x-lg" aria-hidden="true"></i> Zpět</button>

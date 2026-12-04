@@ -6,7 +6,7 @@ namespace DuckTracking\Presentation\Shipment;
 use DomainException;
 use DuckTracking\Model\Email\{EmailImport, ImportOutcome};
 use DuckTracking\Model\Carrier\CarrierRegistry;
-use DuckTracking\Model\Shipment\{PickupCodes, ShipmentRepository, ShipmentService, ShipmentStatus};
+use DuckTracking\Model\Shipment\{PickupCodes, Shipment, ShipmentRepository, ShipmentService, ShipmentStatus};
 use DuckTracking\Presentation\BasePresenter;
 use Nette\Application\UI\Form;
 
@@ -41,17 +41,15 @@ final class ShipmentPresenter extends BasePresenter
             ]);
         $this->template->addFilter('pragueDaysRemaining', static fn(\DateTimeInterface $utc): string =>
             (string) max(0, (int) \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->diff(new \DateTimeImmutable('now', new \DateTimeZone('Europe/Prague')))->format('%a')));
-        $this->template->addFunction('trackingUrl', fn(\Nette\Database\Row $row): ?string =>
-            $this->carriers->get($row->carrier)->trackingUrl($row->tracking_url, $row->tracking_number, $row->order_reference));
-        $this->template->carriers = $this->carriers->labels();
     }
 
     public function renderDefault(): void
     {
-        $this->template->pins = $this->codes->activeForOwner((int) $this->getUser()->getId());
+        $this->template->hasCodes = false;
         $sections = ['K vyzvednutí' => [], 'Ve zpracování' => [], 'Nedávno doručené' => []];
         foreach ($this->shipments->overview((int) $this->getUser()->getId()) as $row) {
-            $section = match (ShipmentStatus::from($row->status)) {
+            $this->template->hasCodes = $this->template->hasCodes || $row->codeMask !== null;
+            $section = match ($row->status) {
                 ShipmentStatus::ReadyForPickup => 'K vyzvednutí',
                 ShipmentStatus::Delivered => 'Nedávno doručené',
                 default => 'Ve zpracování',
@@ -102,18 +100,31 @@ final class ShipmentPresenter extends BasePresenter
     {
         $this->template->row = $this->owned($id);
         $this->template->history = $this->shipments->history((int) $this->getUser()->getId(), $id);
-        $this->template->pin = null;
+    }
+
+    public function renderCode(int $id): void
+    {
+        $this->template->row = $this->owned($id);
+    }
+
+    public function actionCodes(?int $shipmentId = null): void
+    {
+        $this->requirePost();
+        $owner = (int) $this->getUser()->getId();
+        if ($shipmentId === null) {
+            $this->sendJson((object) $this->codes->activeForOwner($owner));
+        }
         try {
-            $this->template->pin = $this->codes->reveal((int) $this->getUser()->getId(), $id);
-        } catch (DomainException $e) {
-            $this->flashMessage($e->getMessage());
+            $this->sendJson((object) [$shipmentId => $this->codes->reveal($owner, $shipmentId)]);
+        } catch (DomainException) {
+            $this->sendJson((object) []);
         }
     }
 
     public function actionEdit(int $id): void
     {
         $this->editId = $id;
-        $this['shipment']->setDefaults((array) $this->owned($id));
+        $this['shipment']->setDefaults($this->owned($id)->getFormDefaults());
         $this->template->id = $id;
     }
 
@@ -122,7 +133,7 @@ final class ShipmentPresenter extends BasePresenter
         $this->requirePost();
         try {
             $shipment = $this->service->receive((int) $this->getUser()->getId(), $id);
-            $this->flashMessage("Zásilka $shipment->sender - $shipment->tracking_number byla převzata.");
+            $this->flashMessage("Zásilka {$shipment->getDescription()} byla převzata.");
         } catch (DomainException $e) {
             $this->error($e->getMessage(), 404);
         }
@@ -134,7 +145,7 @@ final class ShipmentPresenter extends BasePresenter
         $this->requirePost();
         try {
             $shipment = $this->service->undoReceipt((int) $this->getUser()->getId(), $id);
-            $this->flashMessage("Zásilka $shipment->sender - $shipment->tracking_number byla vrácena do stavu před převzetím.");
+            $this->flashMessage("Zásilka {$shipment->getDescription()} byla vrácena do stavu před převzetím.");
         } catch (DomainException $e) {
             $this->error($e->getMessage(), 404);
         }
@@ -146,14 +157,14 @@ final class ShipmentPresenter extends BasePresenter
         $this->requirePost();
         try {
             $shipment = $this->service->delete((int) $this->getUser()->getId(), $id);
-            $this->flashMessage("Zásilka $shipment->sender - $shipment->tracking_number byla smazána.");
+            $this->flashMessage("Zásilka {$shipment->getDescription()} byla smazána.");
         } catch (DomainException $e) {
             $this->error($e->getMessage(), 404);
         }
         $this->redirect('default');
     }
 
-    private function owned(int $id): \Nette\Database\Row
+    private function owned(int $id): Shipment
     {
         try {
             return $this->shipments->owned((int) $this->getUser()->getId(), $id);

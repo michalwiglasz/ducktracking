@@ -4,7 +4,7 @@ Malá serverově vykreslovaná aplikace pro PHP 8.3+, Nette Application, Forms, 
 
 ## Uživatelský průchod
 
-Uživatel může založit zásilku ručně s dopravcem, číslem, popiskem a odesílatelem. U vlastní dopravy Alzy stačí číslo objednávky. Stejnou evidenci plní import avíz. Přehled se načte z MariaDB a ukazuje poslední potvrzenou fázi, čas avíza, výdejnu, termín a platný výdejní PIN. Fáze i pravidla pro přeskočené či opakované kroky určuje [číselník stavů](stavy.md).
+Uživatel může založit zásilku ručně s dopravcem, číslem, popiskem a odesílatelem. U vlastní dopravy Alzy stačí číslo objednávky. Stejnou evidenci plní import avíz. Přehled se načte z MariaDB a ukazuje poslední potvrzenou fázi, čas avíza, výdejnu, termín a masku platného výdejního PINu. Fáze i pravidla pro přeskočené či opakované kroky určuje [číselník stavů](stavy.md).
 
 V přehledu přidat sloupec **Sledování**. Odkaz „Sledovat zásilku“ otevře detail u dopravce, u Alzy použít „Detail objednávky“. Pokud adresa chybí, zobrazit pomlčku. Adresu lze doplnit či opravit v ručním formuláři. Parser použije odkaz z pole pro sledování konkrétní zásilky. U každé šablony ověřit účel odkazu a přesnou cílovou doménu. Pro ruční zadání i import povolit pouze HTTPS na schváleném hostiteli dané služby, bez přihlašovacích údajů v URL. Platební, dispoziční a marketingové odkazy vynechat. Neznámé přesměrování automaticky nerozbalovat. Při shodě uložit adresu včetně potřebných parametrů, prázdným nebo starším avízem ji nepřepisovat. Odkaz otevírá prohlížeč vlastníka s referrerpolicy="no-referrer".
 
@@ -36,7 +36,7 @@ První účet může správce připravit lokálně a na hosting vložit pouze ho
 
 ## Výdejní kód
 
-V detailu zásilky lze zadat nebo opravit PIN či slovní heslo. Stejná služba přijme kód z rozpoznaného pole avíza. Řetězec zachová počáteční nuly i velikost písmen. Chybějící hodnota ani starší avízo kód nepřepíšou. Při rozporu s ruční opravou vyžádat potvrzení vlastníka. V přehledu vlastníka zobrazit platné kódy otevřených zásilek, přes HTTPS s Cache-Control: no-store. Ruční potvrzení kód skryje a zrušení potvrzení umožní znovu zobrazit platný kód.
+V detailu zásilky lze zadat nebo opravit PIN či slovní heslo. Stejná služba přijme kód z rozpoznaného pole avíza. Řetězec zachová počáteční nuly i velikost písmen. Chybějící hodnota ani starší avízo kód nepřepíšou. Při rozporu s ruční opravou vyžádat potvrzení vlastníka. Při zápisu se vedle šifrovaného PINu uloží maska z hvězdiček a původních mezer. Tato metadata prozrazují délku a rozmístění mezer. Přehled a detail čtou pouze masku. Tlačítko pro odkrytí odešle POST s CSRF tokenem. Server znovu ověří vlastníka, stav zásilky a expiraci a vrátí rozšifrované hodnoty s hlavičkou `Cache-Control: no-store`. Při skrytí klient znovu zobrazí masku. Ruční potvrzení kód skryje a zrušení potvrzení umožní znovu zobrazit platný kód.
 
 ## Provoz pouze z e-mailů
 
@@ -66,3 +66,8 @@ Zpracování zprávy a zápis změn uzavřít v jedné transakci. Čas poslední
 Vstupem služby EmailParser je obsah jedné zprávy .eml. EmailDecoder převádí MIME, znakovou sadu a kódování hlaviček na EmailMessage s adresou From, předmětem, datem a textem. CarrierEmailParser přijímá EmailMessage a vrací ShipmentNotice nebo null pro cizí či nerozpoznanou šablonu. Další implementaci stačí zaregistrovat jako službu v services.neon. DI předá všechny parsery společnému vstupu.
 
 ShipmentNotice obsahuje kód dopravce, číslo zásilky, ShipmentStatus, druh události a volitelné údaje pro přehled. Časy jsou v UTC. U PPL se připomínka liší od první výzvy druhem události, obě potvrzují možnost vyzvednutí. From a předmět slouží k rozpoznání šablony. Před automatickým zápisem musí import nezávisle vyhodnotit důvěryhodnost zprávy a vlastníka schránky. Parser provádí pouze lokální čtení.
+
+
+## Model zásilky a dopravce
+
+Repozitář převádí řádky MariaDB na typované objekty `Shipment` a `ShipmentEvent`. Zásilka obsahuje `ShipmentStatus` a konkrétní objekt `Carrier` z registru dopravců. Životní cyklus, formulář i historie jsou společné všem zásilkám. Rozdíly při ověření reference, sestavení odkazu a vytvoření obsahu QR kódu patří dopravci. Například `Alza` umí sledovat objednávku podle její reference. Toto složení funguje i při změně dopravce v ruční editaci.

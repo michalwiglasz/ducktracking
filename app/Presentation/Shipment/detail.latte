@@ -1,12 +1,13 @@
 {block content}
 <a n:href="default" class="d-inline-block mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> Moje zásilky</a>
-{include '_card.latte', row: $row, pin: $pin, detail: true}
+{if $row->codeMask !== null}<div class="mb-2">{include '_codeToggle.latte', shipmentId: $row->id}</div>{/if}
+{include '_card.latte', row: $row, detail: true}
 <h2 class="h5 mt-4">Historie zásilky</h2>
 <ol class="list-group">
-<li class="list-group-item" n:foreach="$history as $event"><strong>{if $event->event_kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->event_kind === 'delivery_attempt_failed'}Neúspěšný pokus o doručení{elseif $event->status}{DuckTracking\Model\Shipment\ShipmentStatus::from($event->status)->label()}{elseif $event->event_kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
-<span class="d-block text-body-secondary small">{($event->occurred_at ?? $event->received_at)|pragueTime} · {$event->source === 'manual' ? 'Ručně' : 'E-mail'}</span>
-<span class="d-block text-body-secondary small" n:if="$event->estimated_delivery_at">Odhad doručení: {$event->estimated_delivery_at|pragueTime}</span>
-<span class="d-block text-body-secondary small" n:if="$event->delivery_window_start_at && $event->delivery_window_end_at">Doručení: {$event->delivery_window_start_at|pragueTime} – {$event->delivery_window_end_at|pragueTime}</span>
-<span class="d-block text-body-secondary small" n:if="$event->pickup_until">K vyzvednutí do {$event->pickup_until|pragueTime}</span>
+<li class="list-group-item" n:foreach="$history as $event"><strong>{if $event->kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->kind === 'delivery_attempt_failed'}Neúspěšný pokus o doručení{elseif $event->status}{$event->status->label()}{elseif $event->kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
+<span class="d-block text-body-secondary small">{$event->eventAt|pragueTime} · {$event->source === 'manual' ? 'Ručně' : 'E-mail'}</span>
+<span class="d-block text-body-secondary small" n:if="$event->estimatedDeliveryAt">Odhad doručení: {$event->estimatedDeliveryAt|pragueTime}</span>
+<span class="d-block text-body-secondary small" n:if="$event->deliveryWindowStart && $event->deliveryWindowEnd">Doručení: {$event->deliveryWindowStart|pragueTime} – {$event->deliveryWindowEnd|pragueTime}</span>
+<span class="d-block text-body-secondary small" n:if="$event->pickupUntil">K vyzvednutí do {$event->pickupUntil|pragueTime}</span>
 <span class="d-block text-body-secondary small" n:if="$event->location">{$event->location}</span></li>
 </ol>

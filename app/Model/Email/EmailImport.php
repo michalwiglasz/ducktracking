@@ -5,14 +5,14 @@ namespace DuckTracking\Model\Email;
 
 use DateTimeImmutable;
 use DomainException;
-use DuckTracking\Model\Shipment\{PickupCodes, ShipmentStatus};
+use DuckTracking\Model\Shipment\{PickupCodes, ShipmentRepository, ShipmentStatus};
 use Nette\Database\Connection;
 
 final class EmailImport
 {
     public const MAX_BYTES = 2 * 1024 * 1024;
 
-    public function __construct(private EmailParser $parser, private Connection $db, private PickupCodes $codes, private string $key) {}
+    public function __construct(private EmailParser $parser, private Connection $db, private PickupCodes $codes, private ShipmentRepository $shipments, private string $key) {}
 
     public function import(int $owner, #[\SensitiveParameter] string $eml): ImportResult
     {
@@ -36,21 +36,14 @@ final class EmailImport
         $eventKey = hash_hmac('sha256', json_encode($identity, JSON_THROW_ON_ERROR), $this->key, true);
         return $this->db->transaction(function () use ($owner, $notice, $eventKey): ImportResult {
             $number = $notice->trackingNumber === null ? null : preg_replace('/\s+/u', '', $notice->trackingNumber);
-            $this->db->query('SELECT id FROM users WHERE id = ? FOR UPDATE', $owner);
-            if ($number === null) {
-                $matches = $this->db->fetchAll('SELECT * FROM shipments WHERE user_id = ? AND carrier = ? AND order_reference = ? FOR UPDATE',
-                    $owner, $notice->carrier, $notice->orderReference);
-                if (count($matches) > 1) {
-                    throw new DomainException('Objednávka má více zásilek. Avízo nelze jednoznačně přiřadit.');
-                }
-                $row = $matches[0] ?? null;
-            } else {
-                $row = $this->db->fetch('SELECT * FROM shipments WHERE user_id = ? AND carrier = ? AND tracking_key = ? FOR UPDATE',
-                    $owner, $notice->carrier, $number);
-            }
+            $row = $this->shipments->findForImport($owner, $notice->carrier, $number, $notice->orderReference);
             $reference = $number ?? $notice->orderReference;
             if ($row && $this->db->fetchField("SELECT id FROM shipment_events WHERE shipment_id = ? AND source = 'email' AND event_key = ?",
                 $row->id, $eventKey)) {
+                if (($row->label ?? '') === '' && $notice->label !== null) {
+                    $this->db->query('UPDATE shipments SET label = ? WHERE id = ?', $notice->label, $row->id);
+                    return new ImportResult(ImportOutcome::Updated, $notice->carrier, $reference, $row->sender);
+                }
                 return new ImportResult(ImportOutcome::AlreadyImported, $notice->carrier, $reference, $row->sender);
             }
             $at = $notice->sentAt ?? new DateTimeImmutable;
@@ -64,7 +57,7 @@ final class EmailImport
             $values = array_filter($timing + [
                 'label' => ($row->label ?? '') !== '' ? $row->label : $notice->label,
                 'sender' => ($row->sender ?? '') !== '' ? $row->sender : $notice->sender,
-                'tracking_url' => $row->tracking_url ?? $notice->trackingUrl,
+                'tracking_url' => $row->trackingUrl ?? $notice->trackingUrl,
                 'pickup_name' => $notice->pickupName,
                 'pickup_address' => $address,
             ], static fn($v) => $v !== null);
@@ -77,12 +70,12 @@ final class EmailImport
             if ($notice->estimatedDeliveryAt !== null) {
                 $values['delivery_window_start_at'] = $values['delivery_window_end_at'] = null;
             }
-            $previous = $row ? ShipmentStatus::from($row->status) : ShipmentStatus::Registered;
+            $previous = $row?->status ?? ShipmentStatus::Registered;
             $status = $notice->status ?? $previous;
             $values['status'] = $status->value;
             $values['last_notice_at'] = $at;
             $values['status_at'] = $at;
-            $current = !$row || (($row->last_notice_at === null || $row->last_notice_at <= $at)
+            $current = !$row || (($row->lastNoticeAt === null || $row->lastNoticeAt <= $at)
                 && $previous->acceptsNotice($status) && ($notice->status !== null || $previous->showsDeliveryEstimate()));
             if (!$row) {
                 $this->db->query('INSERT INTO shipments ?', $values + ['source' => 'email', 'user_id' => $owner,
@@ -91,10 +84,12 @@ final class EmailImport
             } else {
                 $id = (int) $row->id;
                 if ($current) {
-                    if ($row->status === $status->value) {
+                    if ($row->status === $status) {
                         unset($values['status_at']);
                     }
                     $this->db->query('UPDATE shipments SET ? WHERE id = ?', $values, $id);
+                } elseif (($row->label ?? '') === '' && $notice->label !== null) {
+                    $this->db->query('UPDATE shipments SET label = ? WHERE id = ?', $notice->label, $id);
                 }
             }
             $this->db->query('INSERT INTO shipment_events ?', $timing + ['shipment_id' => $id,
