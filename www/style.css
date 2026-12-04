@@ -8,3 +8,18 @@ input,select { padding: .3rem; }
 button,input[type=submit] { cursor: pointer; }
 th { text-align: left; }
 a { color: #14583e; }
+
+.brand { color: #183229; font-size: 1.4rem; font-weight: 750; text-decoration: none; }
+header { padding-bottom: 1rem; border-bottom: 1px solid #c9d7ce; margin-bottom: 2rem; }
+.page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.primary, input[type=submit] { background: #18523b; color: white; border: 0; border-radius: .4rem; padding: .6rem 1rem; text-decoration: none; }
+article h2 { font-size: 1.2rem; margin: 0 0 .4rem; }
+article nav { justify-content: flex-start; margin-top: 1rem; }
+.history li { padding: .4rem; }
+.history span { display: block; color: #495d52; }
+.pin { display: inline-block; background: white; padding: .6em 1em; font: bold 2rem monospace; letter-spacing: .12em; }
+@media (max-width: 40rem) {
+    table, tbody, tr, td, th { display: block; }
+    th { margin-top: .75rem; }
+    input:not([type=hidden]), select { width: 100%; }
+}

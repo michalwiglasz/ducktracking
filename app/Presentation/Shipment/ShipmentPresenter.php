@@ -12,7 +12,6 @@ use Nette\Application\UI\Form;
 final class ShipmentPresenter extends BasePresenter
 {
     private ?int $editId = null;
-    private ?string $pin = null;
 
     public function __construct(
         private CarrierRegistry $carriers,
@@ -29,30 +28,40 @@ final class ShipmentPresenter extends BasePresenter
         }
     }
 
+    protected function beforeRender(): void
+    {
+        parent::beforeRender();
+        $this->template->addFilter('pragueTime', static fn(\DateTimeInterface $utc): string =>
+            \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->format('j. n. Y H:i'));
+        $this->template->carriers = $this->carriers->labels();
+    }
+
     public function actionDefault(?int $edit = null): void
     {
-        $this->editId = $edit;
         if ($edit !== null) {
-            try {
-                $row = $this->shipments->owned((int) $this->getUser()->getId(), $edit);
-            } catch (DomainException $e) {
-                $this->error($e->getMessage(), 404);
-            }
-            $this['shipment']->setDefaults((array) $row);
+            $this->redirect('edit', $edit);
         }
     }
 
     public function renderDefault(): void
     {
-        $this->template->addFilter('pragueTime', static fn(\DateTimeInterface $utc): string =>
-            \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->format('j. n. Y H:i'));
         $this->template->rows = $this->shipments->all((int) $this->getUser()->getId());
-        $this->template->edit = $this->editId;
-        $this->template->pin = $this->pin;
-        $this->template->carriers = $this->carriers->labels();
     }
 
-    public function handleReceive(int $id): void
+    public function renderDetail(int $id): void
+    {
+        $this->template->row = $this->owned($id);
+        $this->template->history = $this->shipments->history((int) $this->getUser()->getId(), $id);
+    }
+
+    public function actionEdit(int $id): void
+    {
+        $this->editId = $id;
+        $this['shipment']->setDefaults((array) $this->owned($id));
+        $this->template->id = $id;
+    }
+
+    public function actionReceive(int $id): void
     {
         $this->requirePost();
         try {
@@ -60,25 +69,42 @@ final class ShipmentPresenter extends BasePresenter
         } catch (DomainException $e) {
             $this->error($e->getMessage(), 404);
         }
-        $this->redirect('default');
+        $this->redirect('detail', $id);
     }
 
-    public function handleReveal(int $id): void
+    public function actionCode(int $id): void
     {
-        $this->requirePost();
+        $row = $this->owned($id);
+        $this->template->row = $row;
+        $this->template->pin = null;
+        if ($this->getHttpRequest()->isMethod('POST')) {
+            try {
+                $this->template->pin = $this->codes->reveal((int) $this->getUser()->getId(), $id);
+            } catch (DomainException $e) {
+                $this->flashMessage($e->getMessage());
+                $this->redirect('detail', $id);
+            }
+        }
+    }
+
+    private function owned(int $id): \Nette\Database\Row
+    {
         try {
-            $this->pin = $this->codes->reveal((int) $this->getUser()->getId(), $id);
+            return $this->shipments->owned((int) $this->getUser()->getId(), $id);
         } catch (DomainException $e) {
-            $this->flashMessage($e->getMessage());
+            $this->error($e->getMessage(), 404);
         }
     }
 
     protected function createComponentShipment(): Form
     {
+        if (!in_array($this->getAction(), ['add', 'edit'], true)) {
+            $this->error();
+        }
         $form = $this->form();
-        $form->addSelect('carrier', 'Dopravce', $this->carriers->labels())->setRequired();
-        $form->addText('tracking_number', 'Číslo zásilky')->setMaxLength(100);
-        $form->addText('order_reference', 'Číslo objednávky')->setMaxLength(100);
+        $form->addSelect('carrier', 'Dopravce (povinné)', $this->carriers->labels())->setRequired();
+        $form->addText('tracking_number', 'Číslo zásilky (povinné mimo Alzu)')->setMaxLength(100);
+        $form->addText('order_reference', 'Číslo objednávky (u Alzy může nahradit číslo zásilky)')->setMaxLength(100);
         $form->addText('label', 'Vlastní popisek')->setMaxLength(255);
         $form->addText('sender', 'Odesílatel')->setMaxLength(255);
         $form->addText('tracking_url', 'Odkaz na sledování')->setMaxLength(2048);
@@ -86,12 +112,12 @@ final class ShipmentPresenter extends BasePresenter
         $form->addSubmit('submit', $this->editId ? 'Uložit změny' : 'Přidat zásilku');
         $form->onSuccess[] = function (Form $form, array $values): void {
             try {
-                $this->service->save((int) $this->getUser()->getId(), $this->editId, $values);
+                $id = $this->service->save((int) $this->getUser()->getId(), $this->editId, $values);
             } catch (DomainException $e) {
                 $form->addError($e->getMessage());
                 return;
             }
-            $this->redirect('default');
+            $this->redirect('detail', $id);
         };
         return $form;
     }

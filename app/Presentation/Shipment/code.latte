@@ -1,0 +1,7 @@
+{block content}
+<a n:href="detail $row->id">← Detail zásilky</a>
+<h1>Výdejní kód</h1>
+<p>{$row->label ?: ($row->tracking_number ?? $row->order_reference)} · {$carriers[$row->carrier]}</p>
+{if $pin !== null}<output class="pin">{$pin}</output>
+{elseif $row->has_pin}<form method="post"><input type="hidden" name="csrf" value="{$csrf}"><button>Ukázat výdejní kód</button></form>
+{else}<p>Výdejní kód není dostupný.</p>{/if}

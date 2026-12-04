@@ -83,20 +83,23 @@ try {
         }
         return [$http_response_header[0],$body];
     };
-    [$status, $page] = $request(null, '/?presenter=Sign');
+    [$status, $page] = $request(null, '/prihlaseni');
     preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
     check(isset($m[1]),'Chybí CSRF pole.');
-    [$status] = $request(['_do'=>'login-submit','csrf'=>'bad'], '/?presenter=Sign');
+    [$status] = $request(['_do'=>'login-submit','csrf'=>'bad'], '/prihlaseni');
     check(str_contains($status,'403'),'CSRF neodmítnuto.');
-    [$status] = $request(['_do'=>'login-submit','csrf'=>$m[1],'username'=>$name,'password'=>$password,'submit'=>'Přihlásit'], '/?presenter=Sign');
+    [$status] = $request(['_do'=>'login-submit','csrf'=>$m[1],'username'=>$name,'password'=>$password,'submit'=>'Přihlásit'], '/prihlaseni');
     check(str_contains($status,'303'),'Přihlášení přes web selhalo.');
     [, $page] = $request();
     check(str_contains($page,'Moje zásilky') && str_contains($page,'Změna'),'Přehled přes HTTP selhal.');
     preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
+    check(!str_contains($page, 'id="frm-shipment"'), 'Formulář patří na samostatnou stránku.');
+    [$status, $addPage] = $request(null, '/zasilky/nova');
+    check(str_contains($status, '200') && str_contains($addPage, 'povinné'), 'Označení povinných polí.');
     [$status] = $request(array_replace($fields,[
         'csrf'=>$m[1], '_do'=>'shipment-submit', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
         'tracking_number'=>'001122', 'order_reference'=>'', 'tracking_url'=>'', 'label'=>'Balík z formuláře',
-    ]));
+    ]), '/zasilky/nova');
     check(str_contains($status,'303'),'Vložení přes web selhalo.');
     [, $page] = $request();
     check(str_contains($page,'Balík z formuláře') && !str_contains($page,'001234'),'Přehled zásilky nebo utajení PINu.');
@@ -104,13 +107,21 @@ try {
     $db->prepare("UPDATE shipments SET estimated_delivery_at='2026-01-02 12:00:00' WHERE id=?")->execute([$active->id]);
     [, $page] = $request();
     check(str_contains($page, '2. 1. 2026 13:00'), 'Převod UTC do Europe/Prague.');
-    $dom = new DOMDocument;
-    $dom->loadHTML($page, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
-    $links = new DOMXPath($dom);
-    $path = static function (string $url): string {
-        return (parse_url($url, PHP_URL_PATH) ?: '/') . '?' . parse_url($url, PHP_URL_QUERY);
-    };
-    $edit = $path($links->evaluate('string((//a[contains(text(),"Upravit")])[1]/@href)'));
+    $detail = '/zasilky/' . $active->id;
+    check(str_contains($page, $detail) && str_contains($page, 'Odesílatel:'), 'Proklik na detail a odesílatel.');
+    [$status, $page] = $request(null, $detail);
+    check(str_contains($status, '200') && str_contains($page, 'Historie zásilky') && str_contains($page, 'Ručně'), 'Historie na detailu.');
+    $edit = $detail . '/upravit';
+    $receive = $detail . '/prevzit';
+    $reveal = $detail . '/kod';
+    check(str_contains($page, $edit) && str_contains($page, $receive) && str_contains($page, $reveal), 'Akce detailu.');
+    [, $codePage] = $request(null, $reveal);
+    check(!str_contains($codePage, '001234'), 'Přímé otevření stránky nezveřejní PIN.');
+    $foreign = '/zasilky/' . $shipments->all($b)[0]->id;
+    foreach ([$foreign, $foreign . '/upravit', $foreign . '/kod'] as $url) {
+        [$status] = $request(null, $url);
+        check(str_contains($status, '404'), 'Izolace vlastníka na stránce ' . $url);
+    }
     [, $page] = $request(null, $edit);
     check(str_contains($page, 'value="001122"'), 'Předvyplnění úpravy zásilky.');
     [$status] = $request(array_replace($fields, [
@@ -119,16 +130,13 @@ try {
     ]), $edit);
     check(str_contains($status, '303') && $shipments->owned($a, $active->id)->label === 'Upraveno z formuláře',
         'Úprava přes presenter musí zachovat identitu zásilky.');
-    $reveal = $path($links->evaluate('string(//button[contains(text(),"Ukázat kód")]/@formaction)'));
-    $receive = $path($links->evaluate('string(//button[contains(text(),"Označit jako převzaté")]/@formaction)'));
     [$status] = $request(null, $receive);
     check(str_contains($status,'405'), 'Převzetí přes GET musí být odmítnuto.');
     [, $page] = $request(['csrf'=>$m[1]], $reveal);
     check(str_contains($page,'001234'), 'Odkrytí PINu přes presenter.');
     [$status] = $request(['csrf'=>$m[1]], $receive);
     check(str_contains($status,'303') && $shipments->owned($a, $active->id)->status === 'delivered', 'Převzetí přes presenter.');
-    $logout = $path($links->evaluate('string(//form[button[contains(text(),"Odhlásit")]]/@action)'));
-    [$status] = $request(['csrf'=>$m[1]], $logout);
+    [$status] = $request(['csrf'=>$m[1]], '/odhlaseni');
     check(str_contains($status, '303'), 'Odhlášení přes presenter.');
     [$status, $page] = $request();
     check(!str_contains($page, 'Moje zásilky') && str_contains($status, '302'), 'Po odhlášení je přehled soukromý.');

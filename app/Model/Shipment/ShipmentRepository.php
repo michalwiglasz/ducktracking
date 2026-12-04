@@ -21,8 +21,18 @@ final class ShipmentRepository
 
     public function owned(int $owner, int $id): Row
     {
-        return $this->db->fetch('SELECT * FROM shipments WHERE user_id = ? AND id = ?', $owner, $id)
+        return $this->db->fetch('SELECT s.*, EXISTS(SELECT 1 FROM shipment_pickup_credentials c WHERE c.shipment_id = s.id
+            AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
+            FROM shipments s WHERE s.user_id = ? AND s.id = ?', $owner, $id)
             ?? throw new DomainException('Zásilka nebyla nalezena.');
+    }
+
+    /** @return list<Row> */
+    public function history(int $owner, int $id): array
+    {
+        return $this->db->fetchAll('SELECT e.* FROM shipment_events e JOIN shipments s ON s.id = e.shipment_id
+            WHERE s.user_id = ? AND s.id = ? ORDER BY COALESCE(e.occurred_at, e.received_at) DESC, e.id DESC',
+            $owner, $id);
     }
 
     public function save(int $owner, ?int $id, array $values): int

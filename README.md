@@ -26,7 +26,7 @@ unset duck_password
 
 Pro samostatnou instalaci s přímým spuštěním PHP nastavte v `config.local.php` v kořeni projektu hodnoty `dsn`, `db_user` a `db_password` pro databázi dosažitelnou z daného terminálu a `key` se stejným klíčem jako ve webové aplikaci (32 bajtů zakódovaných v base64). Heslo uživatele předejte stejným postupem, pouze v příkazu s `printf` použijte za rourou `php bin/create-user.php spravce`.
 
-Otevřete [lokální přehled](http://127.0.0.1:8083/). Produkční document root je adresář www. Konfigurace config.local.php mimo něj může vrátit asociativní pole s klíči dsn, db_user, db_password a key (base64). Produkce používá HTTPS. Přepínač DUCK_LOCAL patří pouze do lokálního prostředí.
+Otevřete [lokální přehled](http://127.0.0.1:8083/). Produkční document root je adresář www. Pro čitelné adresy (například /zasilky/nova) na Apache povolte mod_rewrite a pravidla z www/.htaccess. Konfigurace config.local.php mimo něj může vrátit asociativní pole s klíči dsn, db_user, db_password a key (base64). Produkce používá HTTPS. Přepínač DUCK_LOCAL patří pouze do lokálního prostředí.
 
 ## Testy
 

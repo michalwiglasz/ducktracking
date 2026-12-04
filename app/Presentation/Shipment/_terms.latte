@@ -1,0 +1,6 @@
+<p n:if="$row['last_notice_at']">Poslední avízo: {$row['last_notice_at']|pragueTime}</p>
+{if $status->showsDeliveryEstimate()}
+<p n:if="$row['delivery_window_start_at']">Doručení: {$row['delivery_window_start_at']|pragueTime} – {$row['delivery_window_end_at']|pragueTime}</p>
+<p n:if="$row['estimated_delivery_at']">Odhad doručení: {$row['estimated_delivery_at']|pragueTime}</p>
+{/if}
+<p n:if="$status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup && $row['pickup_until']">K vyzvednutí do {$row['pickup_until']|pragueTime}</p>

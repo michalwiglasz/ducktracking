@@ -12,7 +12,7 @@ database:
         PDO::ATTR_EMULATE_PREPARES: false
 
 services:
-    router: Nette\Application\Routers\SimpleRouter('Shipment:default')
+    router: DuckTracking\Routing\RouterFactory::create()
     - DuckTracking\Model\Security\Accounts(@database.default.connection, %secretKey%)
     - DuckTracking\Model\Shipment\ShipmentRepository
     - DuckTracking\Model\Shipment\PickupCodes(@database.default.connection, %secretKey%)
