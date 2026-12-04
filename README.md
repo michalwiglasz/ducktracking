@@ -12,13 +12,19 @@ php -r 'if (!file_exists(".env")) { umask(0077); file_put_contents(".env", "DUCK
 docker compose up -d --build
 ```
 
-MariaDB při prvním spuštění prázdného datového svazku načte SQL z adresáře migrations. Pro vytvoření účtu v zsh zadejte heslo skrytě na standardní vstup. Zvolte heslo dlouhé 12 až 72 bajtů.
+### Vytvoření účtu z terminálu
+
+MariaDB při prvním spuštění prázdného datového svazku načte SQL z adresáře migrations. Následující příkazy zadejte **do svého běžného terminálu (zsh) v kořeni projektu**. Příkaz `docker compose exec -T web` spustí PHP uvnitř již běžící služby `web`, kde je dostupný klíč i databáze. Heslo o délce 12 až 72 bajtů se při psaní nezobrazí.
 
 ```zsh
 read -rs 'duck_password?Heslo nového uživatele: '
 printf '%s' "$duck_password" | docker compose exec -T web php bin/create-user.php spravce
 unset duck_password
 ```
+
+**Pokud jste spustili přímo `php bin/create-user.php` a vidíte „Nastavte 32bajtový klíč aplikace“,** běží skript v hostitelském PHP. Soubor `.env` zde načítá Docker Compose. Samotné PHP jej automaticky nenačte a databázové jméno `db` je dostupné uvnitř sítě Compose. Pro lokální instalaci použijte příkaz výše se stávajícím klíčem. Jeho výměna by znemožnila čtení dříve uložených výdejních kódů.
+
+Pro samostatnou instalaci s přímým spuštěním PHP nastavte v `config.local.php` v kořeni projektu hodnoty `dsn`, `db_user` a `db_password` pro databázi dosažitelnou z daného terminálu a `key` se stejným klíčem jako ve webové aplikaci (32 bajtů zakódovaných v base64). Heslo uživatele předejte stejným postupem, pouze v příkazu s `printf` použijte za rourou `php bin/create-user.php spravce`.
 
 Otevřete [lokální přehled](http://127.0.0.1:8083/). Produkční document root je adresář www. Konfigurace config.local.php mimo něj může vrátit asociativní pole s klíči dsn, db_user, db_password a key (base64). Produkce používá HTTPS. Přepínač DUCK_LOCAL patří pouze do lokálního prostředí.
 
