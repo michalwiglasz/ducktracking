@@ -22,15 +22,13 @@
             <p class="small text-body-secondary mb-0">
                 {$status->label()}
                 {if $daysRemaining !== null}
-                    do {$row['pickup_until']|pragueTime}
+                    {$row['pickup_until']|pragueDayUntil} {$row['pickup_until']|pragueTime}
                     {if $daysRemaining === 0}
                         <b>(dnes)</b>
                     {elseif $daysRemaining === 1}
                         <b>(zítra)</b>
                     {elseif $daysRemaining <= 4}
                         <b>({$daysRemaining} dny)</b>
-                    {else}
-                        <b>({$daysRemaining} dní)</b>
                     {/if}
                 {/if}
             </p>

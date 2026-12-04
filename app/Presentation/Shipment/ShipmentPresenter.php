@@ -35,6 +35,10 @@ final class ShipmentPresenter extends BasePresenter
         parent::beforeRender();
         $this->template->addFilter('pragueTime', static fn(\DateTimeInterface $utc): string =>
             \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->format('j. n. Y H:i'));
+        $this->template->addFilter('pragueDayUntil', static fn(\DateTimeInterface $utc): string =>
+            ['do pondělí', 'do úterý', 'do středy', 'do čtvrtka', 'do pátku', 'do soboty', 'do neděle'][
+                (int) \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->format('N') - 1
+            ]);
         $this->template->addFilter('pragueDaysRemaining', static fn(\DateTimeInterface $utc): string =>
             (string) max(0, (int) \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->diff(new \DateTimeImmutable('now', new \DateTimeZone('Europe/Prague')))->format('%a')));
         $this->template->addFunction('trackingUrl', fn(\Nette\Database\Row $row): ?string =>
