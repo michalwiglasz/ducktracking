@@ -13,18 +13,24 @@
                 {var $title = $title = $row->sender && $row->label ? "$row->label ($row->sender)" : ($row->sender ?: $row->label ?: 'Neznámý odesílatel')}
                 {var $number = $row->tracking_number ?? $row->order_reference}
                 {if $detail}
-                    <h1 class="h5 mb-1">{$title}</h1>
+                    <h1 class="h5 mb-1">
+                        {$title}
+                    </h1>
                 {else}
                     <h3 class="h6 mb-1">
-                        <img class="object-fit-contain" height="16" src="{$basePath}/carriers/{$row->carrier}-sq.svg" alt="{$carriers[$row->carrier]}">
                         <a class="link-body-emphasis" n:href="detail $row->id">{$title}</a>
                     </h3>
                 {/if}
-                <p n:if="$number" class="small text-body-secondary mb-1">{$number}</p>
+                <p n:if="$number" class="small text-body-secondary mb-1 d-inline-flex align-items-center">
+                    <img class="object-fit-contain me-1" style="height: 1.1em" src="{$basePath}/carriers/{$row->carrier}-sq.svg" alt="{$carriers[$row->carrier]}" title="{$carriers[$row->carrier]}">
+                    {$number}
+                </p>
             </div>
             <div class="col-auto d-flex flex-column align-items-end justify-content-between gap-1">
                 <div class="d-flex align-items-center gap-2">
-                    <strong n:if="$pin !== null" class="font-monospace fs-5 text-break"><span class="visually-hidden">Výdejní kód </span>{$pin}</strong>
+                    <strong n:if="$pin !== null" class="font-monospace fs-5 text-break"><span class="visually-hidden">Výdejní kód </span>
+                        <span style="letter-spacing: 0.05em;">{$pin}</span>
+                    </strong>
                     <div class="dropdown">
                         <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Akce zásilky {$row->tracking_number ?? $row->order_reference}"><i class="bi bi-list" aria-hidden="true"></i></button>
                         <div class="dropdown-menu dropdown-menu-end">
