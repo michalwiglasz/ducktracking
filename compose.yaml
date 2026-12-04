@@ -1,0 +1,30 @@
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: ducktracking
+      MARIADB_USER: duck
+      MARIADB_PASSWORD: local-development
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - database:/var/lib/mysql
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+  web:
+    build: .
+    ports: ["127.0.0.1:8083:80"]
+    volumes:
+      - .:/var/www/html:ro
+    environment:
+      DUCK_DB_PASSWORD: local-development
+      DUCK_KEY: ${DUCK_KEY:-}
+      DUCK_LOCAL: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  database:

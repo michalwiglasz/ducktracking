@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DuckTracking</title>
+<link rel="stylesheet" href="style.css">
+<main>
+<header><h1>DuckTracking</h1>
+<form n:if="$owner" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button name="action" value="logout">Odhlásit</button></form></header>
+<p n:if="$error" role="alert">{$error}</p>
+<p n:if="$pin !== null">Výdejní kód <strong>{$pin}</strong></p>
+{if $owner}
+<h2>Moje zásilky</h2>
+<p n:if="!$rows">Zatím tu nemáte žádné zásilky.</p>
+<article n:foreach="$rows as $row">
+<h3>{$row['label'] ?: ($row['tracking_number'] ?? $row['order_reference'])}</h3>
+<p>{$carriers[$row['carrier']]} · {$states[$row['status']]} · {$row['tracking_number'] ?? $row['order_reference']}</p>
+<p n:if="$row['sender']">Odesílatel: {$row['sender']}</p>
+<p n:if="$row['pickup_name']">{$row['pickup_name']} {$row['pickup_address']}</p>
+<nav><a href="?edit={$row['id']}">Upravit</a>
+<a n:if="$row['tracking_url']" href="{$row['tracking_url']}" rel="noreferrer">Sledování</a>
+<form method="post"><input type="hidden" name="csrf" value="{$csrf}"><input type="hidden" name="id" value="{$row['id']}">
+<button n:if="$row['has_pin']" name="action" value="reveal">Ukázat kód</button>
+<button n:if="$row['status'] !== 'delivered'" name="action" value="receive">Označit jako převzaté</button></form></nav>
+</article>
+<h2>{$edit ? 'Upravit zásilku' : 'Nová zásilka'}</h2>
+{else}<h2>Přihlášení</h2>{/if}
+{$form}
+</main></html>

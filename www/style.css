@@ -1,0 +1,10 @@
+:root { font: 16px/1.5 system-ui,sans-serif; color: #183229; background: #f3f6f1; }
+main { max-width: 56rem; margin: auto; padding: 1.5rem; }
+header,nav { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+article { background: white; border: 1px solid #c9d7ce; padding: 1rem; margin: .75rem 0; border-radius: .5rem; }
+h3,article p { margin: .2rem 0 .6rem; }
+input,select,button { font: inherit; max-width: 100%; box-sizing: border-box; }
+input,select { padding: .3rem; }
+button,input[type=submit] { cursor: pointer; }
+th { text-align: left; }
+a { color: #14583e; }

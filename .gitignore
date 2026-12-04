@@ -14,3 +14,8 @@
 
 # Soukromé originály avíz
 /email-examples/
+
+/vendor/
+/var/
+/config.local.php
+/.env

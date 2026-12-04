@@ -1,0 +1,78 @@
+CREATE TABLE users (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ username VARCHAR(80) NOT NULL UNIQUE,
+ password_hash VARCHAR(255) NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE shipments (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ carrier ENUM('ppl','dpd','gls','balikovna','zasilkovna','alza') NOT NULL,
+ tracking_number VARCHAR(100),
+ tracking_key VARBINARY(400),
+ order_reference VARCHAR(100),
+ label VARCHAR(255),
+ sender VARCHAR(255),
+ tracking_url TEXT,
+ destination_postcode VARCHAR(16),
+ source ENUM('manual','email') NOT NULL DEFAULT 'manual',
+ status ENUM('registered','preparing','shipped','in_transit','ready_for_pickup','delivered') NOT NULL DEFAULT 'registered',
+ status_at DATETIME,
+ last_notice_at DATETIME,
+ estimated_delivery_at DATETIME,
+ delivery_window_start_at DATETIME,
+ delivery_window_end_at DATETIME,
+ pickup_name VARCHAR(255),
+ pickup_address VARCHAR(255),
+ pickup_until DATETIME,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+ UNIQUE(user_id,carrier,tracking_key),
+ INDEX(user_id,carrier,order_reference),
+ INDEX(user_id,created_at),
+ CHECK (tracking_number IS NOT NULL OR order_reference IS NOT NULL),
+ CHECK ((delivery_window_start_at IS NULL AND delivery_window_end_at IS NULL) OR
+        (delivery_window_start_at IS NOT NULL AND delivery_window_end_at IS NOT NULL AND delivery_window_end_at > delivery_window_start_at))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE shipment_pickup_credentials (
+ shipment_id BIGINT UNSIGNED PRIMARY KEY,
+ ciphertext BLOB NOT NULL,
+ nonce BINARY(24) NOT NULL,
+ key_version SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+ source ENUM('manual','email') NOT NULL,
+ effective_at DATETIME NOT NULL,
+ updated_at DATETIME NOT NULL,
+ expires_at DATETIME,
+ INDEX(expires_at),
+ FOREIGN KEY (shipment_id) REFERENCES shipments(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE shipment_events (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ shipment_id BIGINT UNSIGNED NOT NULL,
+ source ENUM('manual','email') NOT NULL,
+ event_kind VARCHAR(32) NOT NULL,
+ event_key BINARY(32) NOT NULL,
+ occurred_at DATETIME,
+ received_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ status VARCHAR(32),
+ estimated_delivery_at DATETIME,
+ delivery_window_start_at DATETIME,
+ delivery_window_end_at DATETIME,
+ pickup_until DATETIME,
+ location VARCHAR(255),
+ UNIQUE(shipment_id,source,event_key),
+ INDEX(shipment_id,occurred_at),
+ FOREIGN KEY (shipment_id) REFERENCES shipments(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE login_limits (
+ scope VARCHAR(16) NOT NULL,
+ key_hash BINARY(32) NOT NULL,
+ attempts INT UNSIGNED NOT NULL,
+ expires_at DATETIME NOT NULL,
+ PRIMARY KEY(scope,key_hash),
+ INDEX(expires_at)
+) ENGINE=InnoDB;

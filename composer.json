@@ -1,0 +1,17 @@
+{
+    "name": "ducktracking/app",
+    "type": "project",
+    "require": {
+        "php": "^8.3",
+        "ext-pdo_mysql": "*",
+        "ext-sodium": "*",
+        "ext-dom": "*",
+        "ext-mbstring": "*",
+        "nette/forms": "^3.2",
+        "nette/security": "^3.2",
+        "latte/latte": "^3.0",
+        "zbateson/mail-mime-parser": "^3.0"
+    },
+    "autoload": {"psr-4": {"DuckTracking\\": "app/"}},
+    "config": {"platform": {"php": "8.3.0"}, "sort-packages": true}
+}
