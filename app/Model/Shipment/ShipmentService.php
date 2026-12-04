@@ -6,6 +6,7 @@ namespace DuckTracking\Model\Shipment;
 use DomainException;
 use DuckTracking\Model\Carrier\CarrierRegistry;
 use Nette\Database\Connection;
+use Nette\Database\Row;
 use Nette\Database\UniqueConstraintViolationException;
 
 final class ShipmentService
@@ -51,22 +52,24 @@ final class ShipmentService
         }
     }
 
-    public function receive(int $owner, int $id): void
+    public function receive(int $owner, int $id): Row
     {
-        $this->db->transaction(function () use ($owner, $id) {
+        return $this->db->transaction(function () use ($owner, $id) {
             if ($this->shipments->markReceived($owner, $id)) {
                 $this->shipments->recordManualEvent($id, ShipmentStatus::Delivered);
             }
+            return $this->shipments->owned($owner, $id);
         });
     }
 
-    public function undoReceipt(int $owner, int $id): void
+    public function undoReceipt(int $owner, int $id): Row
     {
-        $this->db->transaction(function () use ($owner, $id) {
+        return $this->db->transaction(function () use ($owner, $id) {
             $previous = $this->shipments->undoReceipt($owner, $id);
             if ($previous !== null) {
                 $this->shipments->recordManualEvent($id, $previous, 'receipt_undone');
             }
+            return $this->shipments->owned($owner, $id);
         });
     }
 }

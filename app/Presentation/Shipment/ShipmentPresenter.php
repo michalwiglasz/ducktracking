@@ -115,7 +115,8 @@ final class ShipmentPresenter extends BasePresenter
     {
         $this->requirePost();
         try {
-            $this->service->receive((int) $this->getUser()->getId(), $id);
+            $shipment = $this->service->receive((int) $this->getUser()->getId(), $id);
+            $this->flashMessage("Zásilka $shipment->sender - $shipment->tracking_number byla převzata.");
         } catch (DomainException $e) {
             $this->error($e->getMessage(), 404);
         }
@@ -126,7 +127,8 @@ final class ShipmentPresenter extends BasePresenter
     {
         $this->requirePost();
         try {
-            $this->service->undoReceipt((int) $this->getUser()->getId(), $id);
+            $shipment = $this->service->undoReceipt((int) $this->getUser()->getId(), $id);
+            $this->flashMessage("Zásilka $shipment->sender - $shipment->tracking_number byla vrácena do stavu před převzetím.");
         } catch (DomainException $e) {
             $this->error($e->getMessage(), 404);
         }
