@@ -37,11 +37,18 @@ abstract class BasePresenter extends Presenter
         $wrappers['control']['.text'] = 'form-control';
         $wrappers['control']['.password'] = 'form-control';
         $wrappers['control']['.submit'] = 'btn btn-primary';
+        $wrappers['control']['.button'] = 'btn btn-secondary';
         $wrappers['control']['.error'] = 'is-invalid';
         $wrappers['control']['errorcontainer'] = 'div class="invalid-feedback d-block"';
         $wrappers['error']['container'] = 'ul class="alert alert-danger ps-5" role=alert';
         $form->onRender[] = static function (Form $form): void {
+            $usedPrimarySubmit = false;
             foreach ($form->getControls() as $control) {
+                $type = $control->getOption('type');
+                if ($type === 'button') {
+                    $control->getControlPrototype()->addClass(empty($usedPrimarySubmit) ? 'btn btn-primary' : 'btn btn-secondary');
+                    $usedPrimarySubmit = true;
+                }
                 $control->getLabelPrototype()->addClass('form-label');
             }
         };
