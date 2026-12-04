@@ -108,7 +108,7 @@ try {
     [, $page] = $request();
     check(str_contains($page, '2. 1. 2026 13:00'), 'Převod UTC do Europe/Prague.');
     $detail = '/zasilky/' . $active->id;
-    check(str_contains($page, $detail) && str_contains($page, 'Odesílatel:'), 'Proklik na detail a odesílatel.');
+    check(str_contains($page, $detail) && str_contains($page, 'Alza - 001122') && str_contains($page, 'https://www.ppl.cz/vyhledat-zasilku?shipmentId=001122'), 'Proklik na detail a odesílatel.');
     [$status, $page] = $request(null, $detail);
     check(str_contains($status, '200') && str_contains($page, 'Historie zásilky') && str_contains($page, 'Ručně'), 'Historie na detailu.');
     $edit = $detail . '/upravit';

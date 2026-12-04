@@ -1,12 +1,14 @@
 {block content}
 <div class="page-heading"><h1>Moje zásilky</h1><a class="primary" n:href="add">Přidat zásilku</a></div>
 <p n:if="!$rows">Zatím tu nemáte žádné zásilky.</p>
-<article n:foreach="$rows as $row">
+<article class="shipment-card carrier-{$row->carrier}" n:foreach="$rows as $row">
+<span class="sr-only">{$carriers[$row->carrier]}</span>
 {var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
-<h2><a n:href="detail $row->id">{$row->label ?: ($row->tracking_number ?? $row->order_reference)}</a></h2>
-<p>{$carriers[$row->carrier]} · {$status->label()}{if $row->label} · {$row->tracking_number ?? $row->order_reference}{/if}</p>
-<p>Odesílatel: <strong>{$row->sender ?: 'Neuveden'}</strong></p>
+<h2><a n:href="detail $row->id">{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</a></h2>
+<p class="subtitle" n:if="$row->label">{$row->label}</p>
+<p>{$status->label()}</p>
 <p n:if="$row->pickup_name">{$row->pickup_name} {$row->pickup_address}</p>
 {include '_terms.latte', row: $row, status: $status}
-<a n:if="$row->tracking_url" href="{$row->tracking_url}" rel="noreferrer">Sledování</a>
+{var $tracking = trackingUrl($row)}
+<a n:if="$tracking" href="{$tracking}" rel="noreferrer">Sledování</a>
 </article>

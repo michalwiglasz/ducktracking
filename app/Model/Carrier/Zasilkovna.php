@@ -7,6 +7,7 @@ final class Zasilkovna extends Carrier
 {
     public function __construct()
     {
-        parent::__construct('zasilkovna', 'Zásilkovna', ['tracking.packeta.com', 'tracking.zasilkovna.cz']);
+        parent::__construct('zasilkovna', 'Zásilkovna', ['tracking.packeta.com', 'tracking.zasilkovna.cz'],
+            'https://tracking.packeta.com/');
     }
 }

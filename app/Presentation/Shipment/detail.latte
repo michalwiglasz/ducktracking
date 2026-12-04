@@ -1,7 +1,8 @@
 {block content}
 {var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
 <a n:href="default">← Moje zásilky</a>
-<div class="page-heading"><h1>{$row->label ?: ($row->tracking_number ?? $row->order_reference)}</h1><a n:href="edit $row->id">Upravit</a></div>
+<div class="page-heading"><h1>{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</h1><a n:href="edit $row->id">Upravit</a></div>
+<p class="subtitle" n:if="$row->label">{$row->label}</p>
 <article>
 <p><strong>{$status->label()}</strong> · {$carriers[$row->carrier]}</p>
 <p>Odesílatel: {$row->sender ?: 'Neuveden'}</p>
@@ -9,7 +10,8 @@
 <p n:if="$row->order_reference">Číslo objednávky: {$row->order_reference}</p>
 <p n:if="$row->pickup_name || $row->pickup_address">Výdejní místo: {$row->pickup_name} {$row->pickup_address}</p>
 {include '_terms.latte', row: $row, status: $status}
-<a n:if="$row->tracking_url" href="{$row->tracking_url}" rel="noreferrer">Sledování u dopravce</a>
+{var $tracking = trackingUrl($row)}
+<a n:if="$tracking" href="{$tracking}" rel="noreferrer">Sledování u dopravce</a>
 <nav>
 <form n:if="$row->has_pin" action="{link code $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button>Ukázat výdejní kód</button></form>
 <form n:if="$status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered" action="{link receive $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button>Označit jako převzaté</button></form>

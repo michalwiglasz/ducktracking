@@ -23,3 +23,15 @@ article nav { justify-content: flex-start; margin-top: 1rem; }
     th { margin-top: .75rem; }
     input:not([type=hidden]), select { width: 100%; }
 }
+
+.shipment-card { position: relative; padding-right: clamp(6.5rem, 19%, 11rem); overflow-wrap: anywhere; }
+.shipment-card::after { content: ''; position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); width: clamp(4.5rem, 15%, 8rem); height: 3rem; background: var(--carrier-logo) center / contain no-repeat; pointer-events: none; }
+.subtitle { color: #53675b; margin-top: .15rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.carrier-ppl::after, .carrier-gls::after { background-color: #203d65; background-size: 85% auto; border-radius: .35rem; }
+.carrier-alza { --carrier-logo: url("carriers/alza.jpg"); }
+.carrier-balikovna { --carrier-logo: url("carriers/balikovna.png"); }
+.carrier-dpd { --carrier-logo: url("carriers/dpd.svg"); }
+.carrier-gls { --carrier-logo: url("carriers/gls.png"); }
+.carrier-ppl { --carrier-logo: url("carriers/ppl.png"); }
+.carrier-zasilkovna { --carrier-logo: url("carriers/zasilkovna.png"); }

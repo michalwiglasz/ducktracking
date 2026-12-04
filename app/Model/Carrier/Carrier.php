@@ -12,7 +12,19 @@ abstract class Carrier
         public readonly string $code,
         public readonly string $label,
         private readonly array $trackingHosts,
+        private readonly ?string $trackingPrefix = null,
     ) {}
+
+    public function trackingUrl(?string $provided, ?string $number): ?string
+    {
+        if ($provided !== null && $provided !== '') {
+            return $provided;
+        }
+        if ($this->trackingPrefix === null || !preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/D', $number ?? '')) {
+            return null;
+        }
+        return $this->trackingPrefix . rawurlencode($number);
+    }
 
     public function validateReference(string $number, string $order): void
     {

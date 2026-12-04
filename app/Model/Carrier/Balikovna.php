@@ -7,6 +7,7 @@ final class Balikovna extends Carrier
 {
     public function __construct()
     {
-        parent::__construct('balikovna', 'Balíkovna', ['www.balikovna.cz']);
+        parent::__construct('balikovna', 'Balíkovna', ['www.balikovna.cz'],
+            'https://www.balikovna.cz/cs/sledovat-balik/balik/');
     }
 }
