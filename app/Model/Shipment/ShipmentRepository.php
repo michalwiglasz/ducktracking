@@ -15,13 +15,13 @@ final class ShipmentRepository
     public function all(int $owner): array
     {
         return $this->db->fetchAll('SELECT s.*, EXISTS(SELECT 1 FROM shipment_pickup_credentials c
-            WHERE c.shipment_id = s.id AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
+            WHERE s.status <> \'delivered\' AND c.shipment_id = s.id AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
             FROM shipments s WHERE user_id = ? ORDER BY status = ?, created_at DESC, id DESC', $owner, ShipmentStatus::Delivered->value);
     }
 
     public function owned(int $owner, int $id): Row
     {
-        return $this->db->fetch('SELECT s.*, EXISTS(SELECT 1 FROM shipment_pickup_credentials c WHERE c.shipment_id = s.id
+        return $this->db->fetch('SELECT s.*, EXISTS(SELECT 1 FROM shipment_pickup_credentials c WHERE s.status <> \'delivered\' AND c.shipment_id = s.id
             AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
             FROM shipments s WHERE s.user_id = ? AND s.id = ?', $owner, $id)
             ?? throw new DomainException('Zásilka nebyla nalezena.');
@@ -50,15 +50,28 @@ final class ShipmentRepository
     public function markReceived(int $owner, int $id): bool
     {
         $this->owned($owner, $id);
-        return (bool) $this->db->query("UPDATE shipments SET status = ?, status_at = UTC_TIMESTAMP()
+        return (bool) $this->db->query("UPDATE shipments SET status_before_delivery = status, status = ?, status_at = UTC_TIMESTAMP()
             WHERE user_id = ? AND id = ? AND status <> ?", ShipmentStatus::Delivered->value, $owner, $id, ShipmentStatus::Delivered->value)->getRowCount();
     }
 
-    public function recordManualEvent(int $id, ShipmentStatus $status): void
+    public function undoReceipt(int $owner, int $id): ?ShipmentStatus
+    {
+        $row = $this->db->fetch('SELECT status, status_before_delivery FROM shipments WHERE user_id = ? AND id = ? FOR UPDATE', $owner, $id)
+            ?? throw new DomainException('Zásilka nebyla nalezena.');
+        if ($row->status !== ShipmentStatus::Delivered->value || $row->status_before_delivery === null) {
+            return null;
+        }
+        $previous = ShipmentStatus::from($row->status_before_delivery);
+        $this->db->query('UPDATE shipments SET status = ?, status_before_delivery = NULL, status_at = UTC_TIMESTAMP()
+            WHERE user_id = ? AND id = ?', $previous->value, $owner, $id);
+        return $previous;
+    }
+
+    public function recordManualEvent(int $id, ShipmentStatus $status, ?string $kind = null): void
     {
         $this->db->query('INSERT INTO shipment_events ?', [
-            'shipment_id' => $id, 'source' => 'manual', 'event_kind' => $status->value,
-            'event_key' => hash('sha256', $status->value, true), 'occurred_at' => new \DateTimeImmutable, 'status' => $status->value,
+            'shipment_id' => $id, 'source' => 'manual', 'event_kind' => $kind ?? $status->value,
+            'event_key' => random_bytes(32), 'occurred_at' => new \DateTimeImmutable, 'status' => $status->value,
         ]);
     }
 }

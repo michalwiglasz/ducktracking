@@ -21,7 +21,7 @@ Stav popisuje poslední doloženou fázi jedné zásilky. Výchozí mapování v
 | shipped | in_transit, ready_for_pickup, delivered |
 | in_transit | ready_for_pickup, delivered |
 | ready_for_pickup | delivered |
-| delivered | Uzavřeno. Další avízo může doplnit historii. |
+| delivered | Uzavřeno. Vlastník může zrušit své ruční potvrzení a vrátit zásilku do její předchozí fáze. Další avízo může doplnit historii. |
 
 Přeskok nevytváří domnělé mezikroky. Alza může přejít z přípravy přímo do boxu a zásilka doručovaná na adresu z přepravy přímo do doručení. Ruční „Označit jako převzaté“ vede ze všech otevřených stavů do delivered a zapíše zdroj manual.
 

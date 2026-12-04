@@ -14,12 +14,12 @@
 <a n:if="$tracking" href="{$tracking}" rel="noreferrer">Sledování u dopravce</a>
 <nav>
 <form n:if="$row->has_pin" action="{link code $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button>Ukázat výdejní kód</button></form>
-<form n:if="$status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered" action="{link receive $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button>Označit jako převzaté</button></form>
+{include '_delivery.latte', row: $row, status: $status}
 </nav>
 </article>
 <h2>Historie zásilky</h2>
 <ol class="history">
-<li n:foreach="$history as $event"><strong>{if $event->status}{DuckTracking\Model\Shipment\ShipmentStatus::from($event->status)->label()}{elseif $event->event_kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
+<li n:foreach="$history as $event"><strong>{if $event->event_kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->status}{DuckTracking\Model\Shipment\ShipmentStatus::from($event->status)->label()}{elseif $event->event_kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
 <span>{($event->occurred_at ?? $event->received_at)|pragueTime} · {$event->source === 'manual' ? 'Ručně' : 'E-mail'}</span>
 <span n:if="$event->estimated_delivery_at">Odhad doručení: {$event->estimated_delivery_at|pragueTime}</span>
 <span n:if="$event->delivery_window_start_at && $event->delivery_window_end_at">Doručení: {$event->delivery_window_start_at|pragueTime} – {$event->delivery_window_end_at|pragueTime}</span>

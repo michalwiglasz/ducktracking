@@ -55,8 +55,17 @@ final class ShipmentService
     {
         $this->db->transaction(function () use ($owner, $id) {
             if ($this->shipments->markReceived($owner, $id)) {
-                $this->codes->remove($owner, $id);
                 $this->shipments->recordManualEvent($id, ShipmentStatus::Delivered);
+            }
+        });
+    }
+
+    public function undoReceipt(int $owner, int $id): void
+    {
+        $this->db->transaction(function () use ($owner, $id) {
+            $previous = $this->shipments->undoReceipt($owner, $id);
+            if ($previous !== null) {
+                $this->shipments->recordManualEvent($id, $previous, 'receipt_undone');
             }
         });
     }

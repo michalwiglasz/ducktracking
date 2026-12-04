@@ -4,7 +4,7 @@ Malá serverově vykreslovaná aplikace pro PHP 8.3+, Nette Application, Forms, 
 
 ## Uživatelský průchod
 
-Uživatel může založit zásilku ručně s dopravcem, číslem, popiskem a odesílatelem. U vlastní dopravy Alzy stačí číslo objednávky. Stejnou evidenci plní import avíz. Přehled se načte z MariaDB a ukazuje poslední potvrzenou fázi, čas avíza, výdejnu, termín a možnost odkrýt uložený PIN. Fáze i pravidla pro přeskočené či opakované kroky určuje [číselník stavů](stavy.md).
+Uživatel může založit zásilku ručně s dopravcem, číslem, popiskem a odesílatelem. U vlastní dopravy Alzy stačí číslo objednávky. Stejnou evidenci plní import avíz. Přehled se načte z MariaDB a ukazuje poslední potvrzenou fázi, čas avíza, výdejnu, termín a platný výdejní PIN. Fáze i pravidla pro přeskočené či opakované kroky určuje [číselník stavů](stavy.md).
 
 V přehledu přidat sloupec **Sledování**. Odkaz „Sledovat zásilku“ otevře detail u dopravce, u Alzy použít „Detail objednávky“. Pokud adresa chybí, zobrazit pomlčku. Adresu lze doplnit či opravit v ručním formuláři. Parser použije odkaz z pole pro sledování konkrétní zásilky. U každé šablony ověřit účel odkazu a přesnou cílovou doménu. Pro ruční zadání i import povolit pouze HTTPS na schváleném hostiteli dané služby, bez přihlašovacích údajů v URL. Platební, dispoziční a marketingové odkazy vynechat. Neznámé přesměrování automaticky nerozbalovat. Při shodě uložit adresu včetně potřebných parametrů, prázdným nebo starším avízem ji nepřepisovat. Odkaz otevírá prohlížeč vlastníka s referrerpolicy="no-referrer".
 
@@ -19,7 +19,7 @@ Vstupní www/index.php spustí Nette Application. Bootstrap načítá konfigurac
 - Každý dopravce má vlastní DI službu v app/Model/Carrier. Registr je vybírá podle kódu a poskytuje nabídku formuláři. Stabilní hodnoty stavů i jejich české názvy definuje PHP enum ShipmentStatus.
 - SignPresenter obsluhuje přihlášení a odhlášení přes Nette Security. Modelová služba Accounts ověřuje heslo a limity pokusů.
 - ShipmentPresenter obsluhuje Nette formulář a uživatelské akce. Identitu vlastníka předává ze session. Oba presentery mají vlastní Latte šablonu a společný layout.
-- ShipmentService koordinuje transakci pro uložení a převzetí. ShipmentRepository čte a zapisuje zásilky a jejich historii přes Nette Database. PickupCodes spravuje šifrování, zpřístupnění a odstranění výdejních kódů.
+- ShipmentService koordinuje transakci pro uložení a převzetí. ShipmentRepository čte a zapisuje zásilky a jejich historii přes Nette Database. PickupCodes spravuje šifrování a zpřístupnění výdejních kódů.
 
 ## Spouštění přes URL cron
 
@@ -36,7 +36,7 @@ První účet může správce připravit lokálně a na hosting vložit pouze ho
 
 ## Výdejní kód
 
-V detailu zásilky lze zadat nebo opravit PIN či slovní heslo. Stejná služba přijme kód z rozpoznaného pole avíza. Řetězec zachová počáteční nuly i velikost písmen. Chybějící hodnota ani starší avízo kód nepřepíšou. Při rozporu s ruční opravou vyžádat potvrzení vlastníka. V přehledu zobrazit tlačítko „Ukázat kód“, hodnotu načíst až na vyžádání po ověření vlastníka, přes HTTPS s Cache-Control: no-store. Po převzetí nebo vypršení platnosti kód odstranit.
+V detailu zásilky lze zadat nebo opravit PIN či slovní heslo. Stejná služba přijme kód z rozpoznaného pole avíza. Řetězec zachová počáteční nuly i velikost písmen. Chybějící hodnota ani starší avízo kód nepřepíšou. Při rozporu s ruční opravou vyžádat potvrzení vlastníka. V přehledu vlastníka zobrazit platné kódy otevřených zásilek, přes HTTPS s Cache-Control: no-store. Ruční potvrzení kód skryje a zrušení potvrzení umožní znovu zobrazit platný kód.
 
 ## Provoz pouze z e-mailů
 

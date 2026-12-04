@@ -9,6 +9,10 @@
 <p>{$status->label()}</p>
 <p n:if="$row->pickup_name">{$row->pickup_name} {$row->pickup_address}</p>
 {include '_terms.latte', row: $row, status: $status}
+<p n:if="isset($pins[$row->id])">Výdejní kód <strong class="font-monospace fs-5">{$pins[$row->id]}</strong></p>
+<div class="d-flex flex-wrap gap-2 mt-3">
 {var $tracking = trackingUrl($row)}
-<a n:if="$tracking" href="{$tracking}" rel="noreferrer">Sledování</a>
+<a n:if="$tracking" class="btn btn-outline-secondary btn-sm" href="{$tracking}" rel="noreferrer">Sledovat u dopravce</a>
+{include '_delivery.latte', row: $row, status: $status}
+</div>
 </article>

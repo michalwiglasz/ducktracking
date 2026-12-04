@@ -1,0 +1,15 @@
+{if $status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered}
+<button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#receive-{$row->id}">Potvrdit doručení</button>
+<div class="modal fade" id="receive-{$row->id}" tabindex="-1" aria-labelledby="receive-title-{$row->id}" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title fs-5" id="receive-title-{$row->id}">Potvrdit doručení?</h2></div>
+<div class="modal-body">{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</div>
+<form class="modal-footer" action="{link receive $row->id}" method="post">
+<input type="hidden" name="csrf" value="{$csrf}">
+<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Zpět</button>
+<button class="btn btn-success">Potvrdit doručení</button>
+</form></div></div></div>
+{elseif $row->status_before_delivery !== null}
+<form action="{link undo $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}">
+<button class="btn btn-outline-secondary btn-sm">Zrušit potvrzení</button></form>
+{/if}

@@ -102,7 +102,7 @@ try {
     ]), '/zasilky/nova');
     check(str_contains($status,'303'),'Vložení přes web selhalo.');
     [, $page] = $request();
-    check(str_contains($page,'Balík z formuláře') && !str_contains($page,'001234'),'Přehled zásilky nebo utajení PINu.');
+    check(str_contains($page,'Balík z formuláře') && str_contains($page,'001234') && str_contains($page,'data-bs-toggle="modal"'),'PIN a potvrzovací modal v přehledu.');
     $active = $shipments->all($a)[0];
     $db->prepare("UPDATE shipments SET estimated_delivery_at='2026-01-02 12:00:00' WHERE id=?")->execute([$active->id]);
     [, $page] = $request();
@@ -136,6 +136,16 @@ try {
     check(str_contains($page,'001234'), 'Odkrytí PINu přes presenter.');
     [$status] = $request(['csrf'=>$m[1]], $receive);
     check(str_contains($status,'303') && $shipments->owned($a, $active->id)->status === 'delivered', 'Převzetí přes presenter.');
+    $undo = $detail . '/zrusit-potvrzeni';
+    [, $page] = $request();
+    check(str_contains($page, $undo) && !str_contains($page, '<strong class="font-monospace fs-5">001234'), 'Uzavřená zásilka skryje PIN a nabídne vrácení.');
+    denied(fn() => $service->undoReceipt($b, $active->id));
+    [$status] = $request(['csrf'=>$m[1]], $undo);
+    check(str_contains($status, '303') && $shipments->owned($a, $active->id)->status === 'registered'
+        && $codes->reveal($a, $active->id) === '001234', 'Obnovení předchozí fáze a PINu.');
+    $service->undoReceipt($a, $active->id);
+    $service->receive($a, $active->id);
+    check(count($shipments->history($a, $active->id)) === 4, 'Historie opakovaného potvrzení.');
     [$status] = $request(['csrf'=>$m[1]], '/odhlaseni');
     check(str_contains($status, '303'), 'Odhlášení přes presenter.');
     [$status, $page] = $request();

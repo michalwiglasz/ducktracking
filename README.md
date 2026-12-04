@@ -42,3 +42,5 @@ Integrační test vytvoří vlastní dočasné účty, používá skutečnou Mar
 Lokální Compose zapíná vývojový režim Tracy přes DUCK_LOCAL=1. Na hostingu tento přepínač vynechte. Produkční režim zapisuje do var/log mimo www. Adresář musí být zapisovatelný pro webové PHP. V config.local.php lze zadat vlastní absolutní cestu log_dir. Produkční výjimky zaznamenávají typ, soubor a řádek. SQL panel je vypnutý kvůli údajům zásilek.
 
 Při aktualizaci existující databáze spusťte před obnovením zápisů [migraci 002](migrations/002_normalize_tracking.sql). Odstraní mezery i další bílé znaky z čísla a párovacího klíče všech dopravců. Při kolizi unikátního klíče MariaDB vrátí celý příkaz zpět. Dotčené zásilky zkontrolujte podle vlastníka, dopravce a čísla a poté migraci zopakujte.
+
+Pro vratné ruční potvrzení doručení aplikujte také [migraci 003](migrations/003_delivery_undo.sql).

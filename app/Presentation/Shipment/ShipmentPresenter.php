@@ -47,6 +47,7 @@ final class ShipmentPresenter extends BasePresenter
 
     public function renderDefault(): void
     {
+        $this->template->pins = $this->codes->activeForOwner((int) $this->getUser()->getId());
         $this->template->rows = $this->shipments->all((int) $this->getUser()->getId());
     }
 
@@ -71,7 +72,18 @@ final class ShipmentPresenter extends BasePresenter
         } catch (DomainException $e) {
             $this->error($e->getMessage(), 404);
         }
-        $this->redirect('detail', $id);
+        $this->redirect('default');
+    }
+
+    public function actionUndo(int $id): void
+    {
+        $this->requirePost();
+        try {
+            $this->service->undoReceipt((int) $this->getUser()->getId(), $id);
+        } catch (DomainException $e) {
+            $this->error($e->getMessage(), 404);
+        }
+        $this->redirect('default');
     }
 
     public function actionCode(int $id): void
@@ -110,7 +122,7 @@ final class ShipmentPresenter extends BasePresenter
         $form->addText('label', 'Vlastní popisek')->setMaxLength(255);
         $form->addText('sender', 'Odesílatel')->setMaxLength(255);
         $form->addText('tracking_url', 'Odkaz na sledování')->setMaxLength(2048);
-        $form->addPassword('pin', 'Výdejní kód')->setMaxLength(128);
+        $form->addText('pin', 'Výdejní kód')->setMaxLength(128);
         $form->addSubmit('submit', $this->editId ? 'Uložit změny' : 'Přidat zásilku');
         $form->onSuccess[] = function (Form $form, array $values): void {
             try {

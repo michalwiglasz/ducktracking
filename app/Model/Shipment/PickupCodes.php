@@ -33,13 +33,25 @@ final class PickupCodes
         if (!$row) {
             throw new DomainException('Výdejní kód není dostupný.');
         }
-        $pin = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($row->ciphertext, (string) $id, $row->nonce, $this->key);
+        return $this->decrypt($id, $row->ciphertext, $row->nonce);
+    }
+
+    /** @return array<int, string> */
+    public function activeForOwner(int $owner): array
+    {
+        $pins = [];
+        foreach ($this->db->query('SELECT c.shipment_id, c.ciphertext, c.nonce FROM shipment_pickup_credentials c
+            JOIN shipments s ON s.id = c.shipment_id WHERE s.user_id = ? AND s.status <> ?
+            AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())', $owner, ShipmentStatus::Delivered->value) as $row) {
+            $pins[$row->shipment_id] = $this->decrypt($row->shipment_id, $row->ciphertext, $row->nonce);
+        }
+        return $pins;
+    }
+
+    private function decrypt(int $id, string $ciphertext, string $nonce): string
+    {
+        $pin = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($ciphertext, (string) $id, $nonce, $this->key);
         return $pin === false ? throw new \RuntimeException('Nelze načíst výdejní kód.') : $pin;
     }
 
-    public function remove(int $owner, int $id): void
-    {
-        $this->db->query('DELETE c FROM shipment_pickup_credentials c JOIN shipments s ON s.id = c.shipment_id
-            WHERE s.user_id = ? AND s.id = ?', $owner, $id);
-    }
 }

@@ -18,6 +18,7 @@ final class RouterFactory
         $routes->addRoute('zasilky/<id [1-9][0-9]*>/upravit', 'Shipment:edit');
         $routes->addRoute('zasilky/<id [1-9][0-9]*>/kod', 'Shipment:code');
         $routes->addRoute('zasilky/<id [1-9][0-9]*>/prevzit', 'Shipment:receive');
+        $routes->addRoute('zasilky/<id [1-9][0-9]*>/zrusit-potvrzeni', 'Shipment:undo');
         return $routes;
     }
 }
