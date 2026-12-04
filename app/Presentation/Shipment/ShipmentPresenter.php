@@ -109,7 +109,7 @@ final class ShipmentPresenter extends BasePresenter
             $this->error();
         }
         $form = $this->form();
-        $form->addSelect('carrier', 'Dopravce (povinné)', $this->carriers->labels())->setRequired();
+        $form->addSelect('carrier', 'Dopravce (povinné)', $this->carriers->labels())->setHtmlAttribute('class', 'form-select')->setRequired();
         $form->addText('tracking_number', 'Číslo zásilky (povinné mimo Alzu)')->setMaxLength(100);
         $form->addText('order_reference', 'Číslo objednávky (u Alzy může nahradit číslo zásilky)')->setMaxLength(100);
         $form->addText('label', 'Vlastní popisek')->setMaxLength(255);

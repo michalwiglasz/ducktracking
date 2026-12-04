@@ -29,6 +29,22 @@ abstract class BasePresenter extends Presenter
     protected function form(): Form
     {
         $form = new Form;
+        $wrappers = &$form->getRenderer()->wrappers;
+        $wrappers['controls']['container'] = null;
+        $wrappers['pair']['container'] = 'div class=mb-3';
+        $wrappers['label']['container'] = null;
+        $wrappers['control']['container'] = null;
+        $wrappers['control']['.text'] = 'form-control';
+        $wrappers['control']['.password'] = 'form-control';
+        $wrappers['control']['.submit'] = 'btn btn-primary';
+        $wrappers['control']['.error'] = 'is-invalid';
+        $wrappers['control']['errorcontainer'] = 'div class="invalid-feedback d-block"';
+        $wrappers['error']['container'] = 'ul class="alert alert-danger ps-5" role=alert';
+        $form->onRender[] = static function (Form $form): void {
+            foreach ($form->getControls() as $control) {
+                $control->getLabelPrototype()->addClass('form-label');
+            }
+        };
         $form->addHidden('csrf', $this->getSession('forms')->get('csrf'))->setOmitted();
         return $form;
     }

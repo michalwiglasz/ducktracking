@@ -1,14 +1,27 @@
 <!doctype html>
 <html lang="cs">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DuckTracking</title>
-<link rel="stylesheet" href="{$basePath}/bootstrap/bootstrap.min.css">
-<script defer src="{$basePath}/bootstrap/bootstrap.bundle.min.js"></script>
-<link rel="stylesheet" href="{$basePath}/style.css">
-<main>
-<header><a class="brand" n:href="Shipment:default">DuckTracking</a>
-<form n:if="$user->isLoggedIn()" action="{link Sign:out}" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button>Odhlásit</button></form></header>
-<p n:foreach="$flashes as $flash" role="alert">{$flash->message}</p>
-{include content}
-</main></html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DuckTracking</title>
+    <link rel="stylesheet" href="{$basePath}/bootstrap/bootstrap.min.css">
+    <script defer src="{$basePath}/bootstrap/bootstrap.bundle.min.js"></script>
+</head>
+<body class="bg-body-tertiary">
+<header class="navbar bg-body border-bottom">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" n:href="Shipment:default">DuckTracking</a>
+        <form n:if="$user->isLoggedIn()" action="{link Sign:out}" method="post">
+            <input type="hidden" name="csrf" value="{$csrf}">
+            <button class="btn btn-outline-secondary btn-sm">Odhlásit</button>
+        </form>
+    </div>
+</header>
+<main class="container py-4">
+    <div class="row justify-content-center"><div class="col-12 col-lg-10 col-xl-8">
+        <p n:foreach="$flashes as $flash" class="alert alert-info" role="alert">{$flash->message}</p>
+        {include content}
+    </div></div>
+</main>
+</body>
+</html>

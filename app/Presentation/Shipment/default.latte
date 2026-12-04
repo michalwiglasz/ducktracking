@@ -1,15 +1,21 @@
 {block content}
-<div class="page-heading"><h1>Moje zásilky</h1><a class="primary" n:href="add">Přidat zásilku</a></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h3 mb-2 text-break">Moje zásilky</h1><a class="btn btn-primary" n:href="add">Přidat zásilku</a></div>
 <p n:if="!$rows">Zatím tu nemáte žádné zásilky.</p>
-<article class="shipment-card carrier-{$row->carrier}" n:foreach="$rows as $row">
-<span class="sr-only">{$carriers[$row->carrier]}</span>
+<article class="card card-body mb-3" n:foreach="$rows as $row">
+<div class="row g-2 align-items-center">
+<div class="col-9 col-sm-10 text-break">
 {var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
-<h2><a n:href="detail $row->id">{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</a></h2>
-<p class="subtitle" n:if="$row->label">{$row->label}</p>
+<h2 class="h5 mb-1"><a class="link-body-emphasis" n:href="detail $row->id">{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</a></h2>
+<p class="text-body-secondary mb-2" n:if="$row->label">{$row->label}</p>
 <p>{$status->label()}</p>
 <p n:if="$row->pickup_name">{$row->pickup_name} {$row->pickup_address}</p>
 {include '_terms.latte', row: $row, status: $status}
 <p n:if="isset($pins[$row->id])">Výdejní kód <strong class="font-monospace fs-5">{$pins[$row->id]}</strong></p>
+</div>
+<div class="col-3 col-sm-2 text-end">
+    <img class="img-fluid object-fit-contain" width="100" height="48" src="{$basePath}/carriers/{$row->carrier}.{$row->carrier === 'balikovna' ? 'png' : 'svg'}" alt="{$carriers[$row->carrier]}">
+</div>
+</div>
 <div class="d-flex flex-wrap gap-2 mt-3">
 {var $tracking = trackingUrl($row)}
 <a n:if="$tracking" class="btn btn-outline-secondary btn-sm" href="{$tracking}" rel="noreferrer">Sledovat u dopravce</a>

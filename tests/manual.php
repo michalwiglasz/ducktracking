@@ -95,6 +95,9 @@ try {
     preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
     check(!str_contains($page, 'id="frm-shipment"'), 'Formulář patří na samostatnou stránku.');
     [$status, $addPage] = $request(null, '/zasilky/nova');
+    foreach (['form-label', 'form-select', 'form-control', 'btn btn-primary'] as $class) {
+        check(str_contains($addPage, $class), 'Bootstrap vykreslení formuláře: ' . $class);
+    }
     check(str_contains($status, '200') && str_contains($addPage, 'povinné'), 'Označení povinných polí.');
     [$status] = $request(array_replace($fields,[
         'csrf'=>$m[1], '_do'=>'shipment-submit', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
