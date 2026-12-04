@@ -20,6 +20,7 @@ final class PplEmailParser implements CarrierEmailParser
         $subject = preg_replace('/^ppl\s*[–—-]\s*/u', '', mb_strtolower($message->subject));
         $phase = match ($subject) {
             'převzali jsme vaši zásilku' => [ShipmentStatus::Shipped, 'shipped'],
+            'doručení vaší zásilky se nezdařilo' => [ShipmentStatus::InTransit, 'delivery_attempt_failed'],
             'vaši zásilku budeme dnes doručovat' => [ShipmentStatus::InTransit, 'out_for_delivery'],
             'vaše zásilka na vás čeká ve výdejním místě' => [ShipmentStatus::ReadyForPickup, 'ready_for_pickup'],
             'vaše zásilka na vás stále čeká ve výdejním místě',
@@ -35,7 +36,7 @@ final class PplEmailParser implements CarrierEmailParser
         [$status, $kind] = $phase;
         $zone = new DateTimeZone('Europe/Prague');
         $start = $end = null;
-        if ($status === ShipmentStatus::InTransit && $message->sentAt
+        if ($kind === 'out_for_delivery' && $message->sentAt
             && preg_match('/dnes vám budeme v čase (\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2}) doručovat/iu', $text, $window)) {
             $day = $message->sentAt->setTimezone($zone)->format('d.m.Y');
             $start = $this->date("$day $window[1]", $zone);

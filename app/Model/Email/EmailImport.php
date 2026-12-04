@@ -25,7 +25,10 @@ final class EmailImport
             throw new DomainException('Zprávu se nepodařilo rozpoznat jako podporované avízo.');
         }
         // The MIME encoding and transport headers can change between exports of one notice.
-        $eventKey = hash_hmac('sha256', json_encode($notice, JSON_THROW_ON_ERROR), $this->key, true);
+        $identity = get_object_vars($notice);
+        // Inline forwards normally preserve the original date only to the minute.
+        $identity['sentAt'] = $notice->sentAt?->format('Y-m-d H:i');
+        $eventKey = hash_hmac('sha256', json_encode($identity, JSON_THROW_ON_ERROR), $this->key, true);
         return $this->db->transaction(function () use ($owner, $notice, $eventKey): bool {
             $number = preg_replace('/\s+/u', '', $notice->trackingNumber);
             $this->db->query('SELECT id FROM users WHERE id = ? FOR UPDATE', $owner);
@@ -50,6 +53,9 @@ final class EmailImport
             ], static fn($v) => $v !== null);
             if ($notice->deliveryWindowStart !== null) {
                 $values['estimated_delivery_at'] = null;
+            }
+            if ($notice->eventKind === 'delivery_attempt_failed') {
+                $values['estimated_delivery_at'] = $values['delivery_window_start_at'] = $values['delivery_window_end_at'] = null;
             }
             $values['status'] = $notice->status->value;
             $values['last_notice_at'] = $at;

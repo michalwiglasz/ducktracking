@@ -13,6 +13,7 @@
                 </h3>
             {/if}
             <p class="small text-body-secondary mb-0"><i class="bi bi-{$status->icon()}" aria-hidden="true"></i> {$status->label()}</p>
+            <p n:if="$status === DuckTracking\Model\Shipment\ShipmentStatus::InTransit && $row->current_notice === 'delivery_attempt_failed'" class="small text-warning-emphasis mb-0"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Neúspěšný pokus o doručení</p>
             {var $place = implode(', ', array_unique(array_filter([$row->pickup_name, $row->pickup_address])))}
             <p n:if="$place !== ''" class="small mb-0"><span class="visually-hidden">Místo doručení: </span>{$place}</p>
         </div>

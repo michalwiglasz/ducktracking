@@ -11,6 +11,9 @@ final class EmailParser
     public function parse(string $eml): ?ShipmentNotice
     {
         $message = $this->decoder->decode($eml);
+        if (!$message) {
+            return null;
+        }
         foreach ($this->parsers as $parser) {
             if (($notice = $parser->parse($message)) !== null) {
                 return $notice;

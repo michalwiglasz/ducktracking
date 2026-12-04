@@ -207,6 +207,28 @@ try {
     $expiry = $db->prepare('SELECT expires_at FROM shipment_pickup_credentials WHERE shipment_id = ?');
     $expiry->execute([$imported]);
     check($expiry->fetchColumn() === '2026-06-12 13:00:00', 'Připomínka upraví platnost uloženého PINu.');
+    $attemptNumber = '0005678';
+    $delivery = str_replace('0004567', $attemptNumber, $makeEmail('Vaši zásilku budeme dnes doručovat', '8'))
+        . ' dnes vám budeme v čase 13:47 - 14:47 doručovat';
+    $failure = str_replace(['0004567', '10:00:00'], [$attemptNumber, '10:00:38'], $makeEmail('Doručení Vaší zásilky se nezdařilo', '9'));
+    $upload($delivery, $m[1]);
+    $lookup->execute([$a, $attemptNumber]);
+    $attemptId = (int) $lookup->fetchColumn();
+    check($shipments->owned($a, $attemptId)->delivery_window_end_at !== null, 'Původní okno rozvozu.');
+    $upload($failure, $m[1]);
+    $attempt = $shipments->owned($a, $attemptId);
+    check($attempt->status === 'in_transit' && $attempt->delivery_window_end_at === null
+        && str_contains($request()[1], 'Neúspěšný pokus o doručení'), 'Neúspěšný pokus je viditelný v přehledu a ukončí okno.');
+    $forward = "From: test@example.org\r\nSubject: Fwd: PPL\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"
+        . "----- Přeposlaná zpráva -----\nOd: support@ppl.cz\nDatum: út 9. 6. 2026 v 12:00\n"
+        . "Předmět: Doručení Vaší zásilky se nezdařilo\n\n" . explode("\r\n\r\n", $failure, 2)[1];
+    check(str_contains($upload($forward, $m[1])[0], '303') && count($shipments->history($a, $attemptId)) === 2,
+        'Originál a přeposlaná kopie s minutovou přesností odpovídají jedné události.');
+    $upload(str_replace('8 Jun', '10 Jun', $delivery), $m[1]);
+    check($shipments->owned($a, $attemptId)->delivery_window_end_at !== null
+        && !str_contains($request()[1], 'Neúspěšný pokus o doručení')
+        && str_contains($request(null, '/zasilky/' . $attemptId)[1], 'Neúspěšný pokus o doručení'),
+        'Nový rozvoz obnoví okno a neúspěšný pokus zůstane v historii.');
     [$status] = $request(['csrf'=>$m[1]], '/odhlaseni');
     check(str_contains($status, '303'), 'Odhlášení přes presenter.');
     [$status, $page] = $request();

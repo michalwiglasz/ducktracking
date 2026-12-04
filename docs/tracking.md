@@ -4,14 +4,14 @@ Stav průzkumu k 4. 12. 2026. Aplikace sleduje nákupy u různých obchodů. Př
 
 ## Podklady pro e-mailový import
 
-V lokální sadě je 26 zpráv od pěti dopravců a Alzy. U všech šesti služeb je doložena výzva k vyzvednutí s kódem. Tato verze získává automatické aktualizace výhradně z avíz. Sada obsahuje různé zásilky a šablony. Počty vyjadřují zprávy, nikoli kompletní přepravy.
+V lokální sadě je 28 zpráv od pěti dopravců a Alzy. U všech šesti služeb je doložena výzva k vyzvednutí s kódem. Tato verze získává automatické aktualizace výhradně z avíz. Sada obsahuje různé zásilky a šablony. Počty vyjadřují zprávy, nikoli kompletní přepravy.
 
 | Dopravce | Zprávy | Co dokládají vzorky a jak je zpracovat |
 | --- | ---: | --- |
 | Balíkovna | 4 | Převzetí dopravcem, rozvoz, uložení s kódem i převzetí příjemcem. Číslo balíku v předmětu lze porovnat s tělem. Rozhoduje, kdo balík převzal. |
 | DPD | 4 | Na cestě, rozvoz na adresu, cesta do boxu a připravenost v boxu. Poslední šablona označuje údaj „Kód pro otevření schránky“. Cílem může být AlzaBox, dopravcem zůstává DPD. |
 | GLS | 3 | Převzetí dopravcem, připravenost s PINem a potvrzení převzetí příjemcem. První zpráva budoucí zaslání PINu pouze slibuje. |
-| PPL | 5 | Převzetí, dnešní rozvoz, připravenost a dvě připomínky. Výdejní PIN může přijít už při převzetí dopravcem. Šablona může zároveň uvádět zvláštní PIN pro změnu dispozic. Uložit jen hodnotu výslovně označenou pro převzetí zásilky. |
+| PPL | 7 | Převzetí včetně přeposlané kopie, dnešní rozvoz, neúspěšný pokus, připravenost a dvě připomínky. Výdejní PIN může přijít už při převzetí dopravcem. Šablona může zároveň uvádět zvláštní PIN pro změnu dispozic. Uložit jen hodnotu výslovně označenou pro převzetí zásilky. |
 | Zásilkovna | 7 | Starší i novější podoba avíz, připravenost a připomínky. „Zásilka byla převzata“ zde znamená převzetí od odesílatele. Výdejní údaj může být označen jako heslo nebo zobrazen po jednotlivých číslicích. Novější avízo obsahuje i termín vyzvednutí. |
 | Alza | 3 | Jedna objednávka, tři HTML avíza se stejnou referencí v předmětu. Příprava uvádí odhad doručení, zpoždění jej mění a výzva k vyzvednutí obsahuje konkrétní box, adresu, šestimístný kód zapsaný ve dvou skupinách a konec uložení. |
 

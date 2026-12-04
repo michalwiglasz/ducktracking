@@ -10,13 +10,24 @@ use ZBateson\MailMimeParser\MailMimeParser;
 
 final class MimeDecoder implements EmailDecoder
 {
-    public function decode(string $eml): EmailMessage
+    public function decode(string $eml): ?EmailMessage
     {
         $message = (new MailMimeParser)->parse($eml, false);
+        $attached = $message->getAllPartsByMimeType('message/rfc822');
+        if ($attached) {
+            if (count($attached) !== 1 || !($original = $attached[0]->getContent())) {
+                return null;
+            }
+            $message = (new MailMimeParser)->parse($original, false);
+            if ($message->getAllPartsByMimeType('message/rfc822')) {
+                return null;
+            }
+        }
         $from = $message->getHeader('From');
         $date = $message->getHeader('Date');
         $text = $message->getTextContent() ?? '';
         if (trim($text) === '' && ($html = $message->getHtmlContent())) {
+            $html = preg_replace('~(<br\b[^>]*>|</(?:div|p|tr)>)[\t ]*\r?\n?~i', "$1\n", $html);
             $document = new DOMDocument;
             $document->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
             $nodes = (new DOMXPath($document))->query('//body//text()[not(ancestor::script or ancestor::style)]');
@@ -26,9 +37,13 @@ final class MimeDecoder implements EmailDecoder
             }
             $text = implode(' ', $parts);
         }
+        $subject = trim($message->getHeaderValue('Subject') ?? '');
+        if (preg_match('/^(?:fw|fwd|přeposláno):/iu', $subject)) {
+            return InlineForward::decode(str_replace(["\r\n", "\r"], "\n", $text));
+        }
         return new EmailMessage(
             $from instanceof AddressHeader && count($from->getAddresses()) === 1 ? strtolower($from->getEmail() ?? '') : '',
-            trim($message->getHeaderValue('Subject') ?? ''),
+            $subject,
             $date instanceof DateHeader ? $date->getDateTimeImmutable() : null,
             trim(preg_replace('/\s+/u', ' ', $text) ?? ''),
         );

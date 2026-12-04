@@ -1,6 +1,6 @@
 # Stavy zásilek a přechody
 
-Stav popisuje poslední doloženou fázi jedné zásilky. Výchozí mapování vychází z [26 vzorových zpráv](tracking.md). Stabilní klíče použít v PHP enumu i ve sloupci shipments.status.
+Stav popisuje poslední doloženou fázi jedné zásilky. Výchozí mapování vychází z [28 vzorových zpráv](tracking.md). Stabilní klíče použít v PHP enumu i ve sloupci shipments.status.
 
 | Klíč | V přehledu | Doklad pro nastavení |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ Stav popisuje poslední doloženou fázi jedné zásilky. Výchozí mapování v
 
 Přeskok nevytváří domnělé mezikroky. Alza může přejít z přípravy přímo do boxu a zásilka doručovaná na adresu z přepravy přímo do doručení. Ruční „Označit jako převzaté“ vede ze všech otevřených stavů do delivered a zapíše zdroj manual.
 
+- **Neúspěšný pokus o doručení** (delivery_attempt_failed) potvrzuje fázi in_transit. Pokus zůstává v historii. Aktuální avízo zruší předchozí doručovací okno a odhad. Další avízo může oznámit nový rozvoz nebo uložení.
 - **Zpoždění** je událost delay_notice. U otevřené objednávky před uložením může aktualizovat odhad doručení. Pokud je prvním avízem, založit zásilku jako registered.
 - **Připomínka uložení** potvrzuje ready_for_pickup. Novější avízo může doplnit termín a výdejní místo. Samotné uplynutí lhůty zobrazit jako „Lhůta uplynula“ u posledního potvrzeného stavu. Vrácení ani vyzvednutí z něj nelze odvodit.
 - **PIN** se může objevit již ve stavu shipped. Připravenost určuje obsah výzvy.

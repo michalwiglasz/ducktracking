@@ -50,4 +50,24 @@ foreach ([eml('Novinky', $fields), eml($shipped, $fields, 'support@ppl.cz.exampl
     eml($shipped, 'Bez čísla'), eml($shipped, "$fields Číslo zásilky: 42")] as $unknown) {
     expect($parser->parse($unknown) === null, 'Nerozpoznané nebo nejednoznačné avízo.');
 }
-echo "OK: MIME, pět šablon PPL, PINy, termíny a odmítnutí nejednoznačných zpráv.\n";
+$failed = 'Doručení Vaší zásilky se nezdařilo';
+$original = eml($failed, $fields);
+$forwardedBody = "Poznámka: Číslo zásilky: 999\n–––––––––– Přeposlaná zpráva –––––––––\n"
+    . "Od: PPL <support@ppl.cz>\nDatum: st 10. 6. 2026 v 1:30\nPředmět: PPL – $failed\nKomu: Test\n\n$fields";
+$forward = static fn(string $text, string $type = 'text/plain') => "From: user@example.org\r\nSubject: Fwd: PPL\r\n"
+    . "Date: Fri, 12 Jun 2026 10:00:00 +0000\r\nContent-Type: $type; charset=utf-8\r\n\r\n$text";
+$expected = $parser->parse($original);
+expect($expected?->status === ShipmentStatus::InTransit && $expected->eventKind === 'delivery_attempt_failed'
+    && $expected->deliveryWindowStart === null, 'Neúspěšný pokus ponechá zásilku v přepravě.');
+expect($parser->parse($forward($forwardedBody)) == $expected, 'Přeposlané avízo použije původní čas, předmět i tělo.');
+$html = '<div>' . nl2br(htmlspecialchars($forwardedBody), false) . '</div>';
+expect($parser->parse($forward($html, 'text/html')) == $expected, 'Přeposlané HTML avízo.');
+$attached = "From: user@example.org\r\nSubject: Fwd: PPL\r\nContent-Type: multipart/mixed; boundary=testmail\r\n\r\n"
+    . "--testmail\r\nContent-Type: text/plain\r\n\r\nPoznámka\r\n"
+    . "--testmail\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment\r\n\r\n$original\r\n--testmail--\r\n";
+expect($parser->parse($attached) == $expected, 'Originál přiložený jako zpráva MIME.');
+foreach ([str_replace('support@ppl.cz', 'support@ppl.cz.example.org', $forwardedBody),
+    str_replace('10. 6. 2026', '31. 2. 2026', $forwardedBody), "$forwardedBody\n$forwardedBody", $fields] as $invalid) {
+    expect($parser->parse($forward($invalid)) === null, 'Nejednoznačná nebo neúplná přeposlaná zpráva.');
+}
+echo "OK: MIME, přeposlání, šest šablon PPL, PINy, termíny a odmítnutí nejednoznačných zpráv.\n";

@@ -13,10 +13,14 @@ final class ShipmentRepository
 
     private const ARCHIVED = "status = 'delivered' AND COALESCE(status_at, created_at) < UTC_TIMESTAMP() - INTERVAL 3 DAY";
 
+    private const CURRENT_NOTICE = "(SELECT e.event_kind FROM shipment_events e WHERE e.shipment_id = s.id
+        AND e.source = 'email' AND e.status = s.status AND COALESCE(e.occurred_at, e.received_at) = s.last_notice_at
+        ORDER BY e.id DESC LIMIT 1) AS current_notice";
+
     /** @return list<Row> */
     public function overview(int $owner): array
     {
-        return $this->db->fetchAll('SELECT * FROM shipments WHERE user_id = ? AND NOT (' . self::ARCHIVED . ')
+        return $this->db->fetchAll('SELECT s.*, ' . self::CURRENT_NOTICE . ' FROM shipments s WHERE user_id = ? AND NOT (' . self::ARCHIVED . ')
             ORDER BY COALESCE(status_at, created_at) DESC, id DESC', $owner);
     }
 
@@ -29,7 +33,7 @@ final class ShipmentRepository
 
     public function owned(int $owner, int $id): Row
     {
-        return $this->db->fetch('SELECT s.*, EXISTS(SELECT 1 FROM shipment_pickup_credentials c WHERE s.status <> \'delivered\' AND c.shipment_id = s.id
+        return $this->db->fetch('SELECT s.*, ' . self::CURRENT_NOTICE . ', EXISTS(SELECT 1 FROM shipment_pickup_credentials c WHERE s.status <> \'delivered\' AND c.shipment_id = s.id
             AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
             FROM shipments s WHERE s.user_id = ? AND s.id = ?', $owner, $id)
             ?? throw new DomainException('Zásilka nebyla nalezena.');
