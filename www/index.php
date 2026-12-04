@@ -93,6 +93,10 @@ try {
     }
     $latte = new Latte\Engine;
     $latte->setTempDirectory(sys_get_temp_dir() . '/ducktracking-latte');
+    $latte->addFilter('pragueTime', static function (string $utc): string {
+        $time = new DateTimeImmutable($utc, new DateTimeZone('UTC'));
+        return $time->setTimezone(new DateTimeZone('Europe/Prague'))->format('j. n. Y H:i');
+    });
     $latte->render(dirname(__DIR__) . '/app/dashboard.latte',[
         'owner'=>$owner,'csrf'=>$csrf,'error'=>$error,'pin'=>$pin,'form'=>$form,'edit'=>$edit,
         'rows'=>$owner ? $store->all($owner) : [],'carriers'=>Store::CARRIERS,'states'=>Store::STATES,

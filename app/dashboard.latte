@@ -17,6 +17,12 @@
 <p>{$carriers[$row['carrier']]} · {$states[$row['status']]} · {$row['tracking_number'] ?? $row['order_reference']}</p>
 <p n:if="$row['sender']">Odesílatel: {$row['sender']}</p>
 <p n:if="$row['pickup_name']">{$row['pickup_name']} {$row['pickup_address']}</p>
+<p n:if="$row['last_notice_at']">Poslední avízo: {$row['last_notice_at']|pragueTime}</p>
+{if !in_array($row['status'], ['ready_for_pickup', 'delivered'], true)}
+<p n:if="$row['delivery_window_start_at']">Doručení: {$row['delivery_window_start_at']|pragueTime} – {$row['delivery_window_end_at']|pragueTime}</p>
+<p n:if="$row['estimated_delivery_at']">Odhad doručení: {$row['estimated_delivery_at']|pragueTime}</p>
+{/if}
+<p n:if="$row['status'] === 'ready_for_pickup' && $row['pickup_until']">K vyzvednutí do {$row['pickup_until']|pragueTime}</p>
 <nav><a href="?edit={$row['id']}">Upravit</a>
 <a n:if="$row['tracking_url']" href="{$row['tracking_url']}" rel="noreferrer">Sledování</a>
 <form method="post"><input type="hidden" name="csrf" value="{$csrf}"><input type="hidden" name="id" value="{$row['id']}">

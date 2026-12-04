@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 
-use DuckTracking\Store;
-
 if (getenv('DUCK_LOCAL') !== '1') {
     throw new RuntimeException('Spouštějte jen v lokálním Compose prostředí.');
 }
@@ -76,6 +74,14 @@ try {
     check(str_contains($status,'303'),'Přihlášení přes web selhalo.');
     [, $page] = $request();
     check(str_contains($page,'Moje zásilky') && str_contains($page,'Změna'),'Přehled přes HTTP selhal.');
+    preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
+    [$status] = $request(array_replace($fields,[
+        'csrf'=>$m[1], 'action'=>'save', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
+        'tracking_number'=>'001122', 'order_reference'=>'', 'tracking_url'=>'', 'label'=>'Balík z formuláře',
+    ]));
+    check(str_contains($status,'303'),'Vložení přes web selhalo.');
+    [, $page] = $request();
+    check(str_contains($page,'Balík z formuláře') && !str_contains($page,'001234'),'Přehled zásilky nebo utajení PINu.');
     echo "OK: evidence, izolace účtů, PIN, historie, přihlášení a CSRF přes HTTP.\n";
 } finally {
     foreach ($users as $id) {

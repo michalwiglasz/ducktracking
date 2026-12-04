@@ -1,0 +1,31 @@
+# DuckTracking
+
+Soukromá evidence zásilek pro PHP 8.3+ a MariaDB 10.11. První milník zahrnuje přihlášení, ruční založení a úpravu zásilek, sledovací odkaz, šifrovaný výdejní kód a potvrzení převzetí. [Plán implementace](docs/implementace.md) popisuje také připravovaný import pošty.
+
+## Lokální spuštění
+
+Vyžaduje Docker Compose a Composer. Z kořene projektu nainstalujte knihovny a vytvořte lokální šifrovací klíč. Jednou použitý klíč uschovejte pro další spuštění.
+
+```sh
+composer install
+php -r 'if (!file_exists(".env")) { umask(0077); file_put_contents(".env", "DUCK_KEY=".base64_encode(random_bytes(32)).PHP_EOL); }'
+docker compose up -d --build
+```
+
+MariaDB při prvním spuštění prázdného datového svazku načte SQL z adresáře migrations. Pro vytvoření účtu v zsh zadejte heslo skrytě na standardní vstup. Zvolte heslo dlouhé 12 až 72 bajtů.
+
+```zsh
+read -rs 'duck_password?Heslo nového uživatele: '
+printf '%s' "$duck_password" | docker compose exec -T web php bin/create-user.php spravce
+unset duck_password
+```
+
+Otevřete [lokální přehled](http://127.0.0.1:8083/). Produkční document root je adresář www. Konfigurace config.local.php mimo něj může vrátit asociativní pole s klíči dsn, db_user, db_password a key (base64). Produkce používá HTTPS. Přepínač DUCK_LOCAL patří pouze do lokálního prostředí.
+
+## Testy
+
+```sh
+docker compose exec -T web php tests/manual.php
+```
+
+Integrační test vytvoří vlastní dočasné účty, používá skutečnou MariaDB a přihlašuje se přes HTTP. Na konci odstraní vytvořené účty a jejich zásilky. Skutečné e-maily patří do lokální ignorované složky email-examples.
