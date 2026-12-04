@@ -14,8 +14,7 @@ final class EmailImport
 
     public function __construct(private EmailParser $parser, private Connection $db, private PickupCodes $codes, private string $key) {}
 
-    /** Returns false when this event was already imported by the owner. */
-    public function import(int $owner, #[\SensitiveParameter] string $eml): bool
+    public function import(int $owner, #[\SensitiveParameter] string $eml): ImportResult
     {
         if (strlen($eml) > self::MAX_BYTES) {
             throw new DomainException('Soubor může mít nejvýše 2 MB.');
@@ -29,14 +28,14 @@ final class EmailImport
         // Inline forwards normally preserve the original date only to the minute.
         $identity['sentAt'] = $notice->sentAt?->format('Y-m-d H:i');
         $eventKey = hash_hmac('sha256', json_encode($identity, JSON_THROW_ON_ERROR), $this->key, true);
-        return $this->db->transaction(function () use ($owner, $notice, $eventKey): bool {
+        return $this->db->transaction(function () use ($owner, $notice, $eventKey): ImportResult {
             $number = preg_replace('/\s+/u', '', $notice->trackingNumber);
             $this->db->query('SELECT id FROM users WHERE id = ? FOR UPDATE', $owner);
             $row = $this->db->fetch('SELECT * FROM shipments WHERE user_id = ? AND carrier = ? AND tracking_key = ? FOR UPDATE',
                 $owner, $notice->carrier, $number);
             if ($row && $this->db->fetchField("SELECT id FROM shipment_events WHERE shipment_id = ? AND source = 'email' AND event_key = ?",
                 $row->id, $eventKey)) {
-                return false;
+                return new ImportResult(ImportOutcome::AlreadyImported, $notice->carrier, $number, $row->sender);
             }
             $at = $notice->sentAt ?? new DateTimeImmutable;
             $timing = [
@@ -84,7 +83,12 @@ final class EmailImport
             if ($current && $notice->pickupCode !== null && $notice->status !== ShipmentStatus::Delivered) {
                 $this->codes->saveFromEmail($owner, $id, $notice->pickupCode, $at);
             }
-            return true;
+            return new ImportResult(
+                $row ? ImportOutcome::Updated : ImportOutcome::Created,
+                $notice->carrier,
+                $number,
+                $current ? ($values['sender'] ?? null) : $row->sender,
+            );
         });
     }
 }

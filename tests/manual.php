@@ -169,7 +169,7 @@ try {
     [$status, $importPage] = $request(null, '/zasilky/import');
     check(str_contains($status, '200') && str_contains($importPage, 'multipart/form-data')
         && str_contains($importPage, 'type="file"') && str_contains($page, '/email-import.js'), 'Formulář importu a přetažení na přehled.');
-    $upload = function (string $contents, string $csrf, string $filename = 'zprava.eml') use (&$cookies): array {
+    $upload = function (string $contents, string $csrf, string $filename = 'zprava.eml') use (&$cookies, $request): array {
         $boundary = bin2hex(random_bytes(12));
         $body = "--$boundary\r\nContent-Disposition: form-data; name=\"csrf\"\r\n\r\n$csrf\r\n"
             . "--$boundary\r\nContent-Disposition: form-data; name=\"email\"; filename=\"$filename\"\r\n"
@@ -178,7 +178,14 @@ try {
             'header' => ['Cookie: ' . implode('; ', $cookies), "Content-Type: multipart/form-data; boundary=$boundary"],
             'content' => $body]]);
         $page = file_get_contents('http://localhost/zasilky/import', false, $context);
-        return [$http_response_header[0], $page];
+        $status = $http_response_header[0];
+        foreach ($http_response_header as $header) {
+            if (str_starts_with($header, 'Location: ')) {
+                $location = substr($header, strlen('Location: '));
+                [, $page] = $request(null, parse_url($location, PHP_URL_PATH) . '?' . parse_url($location, PHP_URL_QUERY));
+            }
+        }
+        return [$status, $page];
     };
     $makeEmail = static fn(string $subject, string $day) => "From: support@ppl.cz\r\nDate: $day Jun 2026 10:00:00 +0000\r\n"
         . 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"
@@ -188,15 +195,17 @@ try {
     check(str_contains($upload($ready, 'bad')[0], '403'), 'Import ověřuje CSRF.');
     check(str_contains($upload('Neznámá zpráva', $m[1])[1], 'nepodařilo rozpoznat'), 'Odmítnutí neznámé šablony.');
     check(str_contains($upload($ready, $m[1], 'soubor.txt')[1], 'Vyberte jeden soubor'), 'Kontrola typu souboru.');
-    check(str_contains($upload($ready, $m[1])[0], '303'), 'Nahrání avíza přes HTTP.');
+    [$status, $page] = $upload($ready, $m[1]);
+    check(str_contains($status, '303') && str_contains($page, 'Zásilka Test - 0004567 (PPL) byla přidána.'), 'Hláška po založení zásilky.');
     $lookup = $db->prepare('SELECT id FROM shipments WHERE user_id = ? AND tracking_key = ?');
     $lookup->execute([$a, '0004567']);
     $imported = (int) $lookup->fetchColumn();
     check($codes->reveal($a, $imported) === '0042' && $shipments->owned($b, $other)->status === 'registered',
         'PIN a oddělení importu mezi účty.');
-    check(str_contains($upload("X-Export: 2\r\n" . $ready, $m[1])[0], '303') && count($shipments->history($a, $imported)) === 1,
+    check(str_contains($upload("X-Export: 2\r\n" . $ready, $m[1])[1], 'Toto avízo už je u zásilky Test - 0004567 (PPL) uložené.') && count($shipments->history($a, $imported)) === 1,
         'Opakované avízo se sloučí i po změně transportní hlavičky.');
-    $upload($makeEmail('Převzali jsme vaši zásilku', '8'), $m[1]);
+    [, $page] = $upload($makeEmail('Převzali jsme vaši zásilku', '8'), $m[1]);
+    check(str_contains($page, 'Zásilka Test - 0004567 (PPL) byla aktualizována.'), 'Hláška po aktualizaci historie.');
     check($shipments->owned($a, $imported)->status === 'ready_for_pickup' && count($shipments->history($a, $imported)) === 2,
         'Starší avízo doplní jen historii.');
     $codes->save($a, $imported, '0001');

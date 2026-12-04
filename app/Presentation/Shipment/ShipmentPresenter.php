@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Presentation\Shipment;
 
 use DomainException;
-use DuckTracking\Model\Email\EmailImport;
+use DuckTracking\Model\Email\{EmailImport, ImportOutcome};
 use DuckTracking\Model\Carrier\CarrierRegistry;
 use DuckTracking\Model\Shipment\{PickupCodes, ShipmentRepository, ShipmentService, ShipmentStatus};
 use DuckTracking\Presentation\BasePresenter;
@@ -72,12 +72,18 @@ final class ShipmentPresenter extends BasePresenter
             if ($contents === null || $contents === '') {
                 throw new DomainException('Soubor je prázdný nebo jej nelze přečíst.');
             }
-            $added = $this->emailImport->import((int) $this->getUser()->getId(), $contents);
+            $result = $this->emailImport->import((int) $this->getUser()->getId(), $contents);
         } catch (DomainException $e) {
             $this->template->importError = $e->getMessage();
             return;
         }
-        $this->flashMessage($added ? 'Avízo bylo přidáno do historie zásilky.' : 'Toto avízo už máte u zásilky uložené.');
+        $carrier = $this->carriers->get($result->carrier)->label;
+        $shipment = $result->sender ? "$result->sender - $result->trackingNumber ($carrier)" : "$carrier $result->trackingNumber";
+        $this->flashMessage(match ($result->outcome) {
+            ImportOutcome::Created => "Zásilka $shipment byla přidána.",
+            ImportOutcome::Updated => "Zásilka $shipment byla aktualizována.",
+            ImportOutcome::AlreadyImported => "Toto avízo už je u zásilky $shipment uložené.",
+        });
         $this->redirect('default');
     }
 
