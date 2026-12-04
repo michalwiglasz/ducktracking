@@ -11,15 +11,10 @@ final class RouterFactory
     {
         $routes = new RouteList;
         $routes->addRoute('', 'Shipment:default');
-        $routes->addRoute('prihlaseni', 'Sign:default');
-        $routes->addRoute('odhlaseni', 'Sign:out');
-        $routes->addRoute('zasilky/archiv', 'Shipment:archive');
-        $routes->addRoute('zasilky/import', 'Shipment:import');
-        $routes->addRoute('zasilky/nova', 'Shipment:add');
-        $routes->addRoute('zasilky/<id [1-9][0-9]*>', 'Shipment:detail');
-        $routes->addRoute('zasilky/<id [1-9][0-9]*>/upravit', 'Shipment:edit');
-        $routes->addRoute('zasilky/<id [1-9][0-9]*>/prevzit', 'Shipment:receive');
-        $routes->addRoute('zasilky/<id [1-9][0-9]*>/zrusit-potvrzeni', 'Shipment:undo');
+        $routes->addRoute('login', 'Sign:default');
+        $routes->addRoute('logout', 'Sign:out');
+        $routes->addRoute('shipments/<action>', 'Shipment:');
+        $routes->addRoute('shipments/<id [1-9][0-9]*>[/<action>]', 'Shipment:detail');
         return $routes;
     }
 }
