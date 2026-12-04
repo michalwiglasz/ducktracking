@@ -1,0 +1,44 @@
+<article n:class="card, mb-2, $row->status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup->value ? 'bg-warning-subtle border-warning'">
+    {var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
+    <div class="card-body row g-0 flex-nowrap justify-content-between gap-2 p-2 px-sm-3">
+        <div class="col text-break">
+            {var $title = ($row->sender ?: 'Neznámý odesílatel') . ' - ' . ($row->tracking_number ?? $row->order_reference)}
+            {if $detail}
+                <h1 class="h5 mb-1">{$title}</h1>
+                <p n:if="$row->label" class="small text-body-secondary mb-1">{$row->label}</p>
+            {else}
+            <h3 class="h6 mb-1"><a class="link-body-emphasis" n:href="detail $row->id">{$title}</a></h3>
+            {/if}
+            <p class="small text-body-secondary mb-0"><i class="bi bi-{$status->icon()}" aria-hidden="true"></i> {$status->label()}</p>
+            {var $place = implode(', ', array_unique(array_filter([$row->pickup_name, $row->pickup_address])))}
+            <p n:if="$place !== ''" class="small mb-0"><span class="visually-hidden">Místo doručení: </span>{$place}</p>
+        </div>
+        <div class="col-5 col-sm-4 d-flex flex-column align-items-end justify-content-between gap-1">
+            <div class="d-flex align-items-center gap-2">
+                <strong n:if="$pin !== null" class="font-monospace fs-5 text-break"><span class="visually-hidden">Výdejní kód </span>{$pin}</strong>
+                <form n:if="$detail && $row->has_pin" action="{link code $row->id}" method="post">
+                    <input type="hidden" name="csrf" value="{$csrf}">
+                    <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-key" aria-hidden="true"></i> Ukázat kód</button>
+                </form>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Akce zásilky {$row->tracking_number ?? $row->order_reference}"><i class="bi bi-list" aria-hidden="true"></i></button>
+                    <div class="dropdown-menu dropdown-menu-end">
+                        <a n:if="!$detail" class="dropdown-item" n:href="detail $row->id"><i class="bi bi-info-circle" aria-hidden="true"></i> Detail zásilky</a>
+                        <a class="dropdown-item" n:href="edit $row->id"><i class="bi bi-pencil" aria-hidden="true"></i> Upravit</a>
+                        {var $tracking = trackingUrl($row)}
+                        <a n:if="$tracking" class="dropdown-item" href="{$tracking}" rel="noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Sledovat u dopravce</a>
+                        {include '_delivery.latte', row: $row, status: $status, inMenu: true}
+                    </div>
+                </div>
+            </div>
+            <img class="object-fit-contain" width="64" height="22" src="{$basePath}/carriers/{$row->carrier}.{$row->carrier === 'balikovna' ? 'png' : 'svg'}" alt="{$carriers[$row->carrier]}">
+        </div>
+    </div>
+    {if $detail}
+        <div n:if="$row->tracking_number && $row->order_reference || $row->last_notice_at || $row->estimated_delivery_at || $row->delivery_window_start_at || $row->pickup_until" class="card-footer small">
+            <p n:if="$row->tracking_number && $row->order_reference">Číslo objednávky: {$row->order_reference}</p>
+            {include '_terms.latte', row: $row, status: $status}
+        </div>
+    {/if}
+    {if $status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered}{include '_receiptModal.latte', row: $row}{/if}
+</article>
