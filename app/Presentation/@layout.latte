@@ -12,6 +12,10 @@
 <header class="navbar bg-body border-bottom">
     <div class="container">
         <a class="navbar-brand fw-semibold" n:href="Shipment:default">DuckTracking</a>
+        <nav n:if="$user->isLoggedIn()" class="navbar-nav flex-row gap-3 me-auto" aria-label="Hlavní navigace">
+            <a class="nav-link" n:href="Shipment:default">Přehled</a>
+            <a class="nav-link" n:href="Shipment:archive"><i class="bi bi-archive" aria-hidden="true"></i> Archiv zásilek</a>
+        </nav>
         <form n:if="$user->isLoggedIn()" action="{link Sign:out}" method="post">
             <input type="hidden" name="csrf" value="{$csrf}">
             <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Odhlásit</button>

@@ -11,12 +11,20 @@ final class ShipmentRepository
 {
     public function __construct(private Connection $db) {}
 
+    private const ARCHIVED = "status = 'delivered' AND COALESCE(status_at, created_at) < UTC_TIMESTAMP() - INTERVAL 3 DAY";
+
     /** @return list<Row> */
-    public function all(int $owner): array
+    public function overview(int $owner): array
     {
-        return $this->db->fetchAll('SELECT s.*, EXISTS(SELECT 1 FROM shipment_pickup_credentials c
-            WHERE s.status <> \'delivered\' AND c.shipment_id = s.id AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
-            FROM shipments s WHERE user_id = ? ORDER BY status = ?, created_at DESC, id DESC', $owner, ShipmentStatus::Delivered->value);
+        return $this->db->fetchAll('SELECT * FROM shipments WHERE user_id = ? AND NOT (' . self::ARCHIVED . ')
+            ORDER BY COALESCE(status_at, created_at) DESC, id DESC', $owner);
+    }
+
+    /** @return list<Row> */
+    public function archive(int $owner): array
+    {
+        return $this->db->fetchAll('SELECT * FROM shipments WHERE user_id = ? AND ' . self::ARCHIVED . '
+            ORDER BY COALESCE(status_at, created_at) DESC, id DESC', $owner);
     }
 
     public function owned(int $owner, int $id): Row

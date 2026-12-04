@@ -50,7 +50,7 @@ try {
     }
     $id = $service->save($a,null,$fields);
     check($codes->reveal($a,$id) === '001234','PIN se změnil.');
-    check(!in_array($id, array_column($shipments->all($b), 'id')), 'Cizí zásilka v seznamu.');
+    check(!in_array($id, array_column($shipments->overview($b), 'id')), 'Cizí zásilka v seznamu.');
     denied(fn()=>$codes->reveal($b,$id));
     denied(fn()=>$service->receive($b,$id));
     denied(fn()=>$service->save($b,$id,$fields));
@@ -106,7 +106,7 @@ try {
     check(str_contains($status,'303'),'Vložení přes web selhalo.');
     [, $page] = $request();
     check(str_contains($page,'data-bs-toggle="dropdown"') && str_contains($page,'001234') && str_contains($page,'data-bs-toggle="modal"'),'PIN a potvrzovací modal v přehledu.');
-    $active = $shipments->all($a)[0];
+    $active = $shipments->overview($a)[0];
     $db->prepare("UPDATE shipments SET pickup_name='Testovací box', pickup_address='Ukázková 12', estimated_delivery_at='2026-01-02 12:00:00' WHERE id=?")->execute([$active->id]);
     [, $page] = $request();
     check(str_contains($page, 'Testovací box, Ukázková 12'), 'Místo doručení na kartě zásilky.');
@@ -125,7 +125,7 @@ try {
     check(str_contains($page, $edit) && str_contains($page, $receive) && str_contains($page, $reveal), 'Akce detailu.');
     [, $codePage] = $request(null, $reveal);
     check(!str_contains($codePage, '001234'), 'Přímé otevření stránky nezveřejní PIN.');
-    $foreign = '/zasilky/' . $shipments->all($b)[0]->id;
+    $foreign = '/zasilky/' . $shipments->overview($b)[0]->id;
     foreach ([$foreign, $foreign . '/upravit', $foreign . '/kod'] as $url) {
         [$status] = $request(null, $url);
         check(str_contains($status, '404'), 'Izolace vlastníka na stránce ' . $url);
@@ -144,6 +144,18 @@ try {
     check(str_contains($page,'001234'), 'Odkrytí PINu přes presenter.');
     [$status] = $request(['csrf'=>$m[1]], $receive);
     check(str_contains($status,'303') && $shipments->owned($a, $active->id)->status === 'delivered', 'Převzetí přes presenter.');
+    // Freeze MariaDB time on this connection to exercise the exact 72-hour boundary.
+    $db->exec('SET timestamp = UNIX_TIMESTAMP()');
+    $age = $db->prepare('UPDATE shipments SET status_at=UTC_TIMESTAMP() - INTERVAL 3 DAY WHERE id=?');
+    $age->execute([$active->id]);
+    check(in_array($active->id, array_column($shipments->overview($a), 'id')), 'Přesně 72 hodin patří do přehledu.');
+    $db->prepare('UPDATE shipments SET status_at=status_at - INTERVAL 1 SECOND WHERE id=?')->execute([$active->id]);
+    check(!in_array($active->id, array_column($shipments->overview($a), 'id')), 'Archivovaná zásilka v přehledu.');
+    check(!in_array($active->id, array_column($shipments->archive($b), 'id')), 'Archiv cizího účtu.');
+    [$archiveStatus, $archivePage] = $request(null, '/zasilky/archiv');
+    check(str_contains($archiveStatus, '200') && str_contains($archivePage, $detail . '/zrusit-potvrzeni'), 'Archiv a akce zásilky.');
+    $db->exec('SET timestamp = DEFAULT');
+    $db->prepare('UPDATE shipments SET status_at=UTC_TIMESTAMP() WHERE id=?')->execute([$active->id]);
     $undo = $detail . '/zrusit-potvrzeni';
     [, $page] = $request();
     check(str_contains($page, $undo) && !str_contains($page, '001234'), 'Uzavřená zásilka skryje PIN a nabídne vrácení.');

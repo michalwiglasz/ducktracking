@@ -5,7 +5,7 @@ namespace DuckTracking\Presentation\Shipment;
 
 use DomainException;
 use DuckTracking\Model\Carrier\CarrierRegistry;
-use DuckTracking\Model\Shipment\{PickupCodes, ShipmentRepository, ShipmentService};
+use DuckTracking\Model\Shipment\{PickupCodes, ShipmentRepository, ShipmentService, ShipmentStatus};
 use DuckTracking\Presentation\BasePresenter;
 use Nette\Application\UI\Form;
 
@@ -41,7 +41,21 @@ final class ShipmentPresenter extends BasePresenter
     public function renderDefault(): void
     {
         $this->template->pins = $this->codes->activeForOwner((int) $this->getUser()->getId());
-        $this->template->rows = $this->shipments->all((int) $this->getUser()->getId());
+        $sections = ['K vyzvednutí' => [], 'Ve zpracování' => [], 'Nedávno doručené' => []];
+        foreach ($this->shipments->overview((int) $this->getUser()->getId()) as $row) {
+            $section = match (ShipmentStatus::from($row->status)) {
+                ShipmentStatus::ReadyForPickup => 'K vyzvednutí',
+                ShipmentStatus::Delivered => 'Nedávno doručené',
+                default => 'Ve zpracování',
+            };
+            $sections[$section][] = $row;
+        }
+        $this->template->sections = $sections;
+    }
+
+    public function renderArchive(): void
+    {
+        $this->template->rows = $this->shipments->archive((int) $this->getUser()->getId());
     }
 
     public function renderDetail(int $id): void
