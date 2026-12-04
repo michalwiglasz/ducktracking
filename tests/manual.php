@@ -91,7 +91,7 @@ try {
     [$status] = $request(['_do'=>'login-submit','csrf'=>$m[1],'username'=>$name,'password'=>$password,'submit'=>'Přihlásit'], '/prihlaseni');
     check(str_contains($status,'303'),'Přihlášení přes web selhalo.');
     [, $page] = $request();
-    check(str_contains($page,'Moje zásilky') && str_contains($page,'Změna'),'Přehled přes HTTP selhal.');
+    check(str_contains($page,'Moje zásilky') && str_contains($page,'Alza - TEST-01'),'Přehled přes HTTP selhal.');
     preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
     check(!str_contains($page, 'id="frm-shipment"'), 'Formulář patří na samostatnou stránku.');
     [$status, $addPage] = $request(null, '/zasilky/nova');
@@ -105,15 +105,15 @@ try {
     ]), '/zasilky/nova');
     check(str_contains($status,'303'),'Vložení přes web selhalo.');
     [, $page] = $request();
-    check(str_contains($page,'Balík z formuláře') && str_contains($page,'001234') && str_contains($page,'data-bs-toggle="modal"'),'PIN a potvrzovací modal v přehledu.');
+    check(str_contains($page,'data-bs-toggle="dropdown"') && str_contains($page,'001234') && str_contains($page,'data-bs-toggle="modal"'),'PIN a potvrzovací modal v přehledu.');
     $active = $shipments->all($a)[0];
     $db->prepare("UPDATE shipments SET estimated_delivery_at='2026-01-02 12:00:00' WHERE id=?")->execute([$active->id]);
     [, $page] = $request();
-    check(str_contains($page, '2. 1. 2026 13:00'), 'Převod UTC do Europe/Prague.');
+    check(!str_contains($page, 'Odhad doručení:'), 'Termíny zůstávají na detailu.');
     $detail = '/zasilky/' . $active->id;
     check(str_contains($page, $detail) && str_contains($page, 'Alza - 001122') && str_contains($page, 'https://www.ppl.cz/vyhledat-zasilku?shipmentId=001122'), 'Proklik na detail a odesílatel.');
     [$status, $page] = $request(null, $detail);
-    check(str_contains($status, '200') && str_contains($page, 'Historie zásilky') && str_contains($page, 'Ručně'), 'Historie na detailu.');
+    check(str_contains($status, '200') && str_contains($page, 'Historie zásilky') && str_contains($page, 'Ručně') && str_contains($page, '2. 1. 2026 13:00'), 'Historie na detailu.');
     $edit = $detail . '/upravit';
     $receive = $detail . '/prevzit';
     $reveal = $detail . '/kod';
@@ -141,7 +141,7 @@ try {
     check(str_contains($status,'303') && $shipments->owned($a, $active->id)->status === 'delivered', 'Převzetí přes presenter.');
     $undo = $detail . '/zrusit-potvrzeni';
     [, $page] = $request();
-    check(str_contains($page, $undo) && !str_contains($page, '<strong class="font-monospace fs-5">001234'), 'Uzavřená zásilka skryje PIN a nabídne vrácení.');
+    check(str_contains($page, $undo) && !str_contains($page, '001234'), 'Uzavřená zásilka skryje PIN a nabídne vrácení.');
     denied(fn() => $service->undoReceipt($b, $active->id));
     [$status] = $request(['csrf'=>$m[1]], $undo);
     check(str_contains($status, '303') && $shipments->owned($a, $active->id)->status === 'registered'

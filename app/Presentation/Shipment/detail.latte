@@ -14,8 +14,9 @@
 <a n:if="$tracking" href="{$tracking}" rel="noreferrer">Sledování u dopravce</a>
 <nav class="d-flex flex-wrap gap-2 mt-3">
 <form n:if="$row->has_pin" action="{link code $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button class="btn btn-outline-secondary btn-sm">Ukázat výdejní kód</button></form>
-{include '_delivery.latte', row: $row, status: $status}
+{include '_delivery.latte', row: $row, status: $status, inMenu: false}
 </nav>
+{if $status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered}{include '_receiptModal.latte', row: $row}{/if}
 </article>
 <h2 class="h5">Historie zásilky</h2>
 <ol class="list-group">
