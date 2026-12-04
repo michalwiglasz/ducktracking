@@ -10,19 +10,17 @@
     <div class="card-body g-0 flex-nowrap justify-content-between gap-2 p-2 px-sm-3">
         <div class="row">
             <div class="col text-break">
-                {var $title = $row->sender ?: 'Neznámý odesílatel'}
+                {var $title = $title = $row->sender && $row->label ? "$row->label ($row->sender)" : ($row->sender ?: $row->label ?: 'Neznámý odesílatel')}
                 {var $number = $row->tracking_number ?? $row->order_reference}
                 {if $detail}
                     <h1 class="h5 mb-1">{$title}</h1>
-                    <p n:if="$row->label" class="small text-body-secondary mb-1">{$row->label}</p>
-                    <p n:if="$number" class="small text-body-secondary mb-1">{$number}</p>
                 {else}
                     <h3 class="h6 mb-1">
                         <img class="object-fit-contain" height="16" src="{$basePath}/carriers/{$row->carrier}-sq.svg" alt="{$carriers[$row->carrier]}">
                         <a class="link-body-emphasis" n:href="detail $row->id">{$title}</a>
                     </h3>
-                    <p n:if="$number" class="small text-body-secondary mb-1">{$number}</p>
                 {/if}
+                <p n:if="$number" class="small text-body-secondary mb-1">{$number}</p>
             </div>
             <div class="col-auto d-flex flex-column align-items-end justify-content-between gap-1">
                 <div class="d-flex align-items-center gap-2">
