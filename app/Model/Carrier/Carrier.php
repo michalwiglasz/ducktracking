@@ -26,6 +26,11 @@ abstract class Carrier
         return $this->trackingPrefix . rawurlencode($number);
     }
 
+    public function pickupQrCodeContents(?string $pickupCode): ?string
+    {
+        return null;
+    }
+
     public function validateReference(string $number, string $order): void
     {
         if ($number === '') {

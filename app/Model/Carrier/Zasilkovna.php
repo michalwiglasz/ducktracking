@@ -10,4 +10,12 @@ final class Zasilkovna extends Carrier
         parent::__construct('zasilkovna', 'Zásilkovna', ['tracking.packeta.com', 'tracking.zasilkovna.cz'],
             'https://tracking.packeta.com/');
     }
+
+    public function pickupQrCodeContents(?string $pickupCode): ?string
+    {
+        if ($pickupCode === null || $pickupCode === '') {
+            return null;
+        }
+        return $pickupCode;
+    }
 }
