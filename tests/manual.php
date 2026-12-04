@@ -4,7 +4,12 @@ declare(strict_types=1);
 if (getenv('DUCK_LOCAL') !== '1') {
     throw new RuntimeException('Spouštějte jen v lokálním Compose prostředí.');
 }
-$store = require dirname(__DIR__) . '/app/bootstrap.php';
+require dirname(__DIR__) . '/vendor/autoload.php';
+$container = DuckTracking\Bootstrap::boot();
+$service = $container->getByType(DuckTracking\Model\Shipment\ShipmentService::class);
+$shipments = $container->getByType(DuckTracking\Model\Shipment\ShipmentRepository::class);
+$codes = $container->getByType(DuckTracking\Model\Shipment\PickupCodes::class);
+$db = $container->getByType(Nette\Database\Connection::class)->getPdo();
 function check(bool $ok, string $message): void
 {
     if (!$ok) {
@@ -30,25 +35,25 @@ try {
     }
     [$a,$b] = $users;
     $fields = ['carrier'=>'alza','tracking_number'=>'','order_reference'=>'TEST-01','sender'=>'Alza','label'=>'První objednávka','tracking_url'=>'https://www.alza.cz/','pin'=>'001234'];
-    $id = $store->save($a,null,$fields);
-    check($store->reveal($a,$id) === '001234','PIN se změnil.');
-    check($store->all($b) === [],'Cizí zásilka v seznamu.');
-    denied(fn()=>$store->reveal($b,$id));
-    denied(fn()=>$store->receive($b,$id));
-    denied(fn()=>$store->save($b,$id,$fields));
-    denied(fn()=>$store->save($a,null,array_replace($fields,['tracking_url'=>'https://www.alza.cz.example.org/'])));
-    $store->save($a,$id,array_replace($fields,['label'=>'Změna','pin'=>'']));
-    check($store->owned($a,$id)['label'] === 'Změna' && $store->reveal($a,$id) === '001234','Úprava zásilky.');
-    $store->receive($a,$id);
-    $store->receive($a,$id);
-    denied(fn()=>$store->reveal($a,$id));
-    check($store->owned($a,$id)['status'] === 'delivered','Uzavření zásilky.');
+    $id = $service->save($a,null,$fields);
+    check($codes->reveal($a,$id) === '001234','PIN se změnil.');
+    check($shipments->all($b) === [],'Cizí zásilka v seznamu.');
+    denied(fn()=>$codes->reveal($b,$id));
+    denied(fn()=>$service->receive($b,$id));
+    denied(fn()=>$service->save($b,$id,$fields));
+    denied(fn()=>$service->save($a,null,array_replace($fields,['tracking_url'=>'https://www.alza.cz.example.org/'])));
+    $service->save($a,$id,array_replace($fields,['label'=>'Změna','pin'=>'']));
+    check($shipments->owned($a,$id)['label'] === 'Změna' && $codes->reveal($a,$id) === '001234','Úprava zásilky.');
+    $service->receive($a,$id);
+    $service->receive($a,$id);
+    denied(fn()=>$codes->reveal($a,$id));
+    check($shipments->owned($a,$id)['status'] === 'delivered','Uzavření zásilky.');
     $stmt = $db->prepare('SELECT COUNT(*) FROM shipment_events WHERE shipment_id=?');
     $stmt->execute([$id]);
     check((int)$stmt->fetchColumn() === 2,'Opakované uzavření vytvořilo událost.');
     // Exercise the real Nette form, session cookie rotation and CSRF validation.
     $cookies = [];
-    $request = function (?array $data=null) use (&$cookies): array {
+    $request = function (?array $data=null, string $url='/') use (&$cookies): array {
         $headers = ['Cookie: ' . implode('; ', $cookies)];
         if ($data !== null) {
             $headers[] = 'Content-Type: application/x-www-form-urlencoded';
@@ -57,7 +62,7 @@ try {
         }
         $context = stream_context_create(['http'=>['method'=>$data === null ? 'GET' : 'POST',
             'header'=>$headers,'content'=>$data === null ? '' : http_build_query($data),'follow_location'=>0,'ignore_errors'=>true]]);
-        $body = file_get_contents('http://localhost/',false,$context);
+        $body = file_get_contents('http://localhost' . $url,false,$context);
         foreach ($http_response_header as $header) {
             if (preg_match('/^Set-Cookie: ([^=]+)=([^;]*)/i',$header,$m)) {
                 $cookies[$m[1]] = $m[1] . '=' . $m[2];
@@ -65,23 +70,55 @@ try {
         }
         return [$http_response_header[0],$body];
     };
-    [, $page] = $request();
+    [$status, $page] = $request(null, '/?presenter=Sign');
     preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
     check(isset($m[1]),'Chybí CSRF pole.');
-    [$status] = $request(['action'=>'login','csrf'=>'bad']);
+    [$status] = $request(['_do'=>'login-submit','csrf'=>'bad'], '/?presenter=Sign');
     check(str_contains($status,'403'),'CSRF neodmítnuto.');
-    [$status] = $request(['action'=>'login','csrf'=>$m[1],'username'=>$name,'password'=>$password,'submit'=>'Přihlásit']);
+    [$status] = $request(['_do'=>'login-submit','csrf'=>$m[1],'username'=>$name,'password'=>$password,'submit'=>'Přihlásit'], '/?presenter=Sign');
     check(str_contains($status,'303'),'Přihlášení přes web selhalo.');
     [, $page] = $request();
     check(str_contains($page,'Moje zásilky') && str_contains($page,'Změna'),'Přehled přes HTTP selhal.');
     preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
     [$status] = $request(array_replace($fields,[
-        'csrf'=>$m[1], 'action'=>'save', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
+        'csrf'=>$m[1], '_do'=>'shipment-submit', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
         'tracking_number'=>'001122', 'order_reference'=>'', 'tracking_url'=>'', 'label'=>'Balík z formuláře',
     ]));
     check(str_contains($status,'303'),'Vložení přes web selhalo.');
     [, $page] = $request();
     check(str_contains($page,'Balík z formuláře') && !str_contains($page,'001234'),'Přehled zásilky nebo utajení PINu.');
+    $active = $shipments->all($a)[0];
+    $db->prepare("UPDATE shipments SET estimated_delivery_at='2026-01-02 12:00:00' WHERE id=?")->execute([$active->id]);
+    [, $page] = $request();
+    check(str_contains($page, '2. 1. 2026 13:00'), 'Převod UTC do Europe/Prague.');
+    $dom = new DOMDocument;
+    $dom->loadHTML($page, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+    $links = new DOMXPath($dom);
+    $path = static function (string $url): string {
+        return (parse_url($url, PHP_URL_PATH) ?: '/') . '?' . parse_url($url, PHP_URL_QUERY);
+    };
+    $edit = $path($links->evaluate('string((//a[contains(text(),"Upravit")])[1]/@href)'));
+    [, $page] = $request(null, $edit);
+    check(str_contains($page, 'value="001122"'), 'Předvyplnění úpravy zásilky.');
+    [$status] = $request(array_replace($fields, [
+        'csrf'=>$m[1], '_do'=>'shipment-submit', 'carrier'=>'ppl', 'tracking_number'=>'001122',
+        'order_reference'=>'', 'tracking_url'=>'', 'pin'=>'', 'label'=>'Upraveno z formuláře',
+    ]), $edit);
+    check(str_contains($status, '303') && $shipments->owned($a, $active->id)->label === 'Upraveno z formuláře',
+        'Úprava přes presenter musí zachovat identitu zásilky.');
+    $reveal = $path($links->evaluate('string(//button[contains(text(),"Ukázat kód")]/@formaction)'));
+    $receive = $path($links->evaluate('string(//button[contains(text(),"Označit jako převzaté")]/@formaction)'));
+    [$status] = $request(null, $receive);
+    check(str_contains($status,'405'), 'Převzetí přes GET musí být odmítnuto.');
+    [, $page] = $request(['csrf'=>$m[1]], $reveal);
+    check(str_contains($page,'001234'), 'Odkrytí PINu přes presenter.');
+    [$status] = $request(['csrf'=>$m[1]], $receive);
+    check(str_contains($status,'303') && $shipments->owned($a, $active->id)->status === 'delivered', 'Převzetí přes presenter.');
+    $logout = $path($links->evaluate('string(//form[button[contains(text(),"Odhlásit")]]/@action)'));
+    [$status] = $request(['csrf'=>$m[1]], $logout);
+    check(str_contains($status, '303'), 'Odhlášení přes presenter.');
+    [$status, $page] = $request();
+    check(!str_contains($page, 'Moje zásilky') && str_contains($status, '302'), 'Po odhlášení je přehled soukromý.');
     echo "OK: evidence, izolace účtů, PIN, historie, přihlášení a CSRF přes HTTP.\n";
 } finally {
     foreach ($users as $id) {

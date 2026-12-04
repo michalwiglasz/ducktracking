@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+
+namespace DuckTracking\Model\Shipment;
+
+use DomainException;
+use Nette\Database\Connection;
+use Nette\Database\Row;
+
+final class ShipmentRepository
+{
+    public function __construct(private Connection $db) {}
+
+    /** @return list<Row> */
+    public function all(int $owner): array
+    {
+        return $this->db->fetchAll('SELECT s.*, EXISTS(SELECT 1 FROM shipment_pickup_credentials c
+            WHERE c.shipment_id = s.id AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
+            FROM shipments s WHERE user_id = ? ORDER BY status = ?, created_at DESC, id DESC', $owner, 'delivered');
+    }
+
+    public function owned(int $owner, int $id): Row
+    {
+        return $this->db->fetch('SELECT * FROM shipments WHERE user_id = ? AND id = ?', $owner, $id)
+            ?? throw new DomainException('Zásilka nebyla nalezena.');
+    }
+
+    public function save(int $owner, ?int $id, array $values): int
+    {
+        $this->db->query('SELECT id FROM users WHERE id = ? FOR UPDATE', $owner);
+        if ($id === null) {
+            $this->db->query('INSERT INTO shipments ?', $values + ['user_id' => $owner, 'status_at' => new \DateTimeImmutable]);
+            return (int) $this->db->getInsertId();
+        }
+        $this->owned($owner, $id);
+        $this->db->query('UPDATE shipments SET ? WHERE user_id = ? AND id = ?', $values, $owner, $id);
+        return $id;
+    }
+
+    public function markReceived(int $owner, int $id): bool
+    {
+        $this->owned($owner, $id);
+        return (bool) $this->db->query("UPDATE shipments SET status = 'delivered', status_at = UTC_TIMESTAMP()
+            WHERE user_id = ? AND id = ? AND status <> 'delivered'", $owner, $id)->getRowCount();
+    }
+
+    public function recordManualEvent(int $id, string $status): void
+    {
+        $this->db->query('INSERT INTO shipment_events ?', [
+            'shipment_id' => $id, 'source' => 'manual', 'event_kind' => $status,
+            'event_key' => hash('sha256', $status, true), 'occurred_at' => new \DateTimeImmutable, 'status' => $status,
+        ]);
+    }
+}

@@ -1,0 +1,17 @@
+application:
+    mapping: 'DuckTracking\Presentation\*\**Presenter'
+
+database:
+    dsn: %dsn%
+    user: %dbUser%
+    password: %dbPassword%
+    options:
+        PDO::MYSQL_ATTR_INIT_COMMAND: "SET time_zone = '+00:00'"
+        PDO::ATTR_EMULATE_PREPARES: false
+
+services:
+    router: Nette\Application\Routers\SimpleRouter('Shipment:default')
+    - DuckTracking\Model\Security\Accounts(@database.default.connection, %secretKey%)
+    - DuckTracking\Model\Shipment\ShipmentRepository
+    - DuckTracking\Model\Shipment\PickupCodes(@database.default.connection, %secretKey%)
+    - DuckTracking\Model\Shipment\ShipmentService

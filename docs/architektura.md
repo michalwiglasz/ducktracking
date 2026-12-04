@@ -12,6 +12,14 @@ V přehledu přidat sloupec **Sledování**. Odkaz „Sledovat zásilku“ otev�
 
 Nette presentery obsluhují formuláře a přehled. Import načte MIME zprávu a vybere parser podle důvěryhodného původu a šablony. Parser vrátí reference, doménovou událost, čas a doložená volitelná pole. ShipmentService provede párování, použije pravidla přechodů a zapíše historii i souhrn. Repository omezuje čtení a zápis na vlastníka ze session nebo z konfigurace schránky.
 
+### Implementovaná ruční evidence
+
+Vstupní www/index.php spustí Nette Application. Bootstrap načítá konfiguraci hostingu a sestavuje služby podle config/services.neon. Web i nástroj pro vytvoření účtu používají stejný DI kontejner.
+
+- SignPresenter obsluhuje přihlášení a odhlášení přes Nette Security. Modelová služba Accounts ověřuje heslo a limity pokusů.
+- ShipmentPresenter obsluhuje Nette formulář a uživatelské akce. Identitu vlastníka předává ze session. Oba presentery mají vlastní Latte šablonu a společný layout.
+- ShipmentService koordinuje transakci pro uložení a převzetí. ShipmentRepository čte a zapisuje zásilky a jejich historii přes Nette Database. PickupCodes spravuje šifrování, zpřístupnění a odstranění výdejních kódů.
+
 ## Spouštění přes URL cron
 
 Jediným naplánovaným vstupem je HTTPS GET na neveřejně sdílenou adresu webové aplikace, například `/cron/import?token=<náhodný-token>`. Stačí zadat URL do plánovače hostingu. Úloha proběhne přímo během tohoto HTTP požadavku. Interval například 10 minut upravit podle možností hostingu. Žádný krok nevyžaduje shellový cron, frontu ani trvale běžící proces.
