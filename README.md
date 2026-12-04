@@ -45,7 +45,7 @@ Volba development zapíná lokální Tracy lištu. Produkční režim zapisuje d
 
 ## Ruční import avíza
 
-Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte soubor `.eml` exportovaný z poštovního klienta. Přetažením jednoho souboru na přehled nebo stránku importu spustíte import ihned. Podporována jsou avíza PPL do 2 MB. Přeposlaná zpráva může obsahovat originál jako přílohu nebo v těle s oddělovačem, původním odesílatelem, datem a předmětem. U českého data bez časového pásma se používá čas v Praze. Import přiřadí zásilku podle čísla a dopravce k přihlášenému účtu a doplní její historii. Opakované nahrání stejného avíza nevytvoří další událost.
+Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte soubor `.eml` exportovaný z poštovního klienta. Přetažením jednoho souboru na přehled nebo stránku importu spustíte import ihned. Podporována jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny a vlastní dopravy Alzy do 2 MB. Přeposlaná zpráva může obsahovat originál jako přílohu nebo v těle s oddělovačem, původním odesílatelem, datem a předmětem. U českého data bez časového pásma se používá čas v Praze. Import přiřadí zásilku podle čísla a dopravce k přihlášenému účtu a doplní její historii. Opakované nahrání stejného avíza nevytvoří další událost.
 
 ## Vyzkoušení e-mailového parseru
 
@@ -54,4 +54,5 @@ Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výstup uv
 ```sh
 docker compose exec -T web php bin/inspect-email.php < zprava.eml
 docker compose exec -T web php tests/ppl-email.php
+docker compose exec -T web php tests/carrier-email.php
 ```

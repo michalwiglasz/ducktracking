@@ -26,16 +26,26 @@ final class MimeDecoder implements EmailDecoder
         $from = $message->getHeader('From');
         $date = $message->getHeader('Date');
         $text = $message->getTextContent() ?? '';
-        if (trim($text) === '' && ($html = $message->getHtmlContent())) {
+        $links = [];
+        if ($html = $message->getHtmlContent()) {
             $html = preg_replace('~(<br\b[^>]*>|</(?:div|p|tr)>)[\t ]*\r?\n?~i', "$1\n", $html);
             $document = new DOMDocument;
             $document->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
-            $nodes = (new DOMXPath($document))->query('//body//text()[not(ancestor::script or ancestor::style)]');
+            $xpath = new DOMXPath($document);
+            foreach ($xpath->query('//body//a[@href]') as $anchor) {
+                $caption = trim(preg_replace('/\s+/u', ' ', $anchor->textContent));
+                if ($caption !== '') {
+                    $links[$anchor->getAttribute('href')] = $caption;
+                }
+            }
+            $nodes = $xpath->query('//body//text()[not(ancestor::script or ancestor::style)]');
             $parts = [];
             foreach ($nodes as $node) {
                 $parts[] = $node->nodeValue;
             }
-            $text = implode(' ', $parts);
+            if (trim($text) === '') {
+                $text = implode(' ', $parts);
+            }
         }
         $subject = trim($message->getHeaderValue('Subject') ?? '');
         if (preg_match('/^(?:fw|fwd|přeposláno):/iu', $subject)) {
@@ -46,6 +56,7 @@ final class MimeDecoder implements EmailDecoder
             $subject,
             $date instanceof DateHeader ? $date->getDateTimeImmutable() : null,
             trim(preg_replace('/\s+/u', ' ', $text) ?? ''),
+            $links,
         );
     }
 }

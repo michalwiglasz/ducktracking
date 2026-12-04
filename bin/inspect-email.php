@@ -10,4 +10,4 @@ if (!$notice) {
     fwrite(STDERR, "Neznámá šablona nebo nejednoznačná zásilka.\n");
     exit(1);
 }
-printf("%s | %s | %s\n", $notice->carrier, $notice->eventKind, $notice->status->label());
+printf("%s | %s | %s\n", $notice->carrier, $notice->eventKind, $notice->status?->label() ?? 'Beze změny fáze');

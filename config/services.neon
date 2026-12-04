@@ -28,6 +28,11 @@ services:
     - DuckTracking\Model\Email\EmailImport(key: %secretKey%)
     - DuckTracking\Model\Email\MimeDecoder
     - DuckTracking\Model\Carrier\PplEmailParser
+    - DuckTracking\Model\Carrier\AlzaEmailParser
+    - DuckTracking\Model\Carrier\BalikovnaEmailParser
+    - DuckTracking\Model\Carrier\DpdEmailParser
+    - DuckTracking\Model\Carrier\GlsEmailParser
+    - DuckTracking\Model\Carrier\ZasilkovnaEmailParser
     - DuckTracking\Model\Email\EmailParser(parsers: typed(DuckTracking\Model\Email\CarrierEmailParser))
 
 tracy:

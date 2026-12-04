@@ -1,0 +1,77 @@
+<?php
+declare(strict_types=1);
+
+use DuckTracking\Bootstrap;
+use DuckTracking\Model\Email\EmailParser;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+$parser = Bootstrap::boot()->getByType(EmailParser::class);
+
+function message(string $from, string $subject, string $body): string
+{
+    return "From: $from\r\nDate: Thu, 31 Dec 2026 23:30:00 +0000\r\n"
+        . 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n$body";
+}
+
+function verify(bool $ok, string $name): void
+{
+    if (!$ok) {
+        throw new RuntimeException($name);
+    }
+}
+
+$dpd = 'noreply@dpd.cz';
+$gls = 'noreply@gls-czech.com';
+$balikovna = 'balikovna@balikovna.cz';
+$alza = 'sluzebnicek@alza.cz';
+$packeta = 'noreply@zasilkovna.cz';
+$number = '00000000000042';
+$box = "Váš balík $number jsme vyzvedli u odesílatele Obchod a vezeme ho do výdejního místa AlzaBox Test Dáme vám vědět.";
+$cases = [
+    [$dpd, 'Váš balíček DPD už je na cestě', "Váš balíček č. $number ze zahraničí od odesílatele Obchod Vám vezeme na adresu (Test 1).", 'in_transit', ['sender' => 'Obchod', 'deliveryAddress' => 'Test 1']],
+    [$dpd, 'Váš balíček už vezeme do výdejního boxu', $box, 'in_transit', ['carrier' => 'dpd', 'pickupAddress' => 'AlzaBox Test', 'pickupCode' => null]],
+    [$dpd, 'Dnes Vám doručíme balíček', "Váš balíček č. $number od Obchod doručíme dnes mezi 13:47-14:47.", 'out_for_delivery', ['deliveryWindowStart' => '2027-01-01 12:47', 'deliveryWindowEnd' => '2027-01-01 13:47']],
+    [$dpd, 'Váš balík je připraven ve výdejním boxu', "Váš balík $number jsme doručili na jiné výdejní místo: Box Test Kód pro otevření schránky: 001234 Pro balík se prosíme zastavte do 3.1.2027 17:20", 'ready_for_pickup', ['pickupCode' => '001234', 'pickupUntil' => '2027-01-03 16:20']],
+    [$gls, 'GLS - Převzali jsme váš balík od Test', 'PIN kód pro vyzvednutí vám zašleme. Číslo balíku: 000042 Odesílatel: Test Dobírka: 0', 'shipped', ['pickupCode' => null, 'sender' => 'Test']],
+    [$gls, 'GLS - Váš balík od Test je připraven k vyzvednutí', 'Číslo balíku: 000042 PIN kód: 000123 Balík si můžete vyzvednout nejpozději dne 2. 1. 2027.', 'ready_for_pickup', ['pickupCode' => '000123', 'pickupUntil' => '2027-01-02 22:59']],
+    [$gls, 'GLS - Doručili jsme váš balík od Test', 'Potvrzujeme doručení balíku 000042.', 'delivered', ['trackingNumber' => '000042']],
+    [$balikovna, 'Váš balík DR000042E je v našich rukách', 'Váš balík od Test jsme převzali. Číslo balíku: DR000042E', 'shipped', ['sender' => 'Test']],
+    [$balikovna, 'Vezeme Vám balík DR000042E', 'Číslo balíku: DR000042E', 'out_for_delivery', ['trackingNumber' => 'DR000042E']],
+    [$balikovna, 'Balík DR000042E už na Vás čeká', 'Kód pro vyzvednutí: 00aX Číslo balíku: DR000042E Balík uložen: do 2. 1. 2027 Adresa pro vyzvednutí: Test 1 Zjistěte více', 'ready_for_pickup', ['pickupCode' => '00aX', 'pickupAddress' => 'Test 1']],
+    [$balikovna, 'Potvrzení o převzetí balíku DR000042E', 'Číslo balíku: DR000042E', 'delivered', ['trackingNumber' => 'DR000042E']],
+    [$alza, 'Už to chystáme. / Obj. č. 000042', 'Vaši objednávku 000042 začínáme zpracovávat. Předpokládaný termín doručení Pátek 1.1. do 13:00 Doprava - AlzaBox', 'preparing', ['trackingNumber' => null, 'orderReference' => '000042', 'estimatedDeliveryAt' => '2027-01-01 12:00']],
+    [$alza, 'Informace o zpoždění objednávky č. 000042', 'Objednávka 000042 Předpokládaný termín doručení je nejpozději 2.1. 15:00 Doprava - AlzaBox', 'delay_notice', ['status' => null, 'estimatedDeliveryAt' => '2027-01-02 14:00']],
+    [$alza, 'Připraveno v AlzaBoxu / Obj. č. 000042', 'Vaše objednávka 000042 právě dorazila do AlzaBoxu - Test na adrese Test 1 . ( mapa/navigace ) Kód pro vyzvednutí Částka k úhradě K vyzvednutí do 000 123 0 Kč Sobota 2.1. 20:00', 'ready_for_pickup', ['pickupCode' => '000123', 'pickupAddress' => 'Test 1', 'pickupUntil' => '2027-01-02 19:00']],
+];
+$old = 'vaše zásilka číslo Z 000 0000 042 od odesilatele Test je pro vás připravena. Heslo pro vydání zásilky je 0AB12 . Adresa: Test 2 Zobrazit na mapě';
+$new = 'Číslo zásilky Z 000 0000 042 vaše zásilka od Test právě dorazila do Z-BOXu. Zásilku vyzvednete pomocí mobilní aplikace nebo kódu: 0 0 1 2 3 4 K vyzvednutí do 2.1.2027 12:00';
+foreach ([
+    ['Převzali jsme zásilku', 'internetový obchod Test nám předal vaši zásilku číslo Z 000 0000 042', 'shipped', ['sender' => 'Test']],
+    ['Zásilka byla převzata', 'Číslo zásilky Z0000000042 převzali vaši zásilku od Test a brzy ji doručíme', 'shipped', ['pickupCode' => null]],
+    ['Zásilka je připravena k výdeji', "$old nejpozději dne 2. ledna .", 'ready_for_pickup', ['pickupUntil' => '2027-01-02 22:59']],
+    ['Vaše zásilka je připravena k vyzvednutí', $new, 'ready_for_pickup', ['pickupCode' => '001234']],
+    ['Poslední den uložení zásilky', "$old zítra je poslední možnost", 'pickup_reminder', ['pickupUntil' => '2027-01-02 22:59']],
+    ['Připomenutí nevyzvednuté zásilky', $old, 'pickup_reminder', ['pickupCode' => '0AB12']],
+    ['Upozornění: Zásilka připravena k výdeji', $new, 'pickup_reminder', ['pickupUntil' => '2027-01-02 11:00']],
+] as [$subject, $body, $kind, $fields]) {
+    $cases[] = [$packeta, $subject, $body, $kind, $fields + ['trackingNumber' => 'Z0000000042']];
+}
+foreach ($cases as [$from, $subject, $body, $kind, $fields]) {
+    $notice = $parser->parse(message($from, $subject, $body));
+    verify($notice?->eventKind === $kind, $subject);
+    foreach ($fields as $field => $expected) {
+        $actual = $notice->$field;
+        verify(($actual instanceof DateTimeImmutable ? $actual->format('Y-m-d H:i') : $actual) === $expected, "$subject ($field)");
+    }
+    verify($parser->parse(message("$from.example.org", $subject, $body)) === null, 'Cizí odesílatel');
+}
+foreach ([
+    [$balikovna, 'Balík DR000043E už na Vás čeká', 'Číslo balíku: DR000042E'],
+    [$dpd, 'Váš balíček už vezeme do výdejního boxu', "$box Váš balík 00000000000043"],
+    [$gls, 'GLS - Doručili jsme váš balík od Test', 'Potvrzujeme doručení balíku 000042. Číslo balíku: 000043'],
+    [$alza, 'Už to chystáme. / Obj. č. 000042', 'Vaši objednávku 000042 doručí přepravce.'],
+    [$packeta, 'Vaše zásilka je připravena k vyzvednutí', "$new Číslo zásilky Z 000 0000 043"],
+] as [$from, $subject, $body]) {
+    verify($parser->parse(message($from, $subject, $body)) === null, 'Nejednoznačná zásilka nebo jiný přepravce.');
+}
+echo "OK: 21 šablon, identity, termíny, PINy a odmítnutí nesprávných nebo nejednoznačných zpráv.\n";
