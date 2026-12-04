@@ -49,6 +49,14 @@ abstract class BasePresenter extends Presenter
         return $form;
     }
 
+    protected function addSubmitButton(Form $form, string $label, string $icon): void
+    {
+        $caption = \Nette\Utils\Html::el();
+        $caption->addHtml(\Nette\Utils\Html::el('i', ['class' => 'bi bi-' . $icon, 'aria-hidden' => 'true']));
+        $caption->addText(' ' . $label);
+        $form->addSubmit('submit', $caption);
+    }
+
     protected function requirePost(): void
     {
         if (!$this->getHttpRequest()->isMethod('POST')) {

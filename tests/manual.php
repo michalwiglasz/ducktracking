@@ -116,6 +116,10 @@ try {
     [$status, $page] = $request(null, $detail);
     check(str_contains($status, '200') && str_contains($page, 'Historie zásilky') && str_contains($page, 'Ručně') && str_contains($page, '2. 1. 2026 13:00'), 'Historie na detailu.');
     $edit = $detail . '/upravit';
+    $db->prepare("UPDATE shipments SET status='ready_for_pickup' WHERE id=?")->execute([$active->id]);
+    [, $overview] = $request();
+    check(str_contains($overview, 'bg-warning-subtle border-warning') && str_contains($overview, 'bi-geo-alt-fill'), 'Zvýraznění a ikona zásilky k vyzvednutí.');
+    $db->prepare("UPDATE shipments SET status='registered' WHERE id=?")->execute([$active->id]);
     $receive = $detail . '/prevzit';
     $reveal = $detail . '/kod';
     check(str_contains($page, $edit) && str_contains($page, $receive) && str_contains($page, $reveal), 'Akce detailu.');

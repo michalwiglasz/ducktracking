@@ -23,7 +23,7 @@ final class SignPresenter extends BasePresenter
         $form = $this->form();
         $form->addText('username', 'Jméno')->setRequired()->setMaxLength(80);
         $form->addPassword('password', 'Heslo')->setRequired();
-        $form->addSubmit('submit', 'Přihlásit');
+        $this->addSubmitButton($form, 'Přihlásit', 'box-arrow-in-right');
         $form->onSuccess[] = function (Form $form, \stdClass $values): void {
             $identity = $this->accounts->verify($values->username, $values->password, $this->getHttpRequest()->getRemoteAddress() ?? '');
             if (!$identity) {

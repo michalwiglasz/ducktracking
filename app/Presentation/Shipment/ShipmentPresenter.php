@@ -116,7 +116,7 @@ final class ShipmentPresenter extends BasePresenter
         $form->addText('sender', 'Odesílatel')->setMaxLength(255);
         $form->addText('tracking_url', 'Odkaz na sledování')->setMaxLength(2048);
         $form->addText('pin', 'Výdejní kód')->setMaxLength(128);
-        $form->addSubmit('submit', $this->editId ? 'Uložit změny' : 'Přidat zásilku');
+        $this->addSubmitButton($form, $this->editId ? 'Uložit změny' : 'Přidat zásilku', $this->editId ? 'floppy' : 'plus-lg');
         $form->onSuccess[] = function (Form $form, array $values): void {
             try {
                 $id = $this->service->save((int) $this->getUser()->getId(), $this->editId, $values);

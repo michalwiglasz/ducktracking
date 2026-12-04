@@ -1,26 +1,26 @@
 {block content}
 {var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
-<a n:href="default" class="d-inline-block mb-3">← Moje zásilky</a>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h3 mb-2 text-break">{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</h1><a class="btn btn-outline-primary btn-sm" n:href="edit $row->id">Upravit</a></div>
+<a n:href="default" class="d-inline-block mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> Moje zásilky</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h3 mb-2 text-break">{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</h1><a class="btn btn-outline-primary btn-sm" n:href="edit $row->id"><i class="bi bi-pencil" aria-hidden="true"></i> Upravit</a></div>
 <p class="text-body-secondary mb-2" n:if="$row->label">{$row->label}</p>
 <article class="card card-body mb-4">
-<p><strong>{$status->label()}</strong> · {$carriers[$row->carrier]}</p>
+<p><strong><i class="bi bi-{$status->icon()}" aria-hidden="true"></i> {$status->label()}</strong> · {$carriers[$row->carrier]}</p>
 <p>Odesílatel: {$row->sender ?: 'Neuveden'}</p>
 <p n:if="$row->tracking_number">Číslo zásilky: {$row->tracking_number}</p>
 <p n:if="$row->order_reference">Číslo objednávky: {$row->order_reference}</p>
 <p n:if="$row->pickup_name || $row->pickup_address">Výdejní místo: {$row->pickup_name} {$row->pickup_address}</p>
 {include '_terms.latte', row: $row, status: $status}
 {var $tracking = trackingUrl($row)}
-<a n:if="$tracking" href="{$tracking}" rel="noreferrer">Sledování u dopravce</a>
+<a n:if="$tracking" href="{$tracking}" rel="noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Sledování u dopravce</a>
 <nav class="d-flex flex-wrap gap-2 mt-3">
-<form n:if="$row->has_pin" action="{link code $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button class="btn btn-outline-secondary btn-sm">Ukázat výdejní kód</button></form>
+<form n:if="$row->has_pin" action="{link code $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}"><button class="btn btn-outline-secondary btn-sm"><i class="bi bi-key" aria-hidden="true"></i> Ukázat výdejní kód</button></form>
 {include '_delivery.latte', row: $row, status: $status, inMenu: false}
 </nav>
 {if $status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered}{include '_receiptModal.latte', row: $row}{/if}
 </article>
 <h2 class="h5">Historie zásilky</h2>
 <ol class="list-group">
-<li class="list-group-item" n:foreach="$history as $event"><strong>{if $event->event_kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->status}{DuckTracking\Model\Shipment\ShipmentStatus::from($event->status)->label()}{elseif $event->event_kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
+<li class="list-group-item" n:foreach="$history as $event"><strong>{if $event->event_kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->status}{var $eventStatus = DuckTracking\Model\Shipment\ShipmentStatus::from($event->status)}<i class="bi bi-{$eventStatus->icon()}" aria-hidden="true"></i> {$eventStatus->label()}{elseif $event->event_kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
 <span class="d-block text-body-secondary small">{($event->occurred_at ?? $event->received_at)|pragueTime} · {$event->source === 'manual' ? 'Ručně' : 'E-mail'}</span>
 <span class="d-block text-body-secondary small" n:if="$event->estimated_delivery_at">Odhad doručení: {$event->estimated_delivery_at|pragueTime}</span>
 <span class="d-block text-body-secondary small" n:if="$event->delivery_window_start_at && $event->delivery_window_end_at">Doručení: {$event->delivery_window_start_at|pragueTime} – {$event->delivery_window_end_at|pragueTime}</span>
