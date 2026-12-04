@@ -7,6 +7,8 @@
         <div class="col text-break">
             <h2 class="h6 mb-1"><a class="link-body-emphasis" n:href="detail $row->id">{$row->sender ?: 'Neznámý odesílatel'} - {$row->tracking_number ?? $row->order_reference}</a></h2>
             <p class="small text-body-secondary mb-0">{$status->label()}</p>
+            {var $place = implode(', ', array_unique(array_filter([$row->pickup_name, $row->pickup_address])))}
+            <p n:if="$place !== ''" class="small mb-0"><span class="visually-hidden">Místo doručení: </span>{$place}</p>
         </div>
         <div class="col-5 col-sm-4 d-flex flex-column align-items-end justify-content-between gap-1">
             <div class="d-flex align-items-center gap-2">

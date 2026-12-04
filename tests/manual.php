@@ -107,8 +107,9 @@ try {
     [, $page] = $request();
     check(str_contains($page,'data-bs-toggle="dropdown"') && str_contains($page,'001234') && str_contains($page,'data-bs-toggle="modal"'),'PIN a potvrzovací modal v přehledu.');
     $active = $shipments->all($a)[0];
-    $db->prepare("UPDATE shipments SET estimated_delivery_at='2026-01-02 12:00:00' WHERE id=?")->execute([$active->id]);
+    $db->prepare("UPDATE shipments SET pickup_name='Testovací box', pickup_address='Ukázková 12', estimated_delivery_at='2026-01-02 12:00:00' WHERE id=?")->execute([$active->id]);
     [, $page] = $request();
+    check(str_contains($page, 'Testovací box, Ukázková 12'), 'Místo doručení na kartě zásilky.');
     check(!str_contains($page, 'Odhad doručení:'), 'Termíny zůstávají na detailu.');
     $detail = '/zasilky/' . $active->id;
     check(str_contains($page, $detail) && str_contains($page, 'Alza - 001122') && str_contains($page, 'https://www.ppl.cz/vyhledat-zasilku?shipmentId=001122'), 'Proklik na detail a odesílatel.');
