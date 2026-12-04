@@ -23,7 +23,7 @@ final class Accounts
         if (!$this->allowAttempt(trim($name), $address)) {
             return null;
         }
-        $user = $this->db->fetch('SELECT id, password_hash FROM users WHERE username = ?', trim($name));
+        $user = $this->db->fetch('SELECT id, username, password_hash FROM users WHERE username = ?', trim($name));
         $hash = $user->password_hash ?? '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
         if (!password_verify($password, $hash) || !$user) {
             return null;
@@ -32,7 +32,7 @@ final class Accounts
             $this->db->query('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?',
                 password_hash($password, PASSWORD_DEFAULT), $user->id, $hash);
         }
-        return new SimpleIdentity($user->id);
+        return new SimpleIdentity($user->id, data: ['username' => $user->username]);
     }
 
     private function allowAttempt(string $name, string $address): bool

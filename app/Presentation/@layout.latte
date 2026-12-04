@@ -18,7 +18,7 @@
         </nav>
         <form n:if="$user->isLoggedIn()" action="{link Sign:out}" method="post">
             <input type="hidden" name="csrf" value="{$csrf}">
-            <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Odhlásit</button>
+            <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Odhlásit [{$user->identity->username}]</button>
         </form>
     </div>
 </header>
