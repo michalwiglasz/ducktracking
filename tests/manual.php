@@ -35,9 +35,22 @@ try {
     }
     [$a,$b] = $users;
     $fields = ['carrier'=>'alza','tracking_number'=>'','order_reference'=>'TEST-01','sender'=>'Alza','label'=>'První objednávka','tracking_url'=>'https://www.alza.cz/','pin'=>'001234'];
+    $registry = $container->getByType(DuckTracking\Model\Carrier\CarrierRegistry::class);
+    $expectedCarriers = ['alza', 'balikovna', 'dpd', 'gls', 'ppl', 'zasilkovna'];
+    check(array_keys($registry->labels()) === $expectedCarriers, 'Registrace všech šesti dopravců.');
+    $schema = $db->query("SHOW COLUMNS FROM shipments LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
+    preg_match_all("/'([^']+)'/", $schema['Type'], $states);
+    check($states[1] === array_column(DuckTracking\Model\Shipment\ShipmentStatus::cases(), 'value'), 'Stavy PHP a databáze se liší.');
+    foreach ($expectedCarriers as $carrier) {
+        $sample = array_replace($fields, ['carrier'=>$carrier, 'tracking_url'=>'', 'pin'=>'', 'tracking_number'=>" 00\u{00a0}A\t 123 "]);
+        $normalized = $service->save($b, null, $sample);
+        $record = $shipments->owned($b, $normalized);
+        check($record->tracking_number === '00A123' && $record->tracking_key === '00A123', 'Normalizace pro ' . $carrier);
+        denied(fn() => $service->save($b, null, array_replace($sample, ['tracking_number'=>'00A123'])));
+    }
     $id = $service->save($a,null,$fields);
     check($codes->reveal($a,$id) === '001234','PIN se změnil.');
-    check($shipments->all($b) === [],'Cizí zásilka v seznamu.');
+    check(!in_array($id, array_column($shipments->all($b), 'id')), 'Cizí zásilka v seznamu.');
     denied(fn()=>$codes->reveal($b,$id));
     denied(fn()=>$service->receive($b,$id));
     denied(fn()=>$service->save($b,$id,$fields));

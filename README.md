@@ -26,6 +26,13 @@ Otevřete [lokální přehled](http://127.0.0.1:8083/). Produkční document roo
 
 ```sh
 docker compose exec -T web php tests/manual.php
+docker compose exec -T web php tests/tracking-migration.php
 ```
 
 Integrační test vytvoří vlastní dočasné účty, používá skutečnou MariaDB a přihlašuje se přes HTTP. Na konci odstraní vytvořené účty a jejich zásilky. Skutečné e-maily patří do lokální ignorované složky email-examples.
+
+## Diagnostika a aktualizace databáze
+
+Lokální Compose zapíná vývojový režim Tracy přes DUCK_LOCAL=1. Na hostingu tento přepínač vynechte. Produkční režim zapisuje do var/log mimo www. Adresář musí být zapisovatelný pro webové PHP. V config.local.php lze zadat vlastní absolutní cestu log_dir. Produkční výjimky zaznamenávají typ, soubor a řádek. SQL panel je vypnutý kvůli údajům zásilek.
+
+Při aktualizaci existující databáze spusťte před obnovením zápisů [migraci 002](migrations/002_normalize_tracking.sql). Odstraní mezery i další bílé znaky z čísla a párovacího klíče všech dopravců. Při kolizi unikátního klíče MariaDB vrátí celý příkaz zpět. Dotčené zásilky zkontrolujte podle vlastníka, dopravce a čísla a poté migraci zopakujte.

@@ -16,6 +16,7 @@ Nette presentery obsluhují formuláře a přehled. Import načte MIME zprávu a
 
 Vstupní www/index.php spustí Nette Application. Bootstrap načítá konfiguraci hostingu a sestavuje služby podle config/services.neon. Web i nástroj pro vytvoření účtu používají stejný DI kontejner.
 
+- Každý dopravce má vlastní DI službu v app/Model/Carrier. Registr je vybírá podle kódu a poskytuje nabídku formuláři. Stabilní hodnoty stavů i jejich české názvy definuje PHP enum ShipmentStatus.
 - SignPresenter obsluhuje přihlášení a odhlášení přes Nette Security. Modelová služba Accounts ověřuje heslo a limity pokusů.
 - ShipmentPresenter obsluhuje Nette formulář a uživatelské akce. Identitu vlastníka předává ze session. Oba presentery mají vlastní Latte šablonu a společný layout.
 - ShipmentService koordinuje transakci pro uložení a převzetí. ShipmentRepository čte a zapisuje zásilky a jejich historii přes Nette Database. PickupCodes spravuje šifrování, zpřístupnění a odstranění výdejních kódů.
@@ -49,7 +50,7 @@ Zpracování zprávy a zápis změn uzavřít v jedné transakci. Čas poslední
 
 - Z 26 zpráv má 23 při přednostní volbě textové části tělo HTML a tři prostý text. Dekódovat MIME a znakovou sadu, u HTML zachovat pořadí popisku a hodnoty i přes sousední buňky. Ignorovat skryté náhledy, opakovaný překlad, patičku a otevírací dobu.
 - V rozvozových avízech DPD („doručíme dnes mezi …“) a PPL („dnes vám budeme v čase … doručovat“) přečíst začátek i konec okna, včetně zápisu s mezerami kolem pomlčky. „Dnes“ vyhodnotit podle data původního avíza v Europe/Prague i při importu následující den. Číst jen z věty o doručení. Neúplný či nejednoznačný interval ponechat ke kontrole. V přehledu otevřené zásilky zobrazit například „Doručení dnes 13:47–14:47“, pro jiný den uvést datum. Po přechodu do výdejny či převzetí ponechat dřívější okno v historii.
-- Rozpoznat dopravce a konkrétní šablonu, pak teprve číst pole. Číslo zásilky Zásilkovny sjednotit odstraněním prezentačních mezer uvnitř označeného čísla. Zachovat prefix Z. U kódu spojovat oddělené číslice jen v identifikovaném poli dané šablony.
+- Rozpoznat dopravce a konkrétní šablonu, pak teprve číst pole. U všech dopravců z čísla zásilky odstranit bílé znaky a zachovat prefix i úvodní nuly. U kódu spojovat oddělené číslice jen v identifikovaném poli dané šablony.
 - Stav a výdejní kód aktualizovat nezávisle. Předčasně dodaný PIN neznamená připravenost. Připomínka ponechá stav „K vyzvednutí“ a může upřesnit termín. Uložit čas z výslovného údaje pro vyzvednutí, v českých avízech se zohledněním Europe/Prague.
 - U Alzy spárovat „Obj. č.“ i „objednávky č.“ z předmětu s číslem objednávky v těle. Vlastní dopravu potvrzuje položka „Doprava - AlzaBox“ nebo výslovná informace o uložení. Zmínku o vracení zboží v patičce ignorovat.
 - „Už to chystáme“ zobrazit jako přípravu. Zpoždění evidovat jako událost s novým odhadem doručení. Teprve „Připraveno v AlzaBoxu“ potvrzuje možnost vyzvednutí. Z úvodního sdělení přečíst název a adresu boxu. Výdejní kód, částka a konec uložení mají sousední sloupce. Párovat hlavičky s hodnotami podle sloupce a mezery odstranit jen v poli kódu. Platební QR a variabilní symbol ignorovat.

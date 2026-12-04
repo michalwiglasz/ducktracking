@@ -16,7 +16,7 @@ final class ShipmentRepository
     {
         return $this->db->fetchAll('SELECT s.*, EXISTS(SELECT 1 FROM shipment_pickup_credentials c
             WHERE c.shipment_id = s.id AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS has_pin
-            FROM shipments s WHERE user_id = ? ORDER BY status = ?, created_at DESC, id DESC', $owner, 'delivered');
+            FROM shipments s WHERE user_id = ? ORDER BY status = ?, created_at DESC, id DESC', $owner, ShipmentStatus::Delivered->value);
     }
 
     public function owned(int $owner, int $id): Row
@@ -40,15 +40,15 @@ final class ShipmentRepository
     public function markReceived(int $owner, int $id): bool
     {
         $this->owned($owner, $id);
-        return (bool) $this->db->query("UPDATE shipments SET status = 'delivered', status_at = UTC_TIMESTAMP()
-            WHERE user_id = ? AND id = ? AND status <> 'delivered'", $owner, $id)->getRowCount();
+        return (bool) $this->db->query("UPDATE shipments SET status = ?, status_at = UTC_TIMESTAMP()
+            WHERE user_id = ? AND id = ? AND status <> ?", ShipmentStatus::Delivered->value, $owner, $id, ShipmentStatus::Delivered->value)->getRowCount();
     }
 
-    public function recordManualEvent(int $id, string $status): void
+    public function recordManualEvent(int $id, ShipmentStatus $status): void
     {
         $this->db->query('INSERT INTO shipment_events ?', [
-            'shipment_id' => $id, 'source' => 'manual', 'event_kind' => $status,
-            'event_key' => hash('sha256', $status, true), 'occurred_at' => new \DateTimeImmutable, 'status' => $status,
+            'shipment_id' => $id, 'source' => 'manual', 'event_kind' => $status->value,
+            'event_key' => hash('sha256', $status->value, true), 'occurred_at' => new \DateTimeImmutable, 'status' => $status->value,
         ]);
     }
 }

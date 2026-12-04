@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Presentation\Shipment;
 
 use DomainException;
+use DuckTracking\Model\Carrier\CarrierRegistry;
 use DuckTracking\Model\Shipment\{PickupCodes, ShipmentRepository, ShipmentService};
 use DuckTracking\Presentation\BasePresenter;
 use Nette\Application\UI\Form;
@@ -14,6 +15,7 @@ final class ShipmentPresenter extends BasePresenter
     private ?string $pin = null;
 
     public function __construct(
+        private CarrierRegistry $carriers,
         private ShipmentRepository $shipments,
         private ShipmentService $service,
         private PickupCodes $codes,
@@ -47,8 +49,7 @@ final class ShipmentPresenter extends BasePresenter
         $this->template->rows = $this->shipments->all((int) $this->getUser()->getId());
         $this->template->edit = $this->editId;
         $this->template->pin = $this->pin;
-        $this->template->carriers = ShipmentService::CARRIERS;
-        $this->template->states = ShipmentService::STATES;
+        $this->template->carriers = $this->carriers->labels();
     }
 
     public function handleReceive(int $id): void
@@ -75,7 +76,7 @@ final class ShipmentPresenter extends BasePresenter
     protected function createComponentShipment(): Form
     {
         $form = $this->form();
-        $form->addSelect('carrier', 'Dopravce', ShipmentService::CARRIERS)->setRequired();
+        $form->addSelect('carrier', 'Dopravce', $this->carriers->labels())->setRequired();
         $form->addText('tracking_number', 'Číslo zásilky')->setMaxLength(100);
         $form->addText('order_reference', 'Číslo objednávky')->setMaxLength(100);
         $form->addText('label', 'Vlastní popisek')->setMaxLength(255);

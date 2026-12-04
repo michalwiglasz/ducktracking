@@ -1,0 +1,36 @@
+<?php
+declare(strict_types=1);
+
+namespace DuckTracking\Model\Carrier;
+
+use DomainException;
+
+abstract class Carrier
+{
+    /** @param list<string> $trackingHosts */
+    protected function __construct(
+        public readonly string $code,
+        public readonly string $label,
+        private readonly array $trackingHosts,
+    ) {}
+
+    public function validateReference(string $number, string $order): void
+    {
+        if ($number === '') {
+            throw new DomainException('Vyplňte číslo zásilky.');
+        }
+    }
+
+    final public function validateTrackingUrl(string $url): void
+    {
+        if ($url === '') {
+            return;
+        }
+        $parts = parse_url($url);
+        if (!filter_var($url, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? '') !== 'https'
+            || !in_array(strtolower($parts['host'] ?? ''), $this->trackingHosts, true)
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || str_contains($url, '\\')) {
+            throw new DomainException('Zadejte HTTPS odkaz na podporovanou doménu dopravce.');
+        }
+    }
+}

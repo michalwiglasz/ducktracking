@@ -17,10 +17,10 @@ final class PickupCodes
         $result = $this->db->query("INSERT INTO shipment_pickup_credentials
             (shipment_id, ciphertext, nonce, source, effective_at, updated_at, expires_at)
             SELECT id, ?, ?, 'manual', UTC_TIMESTAMP(), UTC_TIMESTAMP(), pickup_until FROM shipments
-            WHERE user_id = ? AND id = ? AND status <> 'delivered'
+            WHERE user_id = ? AND id = ? AND status <> ?
             ON DUPLICATE KEY UPDATE ciphertext = VALUES(ciphertext), nonce = VALUES(nonce), source = 'manual',
             effective_at = VALUES(effective_at), updated_at = VALUES(updated_at), expires_at = VALUES(expires_at)",
-            $cipher, $nonce, $owner, $id);
+            $cipher, $nonce, $owner, $id, ShipmentStatus::Delivered->value);
         if (!$result->getRowCount()) {
             throw new DomainException('Pro tuto zásilku nelze uložit výdejní kód.');
         }
@@ -29,7 +29,7 @@ final class PickupCodes
     public function reveal(int $owner, int $id): string
     {
         $row = $this->db->fetch("SELECT c.* FROM shipment_pickup_credentials c JOIN shipments s ON s.id = c.shipment_id
-            WHERE s.user_id = ? AND s.id = ? AND s.status <> 'delivered' AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())", $owner, $id);
+            WHERE s.user_id = ? AND s.id = ? AND s.status <> ? AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP())", $owner, $id, ShipmentStatus::Delivered->value);
         if (!$row) {
             throw new DomainException('Výdejní kód není dostupný.');
         }

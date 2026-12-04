@@ -3,21 +3,22 @@
 <h2>Moje zásilky</h2>
 <p n:if="!$rows">Zatím tu nemáte žádné zásilky.</p>
 <article n:foreach="$rows as $row">
+{var $status = DuckTracking\Model\Shipment\ShipmentStatus::from($row->status)}
 <h3>{$row['label'] ?: ($row['tracking_number'] ?? $row['order_reference'])}</h3>
-<p>{$carriers[$row['carrier']]} · {$states[$row['status']]} · {$row['tracking_number'] ?? $row['order_reference']}</p>
+<p>{$carriers[$row['carrier']]} · {$status->label()} · {$row['tracking_number'] ?? $row['order_reference']}</p>
 <p n:if="$row['sender']">Odesílatel: {$row['sender']}</p>
 <p n:if="$row['pickup_name']">{$row['pickup_name']} {$row['pickup_address']}</p>
 <p n:if="$row['last_notice_at']">Poslední avízo: {$row['last_notice_at']|pragueTime}</p>
-{if !in_array($row['status'], ['ready_for_pickup', 'delivered'], true)}
+{if $status->showsDeliveryEstimate()}
 <p n:if="$row['delivery_window_start_at']">Doručení: {$row['delivery_window_start_at']|pragueTime} – {$row['delivery_window_end_at']|pragueTime}</p>
 <p n:if="$row['estimated_delivery_at']">Odhad doručení: {$row['estimated_delivery_at']|pragueTime}</p>
 {/if}
-<p n:if="$row['status'] === 'ready_for_pickup' && $row['pickup_until']">K vyzvednutí do {$row['pickup_until']|pragueTime}</p>
+<p n:if="$status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup && $row['pickup_until']">K vyzvednutí do {$row['pickup_until']|pragueTime}</p>
 <nav><a n:href="default edit: $row->id">Upravit</a>
 <a n:if="$row['tracking_url']" href="{$row['tracking_url']}" rel="noreferrer">Sledování</a>
 <form method="post"><input type="hidden" name="csrf" value="{$csrf}">
 <button n:if="$row['has_pin']" formaction="{link reveal! $row->id}">Ukázat kód</button>
-<button n:if="$row['status'] !== 'delivered'" formaction="{link receive! $row->id}">Označit jako převzaté</button></form></nav>
+<button n:if="$status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered" formaction="{link receive! $row->id}">Označit jako převzaté</button></form></nav>
 </article>
 <h2>{$edit ? 'Upravit zásilku' : 'Nová zásilka'}</h2>
 {control shipment}
