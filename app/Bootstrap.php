@@ -13,8 +13,16 @@ final class Bootstrap
     public static function boot(): Container
     {
         $root = dirname(__DIR__);
-        $local = is_file($root . '/config.local.php') ? require $root . '/config.local.php' : [];
-        $development = getenv('DUCK_LOCAL') === '1';
+        if (!is_file($root . '/config.local.php')) {
+            throw new \RuntimeException('Vytvořte config.local.php podle config.example.php.');
+        }
+        $local = require $root . '/config.local.php';
+        foreach (['dsn', 'db_user', 'db_password', 'key'] as $name) {
+            if (!is_string($local[$name] ?? null)) {
+                throw new \RuntimeException("V config.local.php chybí nastavení $name.");
+            }
+        }
+        $development = ($local['development'] ?? false) === true;
         $temp = $local['temp_dir'] ?? sys_get_temp_dir() . '/ducktracking-' . substr(hash('sha256', $root . PHP_SAPI), 0, 16);
         $logs = $local['log_dir'] ?? ($development ? $temp . '/log' : $root . '/var/log');
         FileSystem::createDir($logs, 0700);
@@ -28,19 +36,19 @@ final class Bootstrap
             Debugger::setLogger(new ProductionLogger($logs));
         }
 
-        $key = base64_decode($local['key'] ?? getenv('DUCK_KEY') ?: '', true);
+        $key = base64_decode($local['key'], true);
         if ($key === false || strlen($key) !== 32) {
             throw new \RuntimeException('Nastavte 32bajtový klíč aplikace.');
         }
         $config->addStaticParameters(['appDir' => __DIR__, 'wwwDir' => $root . '/www']);
         $config->addDynamicParameters([
-            'dsn' => $local['dsn'] ?? 'mysql:host=db;dbname=ducktracking;charset=utf8mb4',
-            'dbUser' => $local['db_user'] ?? 'duck',
-            'dbPassword' => $local['db_password'] ?? getenv('DUCK_DB_PASSWORD'),
+            'dsn' => $local['dsn'],
+            'dbUser' => $local['db_user'],
+            'dbPassword' => $local['db_password'],
             'secretKey' => $key,
         ]);
         $config->addConfig($root . '/config/services.neon');
-        $config->addConfig(['session' => ['cookieSecure' => getenv('DUCK_LOCAL') !== '1']]);
+        $config->addConfig(['session' => ['cookieSecure' => !$development]]);
         return $config->createContainer();
     }
 }

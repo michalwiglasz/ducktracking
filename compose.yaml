@@ -19,10 +19,6 @@ services:
     ports: ["127.0.0.1:8083:80"]
     volumes:
       - .:/var/www/html:ro
-    environment:
-      DUCK_DB_PASSWORD: local-development
-      DUCK_KEY: ${DUCK_KEY:-}
-      DUCK_LOCAL: "1"
     depends_on:
       db:
         condition: service_healthy

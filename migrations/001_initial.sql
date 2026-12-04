@@ -18,6 +18,7 @@ CREATE TABLE shipments (
  destination_postcode VARCHAR(16),
  source ENUM('manual','email') NOT NULL DEFAULT 'manual',
  status ENUM('registered','preparing','shipped','in_transit','ready_for_pickup','delivered') NOT NULL DEFAULT 'registered',
+ status_before_delivery VARCHAR(32),
  status_at DATETIME,
  last_notice_at DATETIME,
  estimated_delivery_at DATETIME,

@@ -10,3 +10,5 @@ Soukromý český přehled příchozích zásilek. Projekt je ve fázi návrhu. 
 - Výdejní heslo zpřístupnit jen vlastníkovi, ukládat šifrovaně a vyloučit z logů, historie a skutečných testovacích vzorků.
 - Tato verze používá ruční evidenci a e-mailový import. Jediný plánovač hostingu zavolá HTTPS URL. Celá dávka včetně údržby musí doběhnout uvnitř časového limitu požadavku.
 - Soukromé originály v email-examples/ používat pouze lokálně. Do repozitáře patří syntetické ukázky se smyšlenými identifikátory a kódy. Pokrytí konkrétních šablon evidovat v průzkumu trackingu.
+
+Do oznámení prvního nasazení upravovat přímo počáteční schéma. Konfiguraci aplikace pro web i CLI číst ze souborů.

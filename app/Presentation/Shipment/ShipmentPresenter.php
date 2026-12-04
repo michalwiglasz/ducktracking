@@ -38,13 +38,6 @@ final class ShipmentPresenter extends BasePresenter
         $this->template->carriers = $this->carriers->labels();
     }
 
-    public function actionDefault(?int $edit = null): void
-    {
-        if ($edit !== null) {
-            $this->redirect('edit', $edit);
-        }
-    }
-
     public function renderDefault(): void
     {
         $this->template->pins = $this->codes->activeForOwner((int) $this->getUser()->getId());

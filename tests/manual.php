@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-if (getenv('DUCK_LOCAL') !== '1') {
+if (((require dirname(__DIR__) . '/config.local.php')['development'] ?? false) !== true) {
     throw new RuntimeException('Spouštějte jen v lokálním Compose prostředí.');
 }
 require dirname(__DIR__) . '/vendor/autoload.php';

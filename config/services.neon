@@ -26,4 +26,4 @@ services:
     - DuckTracking\Model\Carrier\CarrierRegistry(typed(DuckTracking\Model\Carrier\Carrier))
 
 tracy:
-    keysToHide: [password, db_password, dbPassword, key, secretKey, DUCK_KEY, DUCK_DB_PASSWORD, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode]
+    keysToHide: [password, db_password, dbPassword, key, secretKey, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode]
