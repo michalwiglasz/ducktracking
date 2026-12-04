@@ -1,0 +1,37 @@
+# Návrh databáze
+
+MariaDB s InnoDB, utf8mb4 a časy DATETIME v UTC. Cílová řada je 10.11, aktuálně na hostingu 10.11.18. Číselné primární a cizí klíče mají shodný typ BIGINT UNSIGNED. Jeden uživatel vlastní více zásilek, jedna zásilka může mít více událostí.
+
+| Tabulka | Sloupce a význam | Omezení a indexy |
+| --- | --- | --- |
+| users | id, username VARCHAR(80), password_hash VARCHAR(255), created_at | PK id, UNIQUE username. Zvolit shodná pravidla velikosti písmen pro přihlášení i vytvoření účtu. |
+| shipments | id, user_id, carrier VARCHAR(24), tracking_number VARCHAR(100) NULL, tracking_key VARCHAR(100) NULL, order_reference VARCHAR(100) NULL, tracking_url TEXT NULL, label a sender VARCHAR(255) NULL, destination_postcode VARCHAR(16) NULL, source VARCHAR(16) výchozí manual, created_at | PK id, FK user_id → users.id ON DELETE CASCADE, UNIQUE(user_id, carrier, tracking_key), INDEX(user_id, created_at), INDEX(user_id, carrier, order_reference). tracking_key porovnávat binárně. Zachovat úvodní nuly a prefix, normalizovat jen podle pravidel dopravce. |
+| shipments – poslední stav ve stejném řádku | status VARCHAR(32), status_at NULL, pickup_name a pickup_address VARCHAR(255) NULL, last_notice_at DATETIME NULL | Stav z [číselníku](stavy.md), výchozí registered. |
+| shipments – termíny | `estimated_delivery_at DATETIME NULL`, `pickup_until DATETIME NULL` | Samostatný odhad doručení a konec lhůty pro vyzvednutí. Oba údaje jsou volitelné. |
+| shipments – doručovací okno | `delivery_window_start_at DATETIME NULL`, `delivery_window_end_at DATETIME NULL` | Obě hranice v UTC vyplnit společně. Konec musí být později než začátek. |
+| shipment_pickup_credentials | shipment_id, ciphertext BLOB, nonce BINARY(24), key_version, source (manual/email), effective_at DATETIME, updated_at, expires_at DATETIME NULL | PK a FK shipment_id → shipments.id ON DELETE CASCADE. Šifrovat pomocí libsodium XChaCha20-Poly1305 s novou náhodnou nonce při každém zápisu, ID zásilky jako přidružená data. Klíč mimo databázi, Git a veřejný adresář. INDEX(expires_at) pro dávkové mazání. |
+| shipment_events | id, shipment_id, source (manual/email), event_kind, event_key BINARY(32), occurred_at NULL, received_at, status VARCHAR(32) NULL, estimated_delivery_at, delivery_window_start_at, delivery_window_end_at a pickup_until DATETIME NULL, location VARCHAR(255) NULL | PK id, FK shipment_id → shipments.id ON DELETE CASCADE, UNIQUE(shipment_id, source, event_key), INDEX(shipment_id, occurred_at). |
+| mailboxes | id, user_id, config_key VARCHAR(64), folder VARBINARY(255), uidvalidity INT UNSIGNED NULL, last_uid INT UNSIGNED výchozí 0, last_attempt_at a last_success_at DATETIME NULL, last_error_code VARCHAR(40) NULL | PK id, FK user_id → users.id ON DELETE CASCADE, UNIQUE(config_key, folder). config_key odkazuje na neveřejnou konfiguraci účtu IMAP. Každá složka má jediného vlastníka. |
+| import_messages | id, mailbox_id, uidvalidity INT UNSIGNED, uid INT UNSIGNED, outcome VARCHAR(24), reason_code VARCHAR(40) NULL, processed_at DATETIME | PK id, FK mailbox_id → mailboxes.id ON DELETE CASCADE, UNIQUE(mailbox_id, uidvalidity, uid), INDEX(mailbox_id, outcome). Výsledek může být applied, duplicate, needs_review nebo ignored. |
+| login_limits | scope VARCHAR(16), key_hash BINARY(32), attempts INT UNSIGNED, expires_at DATETIME | Složený PK (scope, key_hash), INDEX(expires_at). Pro limit podle účtu a adresy použít samostatné čítače s atomickým navýšením. Klíčem je HMAC normalizovaného jména nebo síťové adresy s neveřejným klíčem aplikace. |
+
+## Zápis a párování
+
+
+event_key je SHA-256 stabilního externího ID nebo kanonické kombinace kódu, původního času a místa. Záložní otisk musí rozlišit také typ avíza a doloženou změnu termínu. Čas zpracování do otisku nevstupuje. Při úspěšném čtení vložit nové události a aktualizovat souhrn v jedné transakci. Opožděná událost doplní historii, souhrn vychází z posledního potvrzeného stavu. Adresu udržovat jen pro příslušné výdejní místo. Surové zprávy se běžně neukládají.
+
+U vlastní dopravy Alzy přijmout číslo objednávky i před přidělením čísla zásilky. Vyžadovat alespoň jednu referenci. Index (user_id, carrier, order_reference) je neunikátní kvůli rozděleným objednávkám. Zpráva o zpoždění může aktualizovat odhad a vytvořit událost při zachování poslední potvrzené fáze přepravy. Do historie událostí, chyb a logů ukládat pouze pole bez výdejního kódu.
+
+Číselník zahrnuje PPL, Zásilkovnu, Balíkovnu, GLS, DPD a vlastní dopravu Alzy. Název sítě boxů patří do výdejního místa. Výdejní PIN lze uložit i během přepravy. PIN pro změnu dispozic se neukládá. Vlastníka importované zprávy určuje vazba na mailboxes.user_id. Duplicitně doručená avíza s novým UID zachytí deduplikace událostí u zásilky. Těla zpráv po zpracování neukládat.
+
+tracking_url uchovává volitelný přímý odkaz na detail zásilky u dopravce nebo detail objednávky u Alzy. Odkaz může obsahovat neveřejný identifikátor. Číst jej pouze v kontextu vlastníka a vynechat z logů.
+
+Popisek vyplňuje vlastník a import jej zachová. Popisek i odesílatel mohou při prvním importu chybět. Pokud je zadáno číslo zásilky, ve stejném zápisu vyplnit tracking_key. Při párování jen podle objednávky uzamknout řádek vlastníka a zopakovat vyhledání před založením zásilky. Toto pravidlo používá ruční formulář i import. Více odpovídajících dodávek vyžaduje ruční volbu vlastníka.
+
+## Import, pořadí avíz a soukromí
+
+- Každá zpráva se zpracuje v jedné transakci zahrnující import_messages, případné změny zásilky, událost, PIN a posun last_uid. Při výpadku IMAP uložit chybu ke schránce. Po změně UIDVALIDITY začít s novým kurzorem. Pro needs_review může vlastník zprávu znovu načíst přes její původní IMAP identifikátory a přidělit své zásilce. Pokud už zpráva není dostupná, údaje lze doplnit ručně.
+- status_at označuje čas poslední změny fáze, last_notice_at nejnovější původní avízo. Událost o zpoždění může mít status NULL a vlastní estimated_delivery_at. Připomínka může mít vlastní pickup_until. Tyto hodnoty v historii zachovají původní i revidovaný termín. U starší zprávy se stav ani novější údaje nevracejí zpět. Přechody kontrolovat při zápisu nad uzamčeným řádkem zásilky podle [číselníku](stavy.md).
+- U PINu effective_at zachycuje čas zdrojového avíza nebo ruční opravy, updated_at čas zápisu. Ověřit vlastníka před čtením i změnou. Při převzetí zásilky odstranit kód ve stejné transakci. Expirovaný kód přestat zobrazovat ihned a fyzicky odstranit při nejbližším URL cronu. Pozdě došlé avízo jej u uzavřené zásilky znovu nezaloží.
+
+Při změně odhadu uložit k události přesně oznámenou podobu termínu. Nové okno v souhrnu nahradí předchozí odhad a vyprázdní estimated_delivery_at. Nový samostatný odhad naopak vyprázdní obě hranice okna. Avízo bez aktualizace termínu souhrn zachová. Při deduplikaci podle obsahu zahrnout obě hranice do otisku události.

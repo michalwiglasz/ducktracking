@@ -1,0 +1,41 @@
+# Tracking pro příjemce zásilek
+
+Stav průzkumu k 4. 12. 2026. Aplikace sleduje nákupy u různých obchodů. Přístup do zákaznického účtu jednoho odesílatele proto sám o sobě nestačí.
+
+## Podklady pro e-mailový import
+
+V lokální sadě je 26 zpráv od pěti dopravců a Alzy. U všech šesti služeb je doložena výzva k vyzvednutí s kódem. Tato verze získává automatické aktualizace výhradně z avíz. Sada obsahuje různé zásilky a šablony. Počty vyjadřují zprávy, nikoli kompletní přepravy.
+
+| Dopravce | Zprávy | Co dokládají vzorky a jak je zpracovat |
+| --- | ---: | --- |
+| Balíkovna | 4 | Převzetí dopravcem, rozvoz, uložení s kódem i převzetí příjemcem. Číslo balíku v předmětu lze porovnat s tělem. Rozhoduje, kdo balík převzal. |
+| DPD | 4 | Na cestě, rozvoz na adresu, cesta do boxu a připravenost v boxu. Poslední šablona označuje údaj „Kód pro otevření schránky“. Cílem může být AlzaBox, dopravcem zůstává DPD. |
+| GLS | 3 | Převzetí dopravcem, připravenost s PINem a potvrzení převzetí příjemcem. První zpráva budoucí zaslání PINu pouze slibuje. |
+| PPL | 5 | Převzetí, dnešní rozvoz, připravenost a dvě připomínky. Výdejní PIN může přijít už při převzetí dopravcem. Šablona může zároveň uvádět zvláštní PIN pro změnu dispozic. Uložit jen hodnotu výslovně označenou pro převzetí zásilky. |
+| Zásilkovna | 7 | Starší i novější podoba avíz, připravenost a připomínky. „Zásilka byla převzata“ zde znamená převzetí od odesílatele. Výdejní údaj může být označen jako heslo nebo zobrazen po jednotlivých číslicích. Novější avízo obsahuje i termín vyzvednutí. |
+| Alza | 3 | Jedna objednávka, tři HTML avíza se stejnou referencí v předmětu. Příprava uvádí odhad doručení, zpoždění jej mění a výzva k vyzvednutí obsahuje konkrétní box, adresu, šestimístný kód zapsaný ve dvou skupinách a konec uložení. |
+
+Pro Alzu, PPL, DPD a Zásilkovnu zde chybí doložené finální avízo o převzetí příjemcem. Přehled proto potřebuje ruční uzavření zásilky. Dostupnost údajů se může mezi šablonami lišit.
+
+Ve vzorcích byly podle textu HTML odkazu rozpoznány kandidátní cíle pro Balíkovnu (www.balikovna.cz), GLS (gls-group.eu), Zásilkovnu (tracking.packeta.com) a detail objednávky Alzy (www.alza.cz). Jde o kontrolu obsahu zpráv bez otevírání soukromých adres. U PPL a DPD zůstává způsob výběru přímé URL k ověření na úrovni konkrétní šablony.
+
+## Archiv původního průzkumu
+
+Následující srovnání zachycuje dříve zvažovaná napojení mimo rozsah této verze.
+
+## Výběr poskytovatele
+
+Zvažovanou možností byl **Ship24 Tracking API and Webhook, tarif Free účtovaný za zásilku**. Zahrnuje 10 kreditů měsíčně, základní automatické aktualizace a čtení výsledků přes API. Opakované čtení existujícího trackeru nespotřebuje další kredit za zásilku. Někteří dopravci spotřebují při založení více kreditů. Free nemá placené překročení limitu ani garantovanou SLA. Samostatný tarif za volání nabízí 100 dotazů měsíčně a hodí se spíše na jednotlivé kontroly. [Ceník a pravidla kvót](https://help.ship24.com/en/article/ship24-pricing-and-plans-explained-425d9d/) · [Dokumentace kvót](https://docs.ship24.com/quotas)
+
+**17TRACK** od 7. ledna 2026 ukončil měsíční příděl 100 čísel. Nový účet získává jednorázově 200 čísel. Hodí se na srovnávací pilot. Dlouhodobý provoz z tohoto kreditu nelze rozpočtovat. [Dokumentace API, Quick Guide](https://api.17track.net/en/doc)
+
+## Přímé napojení a české doručení
+
+| Dopravce | Dostupná cesta | Co ověřit v pilotu |
+| --- | --- | --- |
+| PPL | PPL vydává klíč k CPL smluvním zákazníkům. Veřejný přístup příjemce přes CPL není doložen. [PPL pro firmy](https://www.ppl.cz/en/business) · [CPL](https://www.ppl.cz/en/for-developers) | Ship24 na tuzemském čísle PPL, včetně doručení do Parcelboxu. |
+| Zásilkovna | Packeta dokumentuje klientskou metodu packetTracking a stabilní statusCode. Přístup k zásilkám cizích obchodů z osobního účtu není doložen. [Packeta](https://developers.packeta.com/tracking-your-packet-via-api-now-multi-language/) | Číslo se Z na začátku, doručení na pobočku nebo do Z-BOXu, odlišit cestu na pobočku od možnosti vyzvednutí. |
+| Balíkovna | Česká pošta nabízí statusInfo přes nAPI s klíčem z B2B profilu. Balíkovna zveřejňuje integrační podklady. [nAPI](https://www.ceskaposta.cz/documents/d/guest/napi-nejcastejsi_dotazy_a_vyskytujici_se_chyby-pdf-2?download=true) · [Balíkovna](https://www.balikovna.cz/cs/ke-stazeni) | Prověřit kód dopravce v katalogu Ship24 a výsledek proti oficiálnímu sledování konkrétní Balíkovny. Samotná položka Česká pošta nedokládá pokrytí všech produktů. |
+| DPD | E-mailová avíza v pilotní sadě pokrývají rozvoz i uložení do boxu. | Ověřit parser pro cestu do boxu a následnou výzvu s kódem. |
+| GLS | MyGLS míří na odesílatele. Český tracking příjemce vyžaduje číslo a původní doručovací PSČ, u přímého doručení na výdejnu její PSČ. Ship24 uvádí kód gls-cz. [MyGLS](https://gls-group.com/CZ/cs/odesilatele/klientska-zona/) · [GLS tracking](https://gls-group.com/CZ/cs/sledovani-zasilek/) · [Kód v katalogu Ship24](https://help.ship24.com/en/article/which-couriers-support-proof-of-delivery-pod-co4cxy/) | Umožnit doplnění PSČ. Ověřit, zda Free vrátí stav i místo pro český ParcelShop. |
+| Alza – vlastní rozvoz do AlzaBoxu | Pro osobní evidenci využít číslo objednávky a zákaznická avíza. Alza uvádí termín uložení v SMS, e-mailu nebo Moje Alza. [AlzaBox](https://www.alza.cz/alzabox) · [Číslo objednávky](https://m.alza.cz/muj-ucet/objednavky.htm?default=true) | Místo, termín a výdejní kód potvrzuje lokální vzorek. Zbývá ověřit rozdělenou objednávku. Pokud balík veze například GLS do AlzaBoxu, dopravcem zůstává GLS. |

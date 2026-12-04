@@ -1,0 +1,53 @@
+# Architektura DuckTracking
+
+Malá serverově vykreslovaná aplikace pro PHP 8.3+, Nette Application, Forms, Security, Database a Latte. Composer závislosti lze sestavit lokálně a na hosting přenést i vendor. Document root ukazuje do www/. Konfigurace s klíči, logy a zapisovatelná složka temp patří mimo něj. Provoz vyžaduje PDO MariaDB, přístup z webového PHP ke schránce přes IMAP/TLS a URL cron hostingu.
+
+## Uživatelský průchod
+
+Uživatel může založit zásilku ručně s dopravcem, číslem, popiskem a odesílatelem. U vlastní dopravy Alzy stačí číslo objednávky. Stejnou evidenci plní import avíz. Přehled se načte z MariaDB a ukazuje poslední potvrzenou fázi, čas avíza, výdejnu, termín a možnost odkrýt uložený PIN. Fáze i pravidla pro přeskočené či opakované kroky určuje [číselník stavů](stavy.md).
+
+V přehledu přidat sloupec **Sledování**. Odkaz „Sledovat zásilku“ otevře detail u dopravce, u Alzy použít „Detail objednávky“. Pokud adresa chybí, zobrazit pomlčku. Adresu lze doplnit či opravit v ručním formuláři. Parser použije odkaz z pole pro sledování konkrétní zásilky. U každé šablony ověřit účel odkazu a přesnou cílovou doménu. Pro ruční zadání i import povolit pouze HTTPS na schváleném hostiteli dané služby, bez přihlašovacích údajů v URL. Platební, dispoziční a marketingové odkazy vynechat. Neznámé přesměrování automaticky nerozbalovat. Při shodě uložit adresu včetně potřebných parametrů, prázdným nebo starším avízem ji nepřepisovat. Odkaz otevírá prohlížeč vlastníka s referrerpolicy="no-referrer".
+
+## Hranice komponent
+
+Nette presentery obsluhují formuláře a přehled. Import načte MIME zprávu a vybere parser podle důvěryhodného původu a šablony. Parser vrátí reference, doménovou událost, čas a doložená volitelná pole. ShipmentService provede párování, použije pravidla přechodů a zapíše historii i souhrn. Repository omezuje čtení a zápis na vlastníka ze session nebo z konfigurace schránky.
+
+## Spouštění přes URL cron
+
+Jediným naplánovaným vstupem je HTTPS GET na neveřejně sdílenou adresu webové aplikace, například `/cron/import?token=<náhodný-token>`. Stačí zadat URL do plánovače hostingu. Úloha proběhne přímo během tohoto HTTP požadavku. Interval například 10 minut upravit podle možností hostingu. Žádný krok nevyžaduje shellový cron, frontu ani trvale běžící proces.
+
+1. Použít náhodný token s alespoň 32 bajty entropie. Jeho otisk ověřit v konstantním čase ještě před přístupem k poště. Konfiguraci uchovat mimo veřejný adresář. URL v plánovači chránit jako heslo, v aplikačních i hostingových access logách zajistit maskování dotazu a umožnit výměnu tokenu. Vrátit jen stručný výsledek s Cache-Control: no-store. Chybný token vrátí 403.
+2. Získat pojmenovaný MariaDB zámek GET_LOCK s nulovým čekáním na stejném vyhrazeném spojení po celý běh. Při souběhu vrátit 204. Nastavit timeout IMAP i časový rozpočet s rezervou vůči limitům HTTP/PHP hostingu. Zpracovat omezenou dávku zpráv, mezi schránkami střídat pořadí.
+3. Číst zprávy postupně podle IMAP UID. Síťové čtení provést mimo transakci. V jedné transakci uložit výsledek zprávy, změny zásilky i posun kurzoru. Neznámou šablonu označit ke kontrole a pokračovat. Při přerušení naváže příští zavolání od poslední potvrzené zprávy. Změna UIDVALIDITY zahájí nový průchod složkou s deduplikací doménových událostí.
+4. Uzavřít spojení a uvolnit zámek ve finally. Úspěšná dávka vrátí 200 i tehdy, když další zprávy zbývají. Dočasná nedostupnost schránky vrátí 503 a uloží čas a typ chyby. Další pokus zajistí pravidelné zavolání stejné URL. Čištění prošlých PINů provést v omezené dávce v témže běhu, při zobrazení vždy ověřit platnost.
+
+## Přihlášení a nasazení
+
+První účet může správce připravit lokálně a na hosting vložit pouze hotový hash. Použít Nette Security Passwords nebo password_hash(PASSWORD_DEFAULT), password_verify a přepočet při password_needs_rehash. Přihlašovací formulář vrací stejnou chybu pro chybné jméno i heslo. Omezit pokusy podle účtu a zdrojové adresy ve sdíleném úložišti s expirací. Při přihlášení obnovit ID session, cookies Secure, HttpOnly a SameSite=Lax, po odhlášení zneplatnit identitu. Změny z uživatelských formulářů pouze přes POST s CSRF ochranou. Produkční režim bez veřejného Tracy debuggeru.
+
+## Výdejní kód
+
+V detailu zásilky lze zadat nebo opravit PIN či slovní heslo. Stejná služba přijme kód z rozpoznaného pole avíza. Řetězec zachová počáteční nuly i velikost písmen. Chybějící hodnota ani starší avízo kód nepřepíšou. Při rozporu s ruční opravou vyžádat potvrzení vlastníka. V přehledu zobrazit tlačítko „Ukázat kód“, hodnotu načíst až na vyžádání po ověření vlastníka, přes HTTPS s Cache-Control: no-store. Po převzetí nebo vypršení platnosti kód odstranit.
+
+## Provoz pouze z e-mailů
+
+Uživatel nastaví pravidlo pro kopírování avíz do vyhrazené složky nebo vlastní importní schránky. Krátký cron ji přečte přes IMAP s TLS. Před nasazením ověřit možnost připojení z hostingu a podporovanou autentizaci schránky.
+
+Každá schránka nebo importní složka má pevně určeného vlastníka. Parser čte textovou či HTML část MIME jako data, nestahuje obrázky ani odkazy. Známou šablonu a důvěryhodný původ ověřuje podle údajů poštovního serveru. Podvržené nebo nejednoznačné zprávy nesmějí automaticky měnit stav ani kód. Přiřazení vyžaduje shodu vlastníka a čísla zásilky, u Alzy také připadá v úvahu číslo objednávky. Pokud jedna objednávka obsahuje více dodávek, výzvu bez jednoznačné reference nabídnout k ručnímu přiřazení.
+
+Zpracování zprávy a zápis změn uzavřít v jedné transakci. Čas posledního avíza ukázat u stavu. Samotné potvrzení nákupu u Alzy znamená „Připravuje se“, stav „K vyzvednutí“ vyžaduje výslovnou výzvu. Ticho ve schránce stav nemění. Když potvrzení vyzvednutí nepřijde, uživatel může balík označit jako vyzvednutý. Selhání připojení ke schránce zobrazit jako chybu importu.
+
+### Pravidla odvozená ze vzorků
+
+- Z 26 zpráv má 23 při přednostní volbě textové části tělo HTML a tři prostý text. Dekódovat MIME a znakovou sadu, u HTML zachovat pořadí popisku a hodnoty i přes sousední buňky. Ignorovat skryté náhledy, opakovaný překlad, patičku a otevírací dobu.
+- V rozvozových avízech DPD („doručíme dnes mezi …“) a PPL („dnes vám budeme v čase … doručovat“) přečíst začátek i konec okna, včetně zápisu s mezerami kolem pomlčky. „Dnes“ vyhodnotit podle data původního avíza v Europe/Prague i při importu následující den. Číst jen z věty o doručení. Neúplný či nejednoznačný interval ponechat ke kontrole. V přehledu otevřené zásilky zobrazit například „Doručení dnes 13:47–14:47“, pro jiný den uvést datum. Po přechodu do výdejny či převzetí ponechat dřívější okno v historii.
+- Rozpoznat dopravce a konkrétní šablonu, pak teprve číst pole. Číslo zásilky Zásilkovny sjednotit odstraněním prezentačních mezer uvnitř označeného čísla. Zachovat prefix Z. U kódu spojovat oddělené číslice jen v identifikovaném poli dané šablony.
+- Stav a výdejní kód aktualizovat nezávisle. Předčasně dodaný PIN neznamená připravenost. Připomínka ponechá stav „K vyzvednutí“ a může upřesnit termín. Uložit čas z výslovného údaje pro vyzvednutí, v českých avízech se zohledněním Europe/Prague.
+- U Alzy spárovat „Obj. č.“ i „objednávky č.“ z předmětu s číslem objednávky v těle. Vlastní dopravu potvrzuje položka „Doprava - AlzaBox“ nebo výslovná informace o uložení. Zmínku o vracení zboží v patičce ignorovat.
+- „Už to chystáme“ zobrazit jako přípravu. Zpoždění evidovat jako událost s novým odhadem doručení. Teprve „Připraveno v AlzaBoxu“ potvrzuje možnost vyzvednutí. Z úvodního sdělení přečíst název a adresu boxu. Výdejní kód, částka a konec uložení mají sousední sloupce. Párovat hlavičky s hodnotami podle sloupce a mezery odstranit jen v poli kódu. Platební QR a variabilní symbol ignorovat.
+- Termíny Alzy jsou ve vzorcích bez roku. Rok určit vůči datu zprávy v Europe/Prague včetně přechodu prosinec–leden, případně ověřit uvedený den v týdnu. Při nejasnosti termín ponechat prázdný. Syntetický test má přehrát všechna tři avíza jedné objednávky i opožděné doručení zprávy o zpoždění po výzvě.
+- Ověřit anonymizované dvojice zpráv pro cestu do boxu a skutečné uložení, oba druhy PINu PPL a rozdílný význam převzetí u Balíkovny a Zásilkovny. Zahrnout také kód rozdělený mezerami, starší připomínku po doručení a opakovaný import stejné výzvy. Vzorky pro automatické testy vytvořit synteticky.
+
+## Pořadí realizace
+
+[Plán implementace](implementace.md) uvádí závislosti, použitelné milníky a ověření každé fáze.

@@ -1,0 +1,12 @@
+# DuckTracking
+
+Soukromý český přehled příchozích zásilek. Projekt je ve fázi návrhu. Před změnou integrací projdi [přehled vzorových avíz](docs/tracking.md), před změnou úložiště [datový model](docs/databaze.md). [Architektura](docs/architektura.md) popisuje přihlášení, stavový model, a URL cron. Při implementaci postupuj podle [plánu fází a jejich návazností](docs/implementace.md).
+
+- Cílit na PHP 8.3+, Nette a MariaDB na sdíleném hostingu. Použít stávající Git repozitář a remote. Změny schématu verzovat společně s kódem.
+- Pravidla šablon patří do parserů. Všechny změny fáze vyhodnocuje společný [číselník a pravidla přechodů](docs/stavy.md). Presenter čte uložený stav.
+- Všechny uživatelské dotazy omezit vlastníkem. Přístupové klíče, hesla, skutečná čísla zásilek, PSČ příjemců a kopie e-mailů držet mimo Git a logy.
+- Při změně parseru ověřit anonymizovaný vzorek úspěchu, výpadek a opakovanou událost. Při změně formuláře ověřit cizí účet a duplicitu. U výsledku uvést, co prošlo lokálně a co bylo vyzkoušeno živě.
+- Podporovat PPL, Zásilkovnu, Balíkovnu, DPD, GLS a vlastní dopravu Alzy. Rozlišovat vlastní dopravu Alzy a zásilky ostatních dopravců uložené v AlzaBoxu. Ověřit rozdělenou objednávku, duplicitní avízo a ruční doplnění PINu s úvodní nulou.
+- Výdejní heslo zpřístupnit jen vlastníkovi, ukládat šifrovaně a vyloučit z logů, historie a skutečných testovacích vzorků.
+- Tato verze používá ruční evidenci a e-mailový import. Jediný plánovač hostingu zavolá HTTPS URL. Celá dávka včetně údržby musí doběhnout uvnitř časového limitu požadavku.
+- Soukromé originály v email-examples/ používat pouze lokálně. Do repozitáře patří syntetické ukázky se smyšlenými identifikátory a kódy. Pokrytí konkrétních šablon evidovat v průzkumu trackingu.
