@@ -12,15 +12,28 @@ final class PickupCodes
 
     public function save(int $owner, int $id, string $pin): void
     {
+        $this->store($owner, $id, $pin, 'manual', new \DateTimeImmutable);
+    }
+
+    public function saveFromEmail(int $owner, int $id, string $pin, \DateTimeImmutable $at): void
+    {
+        if ($this->db->fetchField("SELECT c.source FROM shipment_pickup_credentials c JOIN shipments s ON s.id = c.shipment_id
+            WHERE s.user_id = ? AND s.id = ? FOR UPDATE", $owner, $id) !== 'manual') {
+            $this->store($owner, $id, $pin, 'email', $at);
+        }
+    }
+
+    private function store(int $owner, int $id, string $pin, string $source, \DateTimeImmutable $at): void
+    {
         $nonce = random_bytes(24);
         $cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($pin, (string) $id, $nonce, $this->key);
         $result = $this->db->query("INSERT INTO shipment_pickup_credentials
             (shipment_id, ciphertext, nonce, source, effective_at, updated_at, expires_at)
-            SELECT id, ?, ?, 'manual', UTC_TIMESTAMP(), UTC_TIMESTAMP(), pickup_until FROM shipments
+            SELECT id, ?, ?, ?, ?, UTC_TIMESTAMP(), pickup_until FROM shipments
             WHERE user_id = ? AND id = ? AND status <> ?
-            ON DUPLICATE KEY UPDATE ciphertext = VALUES(ciphertext), nonce = VALUES(nonce), source = 'manual',
+            ON DUPLICATE KEY UPDATE ciphertext = VALUES(ciphertext), nonce = VALUES(nonce), source = VALUES(source),
             effective_at = VALUES(effective_at), updated_at = VALUES(updated_at), expires_at = VALUES(expires_at)",
-            $cipher, $nonce, $owner, $id, ShipmentStatus::Delivered->value);
+            $cipher, $nonce, $source, $at, $owner, $id, ShipmentStatus::Delivered->value);
         if (!$result->getRowCount()) {
             throw new DomainException('Pro tuto zásilku nelze uložit výdejní kód.');
         }

@@ -1,5 +1,12 @@
 {block content}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><h1 class="h3 mb-2 text-break">Moje zásilky</h1><a class="btn btn-primary" n:href="add"><i class="bi bi-plus-lg" aria-hidden="true"></i> Přidat zásilku</a></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0 text-break">Moje zásilky</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" n:href="add"><i class="bi bi-plus-lg" aria-hidden="true"></i> Přidat zásilku</a>
+        <a class="btn btn-outline-primary" n:href="import"><i class="bi bi-envelope-arrow-up" aria-hidden="true"></i> Importovat email</a>
+    </div>
+</div>
+{include '_emailUpload.latte', overview: true}
 <section n:foreach="$sections as $heading => $rows" class="mb-4">
     <h2 class="h5">{$heading}</h2>
     <p n:if="!$rows" class="small text-body-secondary">Žádné zásilky.</p>

@@ -17,6 +17,12 @@ enum ShipmentStatus: string
         return $this !== self::ReadyForPickup && $this !== self::Delivered;
     }
 
+    public function acceptsNotice(self $next): bool
+    {
+        $phases = self::cases();
+        return $this !== self::Delivered && array_search($next, $phases, true) >= array_search($this, $phases, true);
+    }
+
     public function icon(): string
     {
         return match ($this) {

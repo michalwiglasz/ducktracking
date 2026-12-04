@@ -1,0 +1,4 @@
+{block content}
+<h1 class="h3 mb-3">Importovat email</h1>
+<div n:if="$importError" class="alert alert-danger" role="alert">{$importError}</div>
+{include '_emailUpload.latte', overview: false}

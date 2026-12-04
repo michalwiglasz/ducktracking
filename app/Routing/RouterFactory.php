@@ -14,6 +14,7 @@ final class RouterFactory
         $routes->addRoute('prihlaseni', 'Sign:default');
         $routes->addRoute('odhlaseni', 'Sign:out');
         $routes->addRoute('zasilky/archiv', 'Shipment:archive');
+        $routes->addRoute('zasilky/import', 'Shipment:import');
         $routes->addRoute('zasilky/nova', 'Shipment:add');
         $routes->addRoute('zasilky/<id [1-9][0-9]*>', 'Shipment:detail');
         $routes->addRoute('zasilky/<id [1-9][0-9]*>/upravit', 'Shipment:edit');

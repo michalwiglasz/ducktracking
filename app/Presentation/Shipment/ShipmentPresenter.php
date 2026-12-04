@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Presentation\Shipment;
 
 use DomainException;
+use DuckTracking\Model\Email\EmailImport;
 use DuckTracking\Model\Carrier\CarrierRegistry;
 use DuckTracking\Model\Shipment\{PickupCodes, ShipmentRepository, ShipmentService, ShipmentStatus};
 use DuckTracking\Presentation\BasePresenter;
@@ -18,6 +19,7 @@ final class ShipmentPresenter extends BasePresenter
         private ShipmentRepository $shipments,
         private ShipmentService $service,
         private PickupCodes $codes,
+        private EmailImport $emailImport,
     ) {}
 
     protected function startup(): void
@@ -51,6 +53,32 @@ final class ShipmentPresenter extends BasePresenter
             $sections[$section][] = $row;
         }
         $this->template->sections = $sections;
+    }
+
+    public function actionImport(): void
+    {
+        $this->template->importError = null;
+        $request = $this->getHttpRequest();
+        if (!$request->isMethod('POST')) {
+            return;
+        }
+        $file = $request->getFile('email');
+        try {
+            if (!$file || !$file->isOk() || $file->getSize() > EmailImport::MAX_BYTES
+                || strtolower(pathinfo($file->getUntrustedName(), PATHINFO_EXTENSION)) !== 'eml') {
+                throw new DomainException('Vyberte jeden soubor .eml o velikosti nejvýše 2 MB.');
+            }
+            $contents = $file->getContents();
+            if ($contents === null || $contents === '') {
+                throw new DomainException('Soubor je prázdný nebo jej nelze přečíst.');
+            }
+            $added = $this->emailImport->import((int) $this->getUser()->getId(), $contents);
+        } catch (DomainException $e) {
+            $this->template->importError = $e->getMessage();
+            return;
+        }
+        $this->flashMessage($added ? 'Avízo bylo přidáno do historie zásilky.' : 'Toto avízo už máte u zásilky uložené.');
+        $this->redirect('default');
     }
 
     public function renderArchive(): void

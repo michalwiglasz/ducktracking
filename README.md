@@ -43,6 +43,10 @@ Integrační test vytvoří vlastní dočasné účty, používá skutečnou Mar
 
 Volba development zapíná lokální Tracy lištu. Produkční režim zapisuje do var/log mimo www. Cestu lze změnit položkou log_dir v config.local.php. Adresář musí být zapisovatelný pro webové PHP.
 
+## Ruční import avíza
+
+Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte soubor `.eml` exportovaný z poštovního klienta. Přetažením jednoho souboru na přehled nebo stránku importu spustíte import ihned. Podporována jsou avíza PPL do 2 MB. Import přiřadí zásilku podle čísla a dopravce k přihlášenému účtu a doplní její historii. Opakované nahrání stejného avíza nevytvoří další událost.
+
 ## Vyzkoušení e-mailového parseru
 
 Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výstup uvádí dopravce, druh události a stav. Osobní údaje ani výdejní kód se nevypisují.

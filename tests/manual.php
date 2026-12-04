@@ -166,6 +166,47 @@ try {
     $service->undoReceipt($a, $active->id);
     $service->receive($a, $active->id);
     check(count($shipments->history($a, $active->id)) === 4, 'Historie opakovaného potvrzení.');
+    [$status, $importPage] = $request(null, '/zasilky/import');
+    check(str_contains($status, '200') && str_contains($importPage, 'multipart/form-data')
+        && str_contains($importPage, 'type="file"') && str_contains($page, '/email-import.js'), 'Formulář importu a přetažení na přehled.');
+    $upload = function (string $contents, string $csrf, string $filename = 'zprava.eml') use (&$cookies): array {
+        $boundary = bin2hex(random_bytes(12));
+        $body = "--$boundary\r\nContent-Disposition: form-data; name=\"csrf\"\r\n\r\n$csrf\r\n"
+            . "--$boundary\r\nContent-Disposition: form-data; name=\"email\"; filename=\"$filename\"\r\n"
+            . "Content-Type: message/rfc822\r\n\r\n$contents\r\n--$boundary--\r\n";
+        $context = stream_context_create(['http' => ['method' => 'POST', 'follow_location' => 0, 'ignore_errors' => true,
+            'header' => ['Cookie: ' . implode('; ', $cookies), "Content-Type: multipart/form-data; boundary=$boundary"],
+            'content' => $body]]);
+        $page = file_get_contents('http://localhost/zasilky/import', false, $context);
+        return [$http_response_header[0], $page];
+    };
+    $makeEmail = static fn(string $subject, string $day) => "From: support@ppl.cz\r\nDate: $day Jun 2026 10:00:00 +0000\r\n"
+        . 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"
+        . "Odesílatel: Test Číslo zásilky: 0004567 PIN pro převzetí zásilky: 0042";
+    $ready = $makeEmail('Vaše zásilka na vás čeká ve výdejním místě', '9');
+    $other = $service->save($b, null, array_replace($fields, ['carrier' => 'ppl', 'tracking_number' => '0004567', 'tracking_url' => '']));
+    check(str_contains($upload($ready, 'bad')[0], '403'), 'Import ověřuje CSRF.');
+    check(str_contains($upload('Neznámá zpráva', $m[1])[1], 'nepodařilo rozpoznat'), 'Odmítnutí neznámé šablony.');
+    check(str_contains($upload($ready, $m[1], 'soubor.txt')[1], 'Vyberte jeden soubor'), 'Kontrola typu souboru.');
+    check(str_contains($upload($ready, $m[1])[0], '303'), 'Nahrání avíza přes HTTP.');
+    $lookup = $db->prepare('SELECT id FROM shipments WHERE user_id = ? AND tracking_key = ?');
+    $lookup->execute([$a, '0004567']);
+    $imported = (int) $lookup->fetchColumn();
+    check($codes->reveal($a, $imported) === '0042' && $shipments->owned($b, $other)->status === 'registered',
+        'PIN a oddělení importu mezi účty.');
+    check(str_contains($upload("X-Export: 2\r\n" . $ready, $m[1])[0], '303') && count($shipments->history($a, $imported)) === 1,
+        'Opakované avízo se sloučí i po změně transportní hlavičky.');
+    $upload($makeEmail('Převzali jsme vaši zásilku', '8'), $m[1]);
+    check($shipments->owned($a, $imported)->status === 'ready_for_pickup' && count($shipments->history($a, $imported)) === 2,
+        'Starší avízo doplní jen historii.');
+    $codes->save($a, $imported, '0001');
+    $upload($makeEmail('Vaše zásilka na vás stále čeká ve výdejním místě', '10'), $m[1]);
+    check(count($shipments->history($a, $imported)) === 3 && $codes->reveal($a, $imported) === '0001', 'Zachování ručního PINu.');
+    $reminder = $makeEmail('Úložní doba vaší zásilky zítra skončí', '11') . ' nejpozději však do 12.06.2026 15:00';
+    $upload($reminder, $m[1]);
+    $expiry = $db->prepare('SELECT expires_at FROM shipment_pickup_credentials WHERE shipment_id = ?');
+    $expiry->execute([$imported]);
+    check($expiry->fetchColumn() === '2026-06-12 13:00:00', 'Připomínka upraví platnost uloženého PINu.');
     [$status] = $request(['csrf'=>$m[1]], '/odhlaseni');
     check(str_contains($status, '303'), 'Odhlášení přes presenter.');
     [$status, $page] = $request();
