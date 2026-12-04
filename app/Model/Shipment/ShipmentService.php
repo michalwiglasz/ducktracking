@@ -72,4 +72,13 @@ final class ShipmentService
             return $this->shipments->owned($owner, $id);
         });
     }
+
+    public function delete(int $owner, int $id): Row
+    {
+        return $this->db->transaction(function () use ($owner, $id) {
+            $deleted = $this->shipments->owned($owner, $id);
+            $this->shipments->delete($owner, $id);
+            return $deleted;
+        });
+    }
 }

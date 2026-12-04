@@ -135,6 +135,18 @@ final class ShipmentPresenter extends BasePresenter
         $this->redirect('default');
     }
 
+    public function actionDelete(int $id): void
+    {
+        $this->requirePost();
+        try {
+            $shipment = $this->service->delete((int) $this->getUser()->getId(), $id);
+            $this->flashMessage("Zásilka $shipment->sender - $shipment->tracking_number byla smazána.");
+        } catch (DomainException $e) {
+            $this->error($e->getMessage(), 404);
+        }
+        $this->redirect('default');
+    }
+
     private function owned(int $id): \Nette\Database\Row
     {
         try {

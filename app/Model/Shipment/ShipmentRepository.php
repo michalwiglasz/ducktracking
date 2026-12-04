@@ -86,4 +86,10 @@ final class ShipmentRepository
             'event_key' => random_bytes(32), 'occurred_at' => new \DateTimeImmutable, 'status' => $status->value,
         ]);
     }
+
+    public function delete(int $owner, int $id): bool
+    {
+        $this->owned($owner, $id);
+        return (bool) $this->db->query('DELETE FROM shipments WHERE user_id = ? AND id = ?', $owner, $id)->getRowCount();
+    }
 }
