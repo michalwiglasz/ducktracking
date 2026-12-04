@@ -7,9 +7,12 @@
                 <h1 class="h5 mb-1">{$title}</h1>
                 <p n:if="$row->label" class="small text-body-secondary mb-1">{$row->label}</p>
             {else}
-            <h3 class="h6 mb-1"><a class="link-body-emphasis" n:href="detail $row->id">{$title}</a></h3>
+                <h3 class="h6 mb-1">
+                    <img class="object-fit-contain" height="16" src="{$basePath}/carriers/{$row->carrier}-sq.svg" alt="{$carriers[$row->carrier]}">
+                    <a class="link-body-emphasis" n:href="detail $row->id">{$title}</a>
+                </h3>
             {/if}
-            <p class="small text-body-secondary mb-0"><i class="bi bi-{$status->icon()}" aria-hidden="true"></i> {$status->label()}</p>
+            <p class="small text-body-secondary mb-0">{$status->label()}</p>
             {var $place = implode(', ', array_unique(array_filter([$row->pickup_name, $row->pickup_address])))}
             <p n:if="$place !== ''" class="small mb-0"><span class="visually-hidden">Místo doručení: </span>{$place}</p>
         </div>
@@ -24,14 +27,14 @@
                     <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Akce zásilky {$row->tracking_number ?? $row->order_reference}"><i class="bi bi-list" aria-hidden="true"></i></button>
                     <div class="dropdown-menu dropdown-menu-end">
                         <a n:if="!$detail" class="dropdown-item" n:href="detail $row->id"><i class="bi bi-info-circle" aria-hidden="true"></i> Detail zásilky</a>
-                        <a class="dropdown-item" n:href="edit $row->id"><i class="bi bi-pencil" aria-hidden="true"></i> Upravit</a>
                         {var $tracking = trackingUrl($row)}
                         <a n:if="$tracking" class="dropdown-item" href="{$tracking}" rel="noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Sledovat u dopravce</a>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" n:href="edit $row->id"><i class="bi bi-pencil" aria-hidden="true"></i> Upravit</a>
                         {include '_delivery.latte', row: $row, status: $status, inMenu: true}
                     </div>
                 </div>
             </div>
-            <img class="object-fit-contain" width="64" height="22" src="{$basePath}/carriers/{$row->carrier}.{$row->carrier === 'balikovna' ? 'png' : 'svg'}" alt="{$carriers[$row->carrier]}">
         </div>
     </div>
     {if $detail}

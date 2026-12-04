@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50">
+  <path id="path1" d="M 49.529 49.529 L 27.725 49.529 L 27.725 27.725 L 49.529 27.725 L 49.529 49.529 Z" style="fill: rgb(44, 185, 241); fill-opacity: 1; fill-rule: nonzero; stroke: none; stroke-width: 1.333;"></path>
+  <path id="path2" d="M 22.274 49.529 L 0.47 49.529 L 0.47 27.725 L 22.274 27.725 L 22.274 49.529 Z" style="fill: rgb(31, 53, 122); fill-opacity: 1; fill-rule: nonzero; stroke: none; stroke-width: 1.333;"></path>
+  <path id="path3" d="M 49.529 22.274 L 27.725 22.274 L 27.725 0.47 L 49.529 0.47 L 49.529 22.274 Z" style="fill: rgb(252, 201, 7); fill-opacity: 1; fill-rule: nonzero; stroke: none; stroke-width: 1.333;"></path>
+</svg>
