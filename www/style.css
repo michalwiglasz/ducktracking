@@ -29,9 +29,9 @@ article nav { justify-content: flex-start; margin-top: 1rem; }
 .subtitle { color: #53675b; margin-top: .15rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .carrier-ppl::after, .carrier-gls::after { background-color: #203d65; background-size: 85% auto; border-radius: .35rem; }
-.carrier-alza { --carrier-logo: url("carriers/alza.jpg"); }
+.carrier-alza { --carrier-logo: url("carriers/alza.svg"); }
 .carrier-balikovna { --carrier-logo: url("carriers/balikovna.png"); }
 .carrier-dpd { --carrier-logo: url("carriers/dpd.svg"); }
-.carrier-gls { --carrier-logo: url("carriers/gls.png"); }
-.carrier-ppl { --carrier-logo: url("carriers/ppl.png"); }
-.carrier-zasilkovna { --carrier-logo: url("carriers/zasilkovna.png"); }
+.carrier-gls { --carrier-logo: url("carriers/gls.svg"); }
+.carrier-ppl { --carrier-logo: url("carriers/ppl.svg"); }
+.carrier-zasilkovna { --carrier-logo: url("carriers/zasilkovna.svg"); }
