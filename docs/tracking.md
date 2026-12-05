@@ -75,3 +75,10 @@ Při druhém měření Chrome anonymně otevřel odkazy z evidence. Umožněné 
 - **Balíkovna (4/4):** JavaScript po načtení HTML požádal o `/o/cpb/package/{číslo}`. U všech čtyř zásilek prohlížeč zobrazil odpovídající číslo, stavový nadpis „DORUČENÝ“ a historii. Pro automatické potvrzení lze použít detail konkrétní zásilky. Případná přímá integrace musí ověřit strukturu datové odpovědi a chování při neznámém čísle.
 - **PPL (3/3):** Evidované odkazy otevřely obecný portál. Ve vykresleném textu žádné z čísel nebylo a pozorované požadavky načítaly obsah portálu. U jednoho čísla jsme vyzkoušeli i formulář s parametry `form=track-and-trace&shipmentId=…`, se stejným výsledkem. Příčinu se nepodařilo určit.
 - **DPD (3/3):** V prohlížeči spojení u všech tří evidovaných odkazů skončilo chybou `ERR_CONNECTION_RESET`. Dostupnost samotných záznamů v myDPD zůstává neověřená.
+
+### Přímý GET z PHP na odkazy PPL a myDPD
+
+Živý test z místního PHP/cURL bez cookies, přihlášení a JavaScriptu. Na produkčním hostingu se tento test neprováděl.
+
+- **PPL:** `GET https://api.dhl.com/ecs/ppl/webapi/TrackAndTrace/{číslo}` vrátil HTTP 404, typ `application/problem+json`, titul `UndefinedResource` a detail `UndefinedResource at API end`. Tvar s koncovou čárkou vrátil totožnou chybu. Odpověď neobsahovala sledovací události. Z ní nelze určit, zda PPL danou zásilku eviduje.
+- **DPD:** `GET https://www.dpdgroup.com/cz/mydpd/my-parcels/incoming?parcelNumber={číslo}` vrátil HTTP 403 s hlavičkou `cf-mitigated: challenge` a HTML výzvy Cloudflare. Číslo zásilky bylo i v této odpovědi. Pro vyhodnocení doručení je proto nutný skutečný detail zásilky. Výzva znamená nedostupný zdroj a dosavadní stav má zůstat zachovaný.
