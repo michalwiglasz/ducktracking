@@ -32,7 +32,7 @@ final class MailPresenter extends BasePresenter
 	public function renderDefault(): void
 	{
 		$owner = (int) $this->getUser()->getId();
-		$this->template->mailboxes = $this->mailboxes->active($owner);
+		$this->template->mailboxes = $this->mailboxes->forOwner($owner);
 		$this->template->addresses = $this->forwarders->addresses((int) $this->getUser()->getId());
 	}
 
@@ -106,10 +106,18 @@ final class MailPresenter extends BasePresenter
 	}
 
 
-	public function actionDisable(int $id): void
+	public function actionSetEnabled(int $id, bool $enabled): void
 	{
 		$this->requirePost();
-		$this->mailboxes->disable((int) $this->getUser()->getId(), $id);
+		$this->mailboxes->setEnabled((int) $this->getUser()->getId(), $id, $enabled);
+		$this->redirect('default');
+	}
+
+
+	public function actionDelete(int $id): void
+	{
+		$this->requirePost();
+		$this->mailboxes->delete((int) $this->getUser()->getId(), $id);
 		$this->redirect('default');
 	}
 

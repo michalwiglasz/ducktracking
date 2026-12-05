@@ -22,11 +22,30 @@
 	<li n:foreach="$mailboxes as $box" class="list-group-item">
 		<strong>{$box->label}</strong>
 		<span n:if="$box->last_error_code" class="text-danger">Poslední kontrola selhala.</span>
-		<form method="post" action="{link check, id: $box->id}" class="d-inline">
+		<span n:if="!$box->enabled" class="badge text-bg-secondary">Příjem vypnutý</span>
+		<form n:if="$box->enabled" method="post" action="{link check, id: $box->id}" class="d-inline">
 			<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Zkontrolovat</button>
 		</form>
-		<form method="post" action="{link disable, id: $box->id}" class="d-inline">
-			<button class="btn btn-sm btn-outline-secondary">Vypnout příjem</button>
+		<form method="post" action="{link setEnabled, id: $box->id, enabled: (int) !$box->enabled}" class="d-inline">
+			<button class="btn btn-sm btn-outline-secondary">{$box->enabled ? 'Vypnout příjem' : 'Zapnout příjem'}</button>
 		</form>
+		<button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-mailbox"
+			data-url="{link delete, id: $box->id}" data-label="{$box->label}">Smazat schránku</button>
 	</li>
 </ul>
+<div n:if="$mailboxes" class="modal fade" id="delete-mailbox" tabindex="-1" aria-labelledby="delete-mailbox-title" aria-hidden="true">
+	<div class="modal-dialog modal-dialog-centered">
+		<form class="modal-content" method="post">
+			<div class="modal-header">
+				<h2 class="modal-title fs-5" id="delete-mailbox-title">Smazat schránku?</h2>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavřít"></button>
+			</div>
+			<div class="modal-body">Smažete připojení ke schránce <strong data-mailbox-label></strong> včetně přihlašovacích údajů a pozice importu.</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zrušit</button>
+				<button type="submit" class="btn btn-danger" disabled>Smazat schránku</button>
+			</div>
+		</form>
+	</div>
+</div>
+<script n:if="$mailboxes" defer src="{$basePath}/mailbox-modal.js"></script>

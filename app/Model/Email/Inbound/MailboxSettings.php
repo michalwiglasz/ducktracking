@@ -47,18 +47,24 @@ final class MailboxSettings
 	}
 
 
-	public function active(int $owner): array
+	public function forOwner(int $owner): array
 	{
 		$result = [];
 		foreach ($this->db->query('SELECT * FROM mailboxes WHERE user_id = ? ORDER BY id', $owner) as $row) {
 			$settings = $this->decrypt($row);
-			$result[] = (object) ['id' => $row->id, 'label' => $settings['username'] . ' / ' . $settings['folder'], 'last_error_code' => $row->last_error_code];
+			$result[] = (object) ['id' => $row->id, 'enabled' => (bool) $row->enabled, 'label' => $settings['username'] . ' / ' . $settings['folder'], 'last_error_code' => $row->last_error_code];
 		}
 		return $result;
 	}
 
 
-	public function disable(int $owner, int $id): void
+	public function setEnabled(int $owner, int $id, bool $enabled): void
+	{
+		$this->db->query('UPDATE mailboxes SET enabled=? WHERE user_id=? AND id=?', $enabled, $owner, $id);
+	}
+
+
+	public function delete(int $owner, int $id): void
 	{
 		$this->db->query('DELETE FROM mailboxes WHERE user_id = ? AND id = ?', $owner, $id);
 	}

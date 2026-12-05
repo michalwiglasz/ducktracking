@@ -28,8 +28,8 @@ try {
 	foreach ([$a, $b, $a] as $owner) {
 		$settings->save($owner, '127.0.0.1', 'test@example.org', 'synthetic-password', 'INBOX');
 	}
-	$first = $settings->active($a);
-	$second = $settings->active($b);
+	$first = $settings->forOwner($a);
+	$second = $settings->forOwner($b);
 	if (count($first) !== 1 || count($second) !== 1 || $first[0]->id === $second[0]->id) {
 		throw new RuntimeException('Nesprávné přiřazení schránek.');
 	}
@@ -100,12 +100,26 @@ try {
 			throw $e;
 		}
 	}
-	if (!$settings->active($a)[0]->last_error_code || $db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $second[0]->id) !== null) {
+	if (!$settings->forOwner($a)[0]->last_error_code || $db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $second[0]->id) !== null) {
 		throw new RuntimeException('Ruční kontrola musí zpracovat pouze vybranou schránku.');
 	}
-	$settings->disable($b, $first[0]->id);
-	$settings->disable($b, $second[0]->id);
-	if (count($settings->active($a)) !== 1 || $settings->active($b) !== []) {
+	$settings->setEnabled($b, $first[0]->id, false);
+	$settings->setEnabled($a, $first[0]->id, false);
+	try {
+		$runner->checkMailbox($a, $first[0]->id);
+		throw new LogicException('Kontrola vypnuté schránky měla být odmítnuta.');
+	} catch (DomainException) {
+	}
+	if ($settings->forOwner($a)[0]->enabled) {
+		throw new RuntimeException('Vypnutá schránka musí zůstat v přehledu.');
+	}
+	$settings->setEnabled($a, $first[0]->id, true);
+	if (!$settings->forOwner($a)[0]->enabled || $db->fetchField('SELECT last_uid FROM mailboxes WHERE id=?', $first[0]->id) !== 42) {
+		throw new RuntimeException('Obnovení musí zachovat kurzor.');
+	}
+	$settings->delete($b, $first[0]->id);
+	$settings->delete($b, $second[0]->id);
+	if (count($settings->forOwner($a)) !== 1 || $settings->forOwner($b) !== []) {
 		throw new RuntimeException('Nesprávné odebrání schránky.');
 	}
 	echo "OK: dva vlastníci, stejnojmenné složky, šifrování, změna hesla a odebrání.\n";

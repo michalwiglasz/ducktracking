@@ -41,11 +41,11 @@ final class ImapImportRunner
 		try {
 			if ($owner === null) {
 				$this->db->query('DELETE FROM shipment_pickup_credentials WHERE expires_at <= UTC_TIMESTAMP() LIMIT 50');
-				$boxes = $this->db->fetchAll('SELECT * FROM mailboxes ORDER BY last_attempt_at, id LIMIT 20');
+				$boxes = $this->db->fetchAll('SELECT * FROM mailboxes WHERE enabled=1 ORDER BY last_attempt_at, id LIMIT 20');
 			} else {
-				$boxes = $this->db->fetchAll('SELECT * FROM mailboxes WHERE user_id = ? AND id = ?', $owner, $mailboxId);
+				$boxes = $this->db->fetchAll('SELECT * FROM mailboxes WHERE enabled=1 AND user_id = ? AND id = ?', $owner, $mailboxId);
 				if (!$boxes) {
-					throw new DomainException('Schránka nebyla nalezena.');
+					throw new DomainException('Zapnutá schránka nebyla nalezena.');
 				}
 			}
 			foreach ($boxes as $box) {
@@ -55,10 +55,10 @@ final class ImapImportRunner
 				$this->db->query('UPDATE mailboxes SET last_attempt_at=UTC_TIMESTAMP() WHERE id=?', $box->id);
 				try {
 					$this->poll($box, $count, $deadline);
-					$this->db->query('UPDATE mailboxes SET last_success_at=UTC_TIMESTAMP(), last_error_code=NULL WHERE id=?', $box->id);
+					$this->db->query('UPDATE mailboxes SET last_success_at=UTC_TIMESTAMP(), last_error_code=NULL WHERE enabled=1 AND id=?', $box->id);
 				} catch (Throwable) {
 					$failed = true;
-					$this->db->query('UPDATE mailboxes SET last_error_code=? WHERE id=?', 'imap_import_failed', $box->id);
+					$this->db->query('UPDATE mailboxes SET last_error_code=? WHERE enabled=1 AND id=?', 'imap_import_failed', $box->id);
 				}
 			}
 			if ($failed) {
@@ -81,21 +81,25 @@ final class ImapImportRunner
 			$last = (int) $box->last_uid;
 			if ((int) $box->uidvalidity !== $validity) {
 				$last = 0;
-				$this->db->query('UPDATE mailboxes SET uidvalidity=?, last_uid=0 WHERE id=?', $validity, $box->id);
+				$this->db->query('UPDATE mailboxes SET uidvalidity=?, last_uid=0 WHERE enabled=1 AND id=?', $validity, $box->id);
 			}
 			foreach ($client->searchAfter($last) as $uid) {
 				if ($count >= 20 || microtime(true) >= $deadline - 2) {
 					break;
 				}
 				$raw = $client->fetch($uid);
-				$this->db->transaction(function () use ($box, $profile, $validity, $uid, $raw): void {
-					if (!$this->db->fetchField('SELECT id FROM mailboxes WHERE id=? AND user_id=? FOR UPDATE', $box->id, $box->user_id)) {
-						throw new RuntimeException('imap_mailbox_removed');
+				$processed = $this->db->transaction(function () use ($box, $profile, $validity, $uid, $raw): bool {
+					if (!$this->db->fetchField('SELECT id FROM mailboxes WHERE enabled=1 AND id=? AND user_id=? FOR UPDATE', $box->id, $box->user_id)) {
+						return false;
 					}
 					$this->import->receive(IncomingEmail::fromImap((int) $box->user_id, "$box->id/$validity/$uid",
 						$profile['username'], $raw));
 					$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=?', $uid, $box->id);
+					return true;
 				});
+				if (!$processed) {
+					break;
+				}
 				$count++;
 			}
 		} finally {
