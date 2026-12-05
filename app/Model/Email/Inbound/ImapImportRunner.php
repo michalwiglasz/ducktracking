@@ -72,8 +72,8 @@ final class ImapImportRunner
 					if (!$this->db->fetchField('SELECT id FROM mailboxes WHERE id=? AND user_id=? FOR UPDATE', $box->id, $box->user_id)) {
 						throw new RuntimeException('imap_mailbox_removed');
 					}
-					$this->import->receive(new IncomingEmail((int) $box->user_id, 'imap', "$box->id/$validity/$uid",
-						$profile['forwarder'], $raw));
+					$this->import->receive(IncomingEmail::fromImap((int) $box->user_id, "$box->id/$validity/$uid",
+						$profile['username'], $raw));
 					$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=?', $uid, $box->id);
 				});
 				$count++;

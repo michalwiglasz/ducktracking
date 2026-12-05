@@ -2,6 +2,10 @@
 declare(strict_types=1);
 
 use DuckTracking\Bootstrap;
+use DuckTracking\Model\Email\Inbound\AllowedForwarders;
+use DuckTracking\Model\Email\Inbound\AutomaticEmailImport;
+use DuckTracking\Model\Email\Inbound\DeliveryOutcome;
+use DuckTracking\Model\Email\Inbound\IncomingEmail;
 use DuckTracking\Model\Email\Inbound\MailboxSettings;
 use Nette\Database\Connection;
 
@@ -11,9 +15,8 @@ if (!(require dirname(__DIR__) . '/config.local.php')['development']) {
 }
 $container = Bootstrap::boot();
 $db = $container->getByType(Connection::class);
-$db->beginTransaction();
+$owners = [];
 try {
-	$owners = [];
 	foreach (['first', 'second'] as $name) {
 		$db->query('INSERT INTO users ?', ['username' => bin2hex(random_bytes(12)), 'password_hash' => 'unused']);
 		$owners[$name] = (int) $db->getInsertId();
@@ -22,7 +25,7 @@ try {
 	$a = $owners['first'];
 	$b = $owners['second'];
 	foreach ([$a, $b, $a] as $owner) {
-		$settings->save($owner, 'imap.example.org', 'test@example.org', 'synthetic-password', 'INBOX', 'sender@example.org');
+		$settings->save($owner, 'imap.example.org', 'test@example.org', 'synthetic-password', 'INBOX');
 	}
 	$first = $settings->active($a);
 	$second = $settings->active($b);
@@ -30,10 +33,35 @@ try {
 		throw new RuntimeException('Nesprávné přiřazení schránek.');
 	}
 	$db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $first[0]->id);
-	$settings->save($a, 'imap.example.org', 'test@example.org', 'changed-password', 'inbox', 'sender@example.org');
+	$settings->save($a, 'imap.example.org', 'test@example.org', 'changed-password', 'inbox');
 	$row = $db->fetch('SELECT * FROM mailboxes WHERE id=?', $first[0]->id);
 	if ($row->last_uid !== 42 || str_contains($row->ciphertext, 'changed-password') || $settings->decrypt($row)['password'] !== 'changed-password') {
 		throw new RuntimeException('Změna šifrovaných údajů nebo zachování kurzoru selhalo.');
+	}
+	$mailbox = 'test@example.org';
+	$allowed = 'sender@example.org';
+	$container->getByType(AllowedForwarders::class)->add($a, $allowed);
+	$import = $container->getByType(AutomaticEmailImport::class);
+	foreach ([
+		["To: Import <TEST@example.org>\r\nFrom: Sender <sender@example.org>", $allowed],
+		["To: sender@example.org\r\nFrom: carrier@example.org", $allowed],
+		["To: another@example.org,\r\n test@example.org\r\nFrom: sender@example.org", $allowed],
+		["To: test@example.org\r\nFrom: stranger@example.org", 'stranger@example.org'],
+		["To: another@example.org\r\nFrom: sender@example.org", 'another@example.org'],
+		["To: a@example.org, sender@example.org", null],
+		["To: test@example.org\r\nFrom: a@example.org, sender@example.org", null],
+		["To: test@example.org\r\nTo: sender@example.org", null],
+		["To: test@example.org", null],
+		["From: sender@example.org", null],
+	] as $index => [$headers, $expected]) {
+		$eml = $headers . "\r\nSubject: Synthetic\r\n\r\nTo: sender@example.org";
+		foreach ([$a, $b] as $owner) {
+			$message = IncomingEmail::fromImap($owner, "sample/$index", $mailbox, $eml);
+			$outcome = $owner === $a && $expected === $allowed ? DeliveryOutcome::NeedsReview : DeliveryOutcome::SenderDenied;
+			if ($message->forwarderAddress !== $expected || $import->receive($message) !== $outcome || $import->receive($message) !== $outcome) {
+				throw new RuntimeException("Nesprávné vyhodnocení hlaviček ve vzorku $index.");
+			}
+		}
 	}
 	$settings->disable($b, $first[0]->id);
 	$settings->disable($b, $second[0]->id);
@@ -42,5 +70,7 @@ try {
 	}
 	echo "OK: dva vlastníci, stejnojmenné složky, šifrování, změna hesla a odebrání.\n";
 } finally {
-	$db->rollBack();
+	foreach ($owners as $owner) {
+		$db->query('DELETE FROM users WHERE id=?', $owner);
+	}
 }

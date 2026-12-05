@@ -13,7 +13,7 @@
 	</li>
 </ul>
 <h2 class="h5 mt-4">Schránky IMAP</h2>
-<p>Pro samostatnou importní adresu použijte INBOX. V poštovní schránce povolte příjem do této složky jen od ověřeného přeposílatele a jeho adresu přidejte do seznamu výše.</p>
+<p>Pro samostatnou importní adresu použijte INBOX. Pokud je v poli Komu adresa této schránky, kontrolujeme proti seznamu výše adresu z pole Od. Jinak kontrolujeme původního příjemce v poli Komu.</p>
 {control mailbox}
 <ul n:if="$mailboxes" class="list-group">
 	<li n:foreach="$mailboxes as $box" class="list-group-item">

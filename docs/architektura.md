@@ -25,7 +25,7 @@ Vstupní www/index.php spustí Nette Application. Bootstrap načítá konfigurac
 
 Vstupem pro IMAP, webhook a další zdroje je služba `AutomaticEmailImport::receive(IncomingEmail)`. Adaptér předá původní MIME zprávu, vlastníka určeného z konfigurace schránky či ověřeného směrování příjemce, stabilní název zdroje a identifikátor doručení. Pro IMAP musí identifikátor rozlišit schránku, složku, UIDVALIDITY a UID. Webhook musí při opakovaném předání dodat stejný identifikátor.
 
-Adaptér odpovídá za ověření identity vnějšího přeposílatele. Samotné pole From, citovaná hlavička v těle ani podpis HTTP požadavku od poskytovatele nedokládají identitu přeposílatele. Při chybějícím průkazu předá adaptér null. Povolené adresy spravuje přihlášený vlastník na stránce **Příjem pošty**. Prázdný seznam automatický příjem odmítá.
+Adaptér vybere adresu pro kontrolu podle způsobu doručení. Při nejednoznačné adrese předá null. Povolené adresy spravuje přihlášený vlastník na stránce **Příjem pošty**. Prázdný seznam automatický příjem odmítá.
 
 Služba zamkne řádek vlastníka. Opakování potvrzeného doručení vrací původní výsledek, včetně zamítnutí. Nové doručení projde kontrolou adresy a velikosti a stejnou službou EmailImport jako ruční nahrání. Neznámá šablona nebo nejednoznačná zásilka dostane výsledek needs_review. Evidence výsledku, zásilka, historie i PIN sdílejí transakci. Technická chyba se propaguje volajícímu a umožní nový pokus. Adaptér může stejnou transakci rozšířit o vlastní kurzor. Ve společné evidenci se neukládá MIME ani heslo pro vyzvednutí.
 
@@ -50,7 +50,7 @@ V detailu zásilky lze zadat nebo opravit PIN či slovní heslo. Stejná služba
 
 Uživatel nastaví pravidlo pro kopírování avíz do vyhrazené složky nebo vlastní importní schránky. Krátký cron ji přečte přes IMAP s TLS. Před nasazením ověřit možnost připojení z hostingu a podporovanou autentizaci schránky.
 
-Každá schránka nebo importní složka má pevně určeného vlastníka. Parser čte textovou či HTML část MIME jako data, nestahuje obrázky ani odkazy. Známou šablonu a důvěryhodný původ ověřuje podle údajů poštovního serveru. Podvržené nebo nejednoznačné zprávy nesmějí automaticky měnit stav ani kód. Přiřazení vyžaduje shodu vlastníka a čísla zásilky, u Alzy také připadá v úvahu číslo objednávky. Pokud jedna objednávka obsahuje více dodávek, výzvu bez jednoznačné reference nabídnout k ručnímu přiřazení.
+Každá schránka nebo importní složka má pevně určeného vlastníka. Parser čte textovou či HTML část MIME jako data, nestahuje obrázky ani odkazy. Před předáním parseru kontroluje import adresu proti seznamu vlastníka. Přiřazení vyžaduje shodu vlastníka a čísla zásilky, u Alzy také připadá v úvahu číslo objednávky. Pokud jedna objednávka obsahuje více dodávek, výzvu bez jednoznačné reference nabídnout k ručnímu přiřazení.
 
 Zpracování zprávy a zápis změn uzavřít v jedné transakci. Čas posledního avíza ukázat u stavu. Samotné potvrzení nákupu u Alzy znamená „Připravuje se“, stav „K vyzvednutí“ vyžaduje výslovnou výzvu. Ticho ve schránce stav nemění. Když potvrzení vyzvednutí nepřijde, uživatel může balík označit jako vyzvednutý. Selhání připojení ke schránce zobrazit jako chybu importu.
 
@@ -82,6 +82,6 @@ Repozitář převádí řádky MariaDB na typované objekty `Shipment` a `Shipme
 
 ### Nastavení IMAP pro vlastníka
 
-Na stránce **Příjem pošty** vlastník zadá veřejný server IMAP s IPv4, přihlašovací údaje, složku a adresu důvěryhodného přeposílatele. Připojení používá TLS na portu 993. Pro samostatnou importní adresu stačí INBOX. Pro změnu hesla uloží stejné přihlašovací jméno, server a složku s novým heslem. Databázový kurzor zůstane zachován. Odebrání smaže i uložené přihlašovací údaje. V tabulce mailboxes je konfigurace šifrována pomocí XChaCha20-Poly1305 s náhodnou nonce a s vazbou na vlastníka a identitu schránky.
+Na stránce **Příjem pošty** vlastník zadá veřejný server IMAP s IPv4, e-mailovou adresu schránky jako přihlašovací jméno, heslo a složku. Připojení používá TLS na portu 993. Pro samostatnou importní adresu stačí INBOX. Pro změnu hesla uloží stejné přihlašovací jméno, server a složku s novým heslem. Databázový kurzor zůstane zachován. Odebrání smaže i uložené přihlašovací údaje. V tabulce mailboxes je konfigurace šifrována pomocí XChaCha20-Poly1305 s náhodnou nonce a s vazbou na vlastníka a identitu schránky.
 
-Hodnota u názvu složky označuje adresu přeposílatele ověřenou při zařazení zprávy do této složky. Takovou složku smí plnit pouze vlastník nebo důvěryhodné pravidlo poštovního serveru ověřující skutečný původ zprávy. Běžná příchozí pošta ani filtr podle samotného From tuto podmínku nesplňují. Adresa musí být současně v uživatelově seznamu povolených přeposílatelů.
+IMAP používá vnější hlavičky zprávy. Pokud To obsahuje adresu importní schránky, kontroluje jediné From. Jinak kontroluje jedinou adresu v To. Při chybějící nebo nejednoznačné rozhodující adrese import zprávu odmítne. Toto pravidlo filtruje podle deklarovaných adres. Autenticitu odesílatele samo neprokazuje.

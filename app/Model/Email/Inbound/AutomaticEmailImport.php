@@ -47,7 +47,7 @@ final class AutomaticEmailImport
 
 	private function process(#[\SensitiveParameter] IncomingEmail $message): DeliveryOutcome
 	{
-		if (!$this->forwarders->permits($message->owner, $message->verifiedForwarder)) {
+		if (!$this->forwarders->permits($message->owner, $message->forwarderAddress)) {
 			return DeliveryOutcome::SenderDenied;
 		}
 

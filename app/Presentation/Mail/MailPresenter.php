@@ -55,14 +55,13 @@ final class MailPresenter extends BasePresenter
 	{
 		$form = $this->form();
 		$form->addText('host', 'Server IMAP')->setDefaultValue('imap.seznam.cz')->setRequired();
-		$form->addText('username', 'Přihlašovací jméno schránky')->setRequired();
+		$form->addEmail('username', 'E-mailová adresa IMAP schránky')->setRequired();
 		$form->addPassword('password', 'Heslo pro poštovní aplikaci')->setRequired();
 		$form->addText('folder', 'Složka')->setDefaultValue('INBOX')->setRequired();
-		$form->addEmail('forwarder', 'Adresa přeposílatele povoleného ve schránce')->setRequired();
 		$this->addSubmitButton($form, 'Uložit schránku', 'envelope');
 		$form->onSuccess[] = function (Form $form, \stdClass $values): void {
 			try {
-				$this->mailboxes->save((int) $this->getUser()->getId(), $values->host, $values->username, $values->password, $values->folder, $values->forwarder);
+				$this->mailboxes->save((int) $this->getUser()->getId(), $values->host, $values->username, $values->password, $values->folder);
 			} catch (DomainException $e) {
 				$form->addError($e->getMessage());
 				return;
