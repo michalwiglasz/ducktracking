@@ -14,6 +14,7 @@
 
 # Soukromé originály avíz
 /email-examples/
+/sms-examples/
 
 /vendor/
 /var/

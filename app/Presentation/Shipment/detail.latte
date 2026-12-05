@@ -1,6 +1,5 @@
 {block content}
 <a n:href="default" class="d-inline-block mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> Moje zásilky</a>
-{if $row->codeMask !== null}<div class="mb-2">{include '_codeToggle.latte', shipmentId: $row->id}</div>{/if}
 {include '_card.latte', row: $row, detail: true}
 <h2 class="h5 mt-4">Historie zásilky</h2>
 <ol class="list-group">

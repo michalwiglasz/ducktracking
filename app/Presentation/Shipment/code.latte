@@ -1,9 +1,0 @@
-{block content}
-<a n:href="detail $row->id" class="d-inline-block mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i> Detail zásilky</a>
-<h1 class="h3 mb-2 text-break">Výdejní kód</h1>
-<p>{$row->getDescription()}</p>
-<p class="text-body-secondary mb-2" n:if="$row->label">{$row->label}</p>
-{if $row->codeMask !== null}
-    <strong class="font-monospace" style="white-space: pre-wrap" data-pickup-code="{$row->id}" data-mask="{$row->codeMask}">{$row->codeMask}</strong>
-    {include '_codeToggle.latte', shipmentId: $row->id}
-{else}<p>Výdejní kód není dostupný.</p>{/if}

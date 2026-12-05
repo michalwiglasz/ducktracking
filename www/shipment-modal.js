@@ -51,8 +51,9 @@
 			qr.alt = 'QR kód pro vyzvednutí';
 			qr.className = 'img-fluid';
 			const pin = document.createElement('div');
-			pin.className = 'd-flex flex-wrap justify-content-center gap-1 font-monospace fw-semibold fs-1';
+			pin.className = 'd-flex flex-wrap justify-content-center gap-1 font-monospace fw-semibold';
 			pin.style.letterSpacing = '0.3em';
+			pin.style.fontSize = '3rem';
 			pin.setAttribute('aria-hidden', 'true');
 			pin.textContent = code;
 			const label = document.createElement('span');
