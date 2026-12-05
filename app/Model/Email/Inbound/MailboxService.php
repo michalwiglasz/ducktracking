@@ -4,11 +4,10 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Email\Inbound;
 
 use DomainException;
-use Nette\Database\Connection;
 
-final class MailboxSettings
+final class MailboxService
 {
-	public function __construct(private Connection $db, private string $key)
+	public function __construct(private MailboxRepository $mailboxes, private string $key)
 	{
 	}
 
@@ -32,8 +31,7 @@ final class MailboxSettings
 		$nonce = random_bytes(24);
 		$settings = json_encode(compact('host', 'username', 'password', 'folder'), JSON_THROW_ON_ERROR);
 		$cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($settings, "imap:$owner:" . $identity, $nonce, $this->key);
-		$this->db->query('INSERT INTO mailboxes (user_id, mailbox_key, nonce, ciphertext) VALUES (?, ?, ?, ?)
-			ON DUPLICATE KEY UPDATE nonce=VALUES(nonce), ciphertext=VALUES(ciphertext)', $owner, $identity, $nonce, $cipher);
+		$this->mailboxes->store($owner, $identity, $nonce, $cipher);
 	}
 
 
@@ -50,8 +48,7 @@ final class MailboxSettings
 	public function forOwner(int $owner): array
 	{
 		$result = [];
-		foreach ($this->db->query('SELECT * FROM mailboxes WHERE user_id = ? ORDER BY id', $owner) as $row) {
-			$box = Mailbox::fromRow($row);
+		foreach ($this->mailboxes->forOwner($owner) as $box) {
 			$settings = $this->decrypt($box);
 			$result[] = new MailboxSummary($box->id, $box->enabled, $settings['username'] . ' / ' . $settings['folder'], $box->lastErrorCode);
 		}
@@ -61,12 +58,12 @@ final class MailboxSettings
 
 	public function setEnabled(int $owner, int $id, bool $enabled): void
 	{
-		$this->db->query('UPDATE mailboxes SET enabled=? WHERE user_id=? AND id=?', $enabled, $owner, $id);
+		$this->mailboxes->setEnabled($owner, $id, $enabled);
 	}
 
 
 	public function delete(int $owner, int $id): void
 	{
-		$this->db->query('DELETE FROM mailboxes WHERE user_id = ? AND id = ?', $owner, $id);
+		$this->mailboxes->delete($owner, $id);
 	}
 }

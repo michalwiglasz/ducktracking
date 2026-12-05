@@ -17,13 +17,13 @@ Nette presentery obsluhují formuláře a přehled. Import načte MIME zprávu a
 Vstupní www/index.php spustí Nette Application. Bootstrap načítá konfiguraci hostingu a sestavuje služby podle config/services.neon. Web i nástroj pro vytvoření účtu používají stejný DI kontejner.
 
 - Každý dopravce má vlastní DI službu v app/Model/Carrier. Registr je vybírá podle kódu a poskytuje nabídku formuláři. Stabilní hodnoty stavů i jejich české názvy definuje PHP enum ShipmentStatus.
-- SignPresenter obsluhuje přihlášení a odhlášení přes Nette Security. Modelová služba Accounts ověřuje heslo a limity pokusů.
+- SignPresenter obsluhuje přihlášení a odhlášení přes Nette Security. Modelová služba UserService ověřuje heslo a limity pokusů.
 - ShipmentPresenter obsluhuje Nette formulář a uživatelské akce. Identitu vlastníka předává ze session. Oba presentery mají vlastní Latte šablonu a společný layout.
-- ShipmentService koordinuje transakci pro uložení a převzetí. ShipmentRepository čte a zapisuje zásilky a jejich historii přes Nette Database. PickupCodes spravuje šifrování a zpřístupnění výdejních kódů.
+- ShipmentService koordinuje transakci pro uložení a převzetí. ShipmentRepository čte a zapisuje zásilky přes Nette Database. Historii zajišťují ShipmentEventService a ShipmentEventRepository. PickupCredentialService spravuje šifrování a zpřístupnění výdejních kódů.
 
 ## Společný příjem automatických avíz
 
-Vstupem pro IMAP, webhook a další zdroje je služba `AutomaticEmailImport::receive(IncomingEmail)`. Adaptér předá původní MIME zprávu, vlastníka určeného z konfigurace schránky či ověřeného směrování příjemce, stabilní název zdroje a identifikátor doručení. Pro IMAP musí identifikátor rozlišit schránku, složku, UIDVALIDITY a UID. Webhook musí při opakovaném předání dodat stejný identifikátor.
+Vstupem pro IMAP, webhook a další zdroje je služba `ImportedMessageService::receive(IncomingEmail)`. Adaptér předá původní MIME zprávu, vlastníka určeného z konfigurace schránky či ověřeného směrování příjemce, stabilní název zdroje a identifikátor doručení. Pro IMAP musí identifikátor rozlišit schránku, složku, UIDVALIDITY a UID. Webhook musí při opakovaném předání dodat stejný identifikátor.
 
 Adaptér vybere adresu pro kontrolu podle způsobu doručení. Při nejednoznačné adrese předá null. Povolené adresy spravuje přihlášený vlastník na stránce **Příjem pošty**. Prázdný seznam automatický příjem odmítá.
 

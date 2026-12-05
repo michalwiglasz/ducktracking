@@ -2,12 +2,13 @@
 declare(strict_types=1);
 
 use DuckTracking\Bootstrap;
-use DuckTracking\Model\Email\Inbound\AllowedForwarders;
-use DuckTracking\Model\Email\Inbound\AutomaticEmailImport;
+use DuckTracking\Model\Email\Inbound\AllowedForwarderService;
+use DuckTracking\Model\Email\Inbound\ImportedMessageService;
 use DuckTracking\Model\Email\Inbound\DeliveryOutcome;
 use DuckTracking\Model\Email\Inbound\IncomingEmail;
 use DuckTracking\Model\Email\Inbound\ImapImportRunner;
-use DuckTracking\Model\Email\Inbound\MailboxSettings;
+use DuckTracking\Model\Email\Inbound\MailboxRepository;
+use DuckTracking\Model\Email\Inbound\MailboxService;
 use Nette\Database\Connection;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -22,7 +23,7 @@ try {
 		$db->query('INSERT INTO users ?', ['username' => bin2hex(random_bytes(12)), 'password_hash' => 'unused']);
 		$owners[$name] = (int) $db->getInsertId();
 	}
-	$settings = $container->getByType(MailboxSettings::class);
+	$settings = $container->getByType(MailboxService::class);
 	$a = $owners['first'];
 	$b = $owners['second'];
 	foreach ([$a, $b, $a] as $owner) {
@@ -39,10 +40,22 @@ try {
 	if ($row->last_uid !== 42 || str_contains($row->ciphertext, 'changed-password') || $settings->decrypt(DuckTracking\Model\Email\Inbound\Mailbox::fromRow($row))['password'] !== 'changed-password') {
 		throw new RuntimeException('Změna šifrovaných údajů nebo zachování kurzoru selhalo.');
 	}
+	$repository = $container->getByType(MailboxRepository::class);
+	$box = $repository->enabledMailbox($a, $first[0]->id);
+	try {
+		$repository->processUid($box, 43, static function () {
+			throw new DomainException('synthetic_failure');
+		});
+		throw new LogicException('Chyba příjmu měla přerušit transakci.');
+	} catch (DomainException) {
+	}
+	if ($repository->enabledMailbox($a, $box->id)->lastUid !== 42) {
+		throw new RuntimeException('Po chybě musí být možné načíst zprávu znovu.');
+	}
 	$mailbox = 'test@example.org';
 	$allowed = 'sender@example.org';
-	$container->getByType(AllowedForwarders::class)->add($a, $allowed);
-	$import = $container->getByType(AutomaticEmailImport::class);
+	$container->getByType(AllowedForwarderService::class)->add($a, $allowed);
+	$import = $container->getByType(ImportedMessageService::class);
 	foreach ([
 		["To: Import <TEST@example.org>\r\nFrom: Sender <sender@example.org>", $allowed],
 		["To: sender@example.org\r\nFrom: carrier@example.org", $allowed],

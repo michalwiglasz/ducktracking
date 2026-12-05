@@ -5,17 +5,17 @@ namespace DuckTracking\Presentation\Mail;
 
 use DateTimeZone;
 use DomainException;
-use DuckTracking\Model\Email\Inbound\AutomaticEmailImport;
+use DuckTracking\Model\Email\Inbound\ImportedMessageService;
 use DuckTracking\Model\Email\Inbound\ImapImportRunner;
-use DuckTracking\Model\Email\Inbound\MailboxSettings;
-use DuckTracking\Model\Email\Inbound\AllowedForwarders;
+use DuckTracking\Model\Email\Inbound\MailboxService;
+use DuckTracking\Model\Email\Inbound\AllowedForwarderService;
 use DuckTracking\Presentation\BasePresenter;
 use Nette\Application\UI\Form;
 use Nette\Utils\Paginator;
 
 final class MailPresenter extends BasePresenter
 {
-	public function __construct(private AllowedForwarders $forwarders, private MailboxSettings $mailboxes, private ImapImportRunner $runner, private AutomaticEmailImport $import)
+	public function __construct(private AllowedForwarderService $forwarders, private MailboxService $mailboxes, private ImapImportRunner $runner, private ImportedMessageService $import)
 	{
 	}
 

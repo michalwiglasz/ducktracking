@@ -1,47 +1,56 @@
 application:
-    catchExceptions: %development%
-    mapping: 'DuckTracking\Presentation\*\**Presenter'
+	catchExceptions: %development%
+	mapping: 'DuckTracking\Presentation\*\**Presenter'
 
 session:
-    expiration: 14 days
+	expiration: 14 days
 
 tracy:
-    keysToHide: [password, db_password, dbPassword, key, secretKey, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode]
+	keysToHide: [password, db_password, dbPassword, key, secretKey, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode]
 
 database:
-    debugger: false
-    dsn: %dsn%
-    user: %dbUser%
-    password: %dbPassword%
-    options:
-        driverClass: DuckTracking\Database\MariaDbDriver
-        PDO::ATTR_EMULATE_PREPARES: false
+	debugger: false
+	dsn: %dsn%
+	user: %dbUser%
+	password: %dbPassword%
+	options:
+		driverClass: DuckTracking\Database\MariaDbDriver
+		PDO::ATTR_EMULATE_PREPARES: false
 
 services:
-    router: DuckTracking\Routing\RouterFactory::create()
-    - DuckTracking\Model\Security\Accounts(@database.default.connection, %secretKey%)
-    - DuckTracking\Model\Shipment\ShipmentRepository
-    - DuckTracking\Model\Shipment\PickupCodes(@database.default.connection, %secretKey%)
-    - DuckTracking\Model\Shipment\ShipmentService
-    - DuckTracking\Model\Carrier\Alza
-    - DuckTracking\Model\Carrier\Balikovna
-    - DuckTracking\Model\Carrier\Dpd
-    - DuckTracking\Model\Carrier\Gls
-    - DuckTracking\Model\Carrier\Ppl
-    - DuckTracking\Model\Carrier\Zasilkovna
-    - DuckTracking\Model\Carrier\CarrierRegistry(typed(DuckTracking\Model\Carrier\Carrier))
+	router: DuckTracking\Routing\RouterFactory::create()
+	- DuckTracking\Model\Security\UserService
+	- DuckTracking\Model\Shipment\ShipmentRepository
+	- DuckTracking\Model\Shipment\PickupCredentialService(key: %secretKey%)
+	- DuckTracking\Model\Shipment\ShipmentService
+	- DuckTracking\Model\Carrier\Alza
+	- DuckTracking\Model\Carrier\Balikovna
+	- DuckTracking\Model\Carrier\Dpd
+	- DuckTracking\Model\Carrier\Gls
+	- DuckTracking\Model\Carrier\Ppl
+	- DuckTracking\Model\Carrier\Zasilkovna
+	- DuckTracking\Model\Carrier\CarrierRegistry(typed(DuckTracking\Model\Carrier\Carrier))
 
-    - DuckTracking\Model\Email\EmailImport(key: %secretKey%)
-    - DuckTracking\Model\Email\Inbound\AllowedForwarders
-    - DuckTracking\Model\Email\Inbound\AutomaticEmailImport(key: %secretKey%)
-    - DuckTracking\Presentation\Cron\CronPresenter(cronToken: %cronToken%)
-    - DuckTracking\Model\Email\Inbound\MailboxSettings(key: %secretKey%)
-    - DuckTracking\Model\Email\Inbound\ImapImportRunner
-    - DuckTracking\Model\Email\MimeDecoder
-    - DuckTracking\Model\Carrier\PplEmailParser
-    - DuckTracking\Model\Carrier\AlzaEmailParser
-    - DuckTracking\Model\Carrier\BalikovnaEmailParser
-    - DuckTracking\Model\Carrier\DpdEmailParser
-    - DuckTracking\Model\Carrier\GlsEmailParser
-    - DuckTracking\Model\Carrier\ZasilkovnaEmailParser
-    - DuckTracking\Model\Email\EmailParser(parsers: typed(DuckTracking\Model\Email\CarrierEmailParser))
+	- DuckTracking\Model\Email\EmailImport(key: %secretKey%)
+	- DuckTracking\Model\Email\Inbound\AllowedForwarderService
+	- DuckTracking\Model\Email\Inbound\ImportedMessageService(key: %secretKey%)
+	- DuckTracking\Presentation\Cron\CronPresenter(cronToken: %cronToken%)
+	- DuckTracking\Model\Email\Inbound\MailboxService(key: %secretKey%)
+	- DuckTracking\Model\Email\Inbound\ImapImportRunner
+	- DuckTracking\Model\Email\MimeDecoder
+	- DuckTracking\Model\Carrier\PplEmailParser
+	- DuckTracking\Model\Carrier\AlzaEmailParser
+	- DuckTracking\Model\Carrier\BalikovnaEmailParser
+	- DuckTracking\Model\Carrier\DpdEmailParser
+	- DuckTracking\Model\Carrier\GlsEmailParser
+	- DuckTracking\Model\Carrier\ZasilkovnaEmailParser
+	- DuckTracking\Model\Email\EmailParser(parsers: typed(DuckTracking\Model\Email\CarrierEmailParser))
+	- DuckTracking\Model\Email\Inbound\AllowedForwarderRepository
+	- DuckTracking\Model\Email\Inbound\ImportedMessageRepository
+	- DuckTracking\Model\Email\Inbound\MailboxRepository
+	- DuckTracking\Model\Security\LoginLimitRepository
+	- DuckTracking\Model\Security\UserRepository
+	- DuckTracking\Model\Shipment\PickupCredentialRepository
+	- DuckTracking\Model\Shipment\ShipmentEventRepository
+	- DuckTracking\Model\Shipment\ShipmentEventService
+	- DuckTracking\Model\Security\LoginLimitService(key: %secretKey%)

@@ -4,41 +4,37 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Email\Inbound;
 
 use DomainException;
-use Nette\Database\Connection;
 
-final class AllowedForwarders
+final class AllowedForwarderService
 {
-	public function __construct(private Connection $db)
+	public function __construct(private AllowedForwarderRepository $repository)
 	{
 	}
 
 
 	public function addresses(int $owner): array
 	{
-		return array_column($this->db->fetchAll('SELECT address FROM allowed_forwarders WHERE user_id = ? ORDER BY address', $owner), 'address');
+		return array_column($this->repository->addresses($owner), 'address');
 	}
 
 
 	public function add(int $owner, string $address): void
 	{
 		$address = $this->normalize($address) ?? throw new DomainException('Zadejte platnou e-mailovou adresu.');
-		$this->db->query('INSERT INTO allowed_forwarders (user_id, address) VALUES (?, ?)
-			ON DUPLICATE KEY UPDATE address = VALUES(address)', $owner, $address);
+		$this->repository->add(new AllowedForwarder($owner, $address));
 	}
 
 
 	public function remove(int $owner, string $address): void
 	{
-		$this->db->query('DELETE FROM allowed_forwarders WHERE user_id = ? AND address = ?', $owner, $this->normalize($address));
+		$this->repository->remove($owner, $this->normalize($address) ?? '');
 	}
 
 
 	public function permits(int $owner, ?string $address): bool
 	{
 		$address = $this->normalize($address ?? '');
-		return $address !== null && (bool) $this->db->fetchField(
-			'SELECT 1 FROM allowed_forwarders WHERE user_id = ? AND address = ?', $owner, $address,
-		);
+		return $address !== null && $this->repository->contains($owner, $address);
 	}
 
 

@@ -4,15 +4,18 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Email\Inbound;
 
 use DomainException;
-use Nette\Database\Connection;
+use DuckTracking\Model\Shipment\PickupCredentialService;
 use RuntimeException;
 use Throwable;
 
 final class ImapImportRunner
 {
-	public function __construct(private Connection $db, private AutomaticEmailImport $import, private MailboxSettings $settings)
-	{
-	}
+	public function __construct(
+		private MailboxRepository $mailboxes,
+		private PickupCredentialService $codes,
+		private ImportedMessageService $import,
+		private MailboxService $settings,
+	) {}
 
 
 	public function run(): ?int
@@ -30,8 +33,7 @@ final class ImapImportRunner
 	private function runBatch(?int $owner, ?int $mailboxId): ?int
 	{
 		$deadline = microtime(true) + 18;
-		$lock = 'ducktracking-imap-import';
-		if (!$this->db->fetchField('SELECT GET_LOCK(?, 0)', $lock)) {
+		if (!$this->mailboxes->tryLock()) {
 			return null;
 		}
 
@@ -39,26 +41,23 @@ final class ImapImportRunner
 		$failed = false;
 		try {
 			if ($owner === null) {
-				$this->db->query('DELETE FROM shipment_pickup_credentials WHERE expires_at <= UTC_TIMESTAMP() LIMIT 50');
-				$boxes = $this->db->fetchAll('SELECT * FROM mailboxes WHERE enabled=1 ORDER BY last_attempt_at, id LIMIT 20');
+				$this->codes->purgeExpired();
+				$boxes = $this->mailboxes->enabledBatch();
 			} else {
-				$boxes = $this->db->fetchAll('SELECT * FROM mailboxes WHERE enabled=1 AND user_id = ? AND id = ?', $owner, $mailboxId);
-				if (!$boxes) {
-					throw new DomainException('Zapnutá schránka nebyla nalezena.');
-				}
+				$boxes = [$this->mailboxes->enabledMailbox($owner, $mailboxId)
+					?? throw new DomainException('Zapnutá schránka nebyla nalezena.')];
 			}
-			foreach ($boxes as $row) {
-				$box = Mailbox::fromRow($row);
+			foreach ($boxes as $box) {
 				if ($count >= 20 || microtime(true) >= $deadline - 2) {
 					break;
 				}
-				$this->db->query('UPDATE mailboxes SET last_attempt_at=UTC_TIMESTAMP() WHERE id=?', $box->id);
+				$this->mailboxes->attempted($box);
 				try {
 					$this->poll($box, $count, $deadline);
-					$this->db->query('UPDATE mailboxes SET last_success_at=UTC_TIMESTAMP(), last_error_code=NULL WHERE enabled=1 AND id=?', $box->id);
+					$this->mailboxes->succeeded($box);
 				} catch (Throwable) {
 					$failed = true;
-					$this->db->query('UPDATE mailboxes SET last_error_code=? WHERE enabled=1 AND id=?', 'imap_import_failed', $box->id);
+					$this->mailboxes->failed($box);
 				}
 			}
 			if ($failed) {
@@ -66,7 +65,7 @@ final class ImapImportRunner
 			}
 			return $count;
 		} finally {
-			$this->db->fetchField('SELECT RELEASE_LOCK(?)', $lock);
+			$this->mailboxes->unlock();
 		}
 	}
 
@@ -81,22 +80,16 @@ final class ImapImportRunner
 			$last = (int) $box->lastUid;
 			if ((int) $box->uidValidity !== $validity) {
 				$last = 0;
-				$this->db->query('UPDATE mailboxes SET uidvalidity=?, last_uid=0 WHERE enabled=1 AND id=?', $validity, $box->id);
+				$this->mailboxes->resetCursor($box, $validity);
 			}
 			foreach ($client->searchAfter($last) as $uid) {
 				if ($count >= 20 || microtime(true) >= $deadline - 2) {
 					break;
 				}
 				$message = $client->fetch($uid);
-				$processed = $this->db->transaction(function () use ($box, $profile, $validity, $uid, $message): bool {
-					if (!$this->db->fetchField('SELECT id FROM mailboxes WHERE enabled=1 AND id=? AND user_id=? FOR UPDATE', $box->id, $box->owner)) {
-						return false;
-					}
-					$this->import->receive(IncomingEmail::fromImap((int) $box->owner, "$box->id/$validity/$uid",
-						$profile['username'], $message->eml, $message->receivedAt, $box->id));
-					$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=?', $uid, $box->id);
-					return true;
-				});
+				$processed = $this->mailboxes->processUid($box, $uid, fn() =>
+					$this->import->receive(IncomingEmail::fromImap($box->owner, "$box->id/$validity/$uid",
+						$profile['username'], $message->eml, $message->receivedAt, $box->id)));
 				if (!$processed) {
 					break;
 				}

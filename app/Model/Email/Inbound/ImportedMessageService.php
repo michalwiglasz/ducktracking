@@ -8,13 +8,16 @@ use DuckTracking\Model\Email\EmailImport;
 use DuckTracking\Model\Email\ImportOutcome;
 use DuckTracking\Model\Email\ImportResult;
 use DuckTracking\Model\Email\NoticeNeedsReview;
+use DuckTracking\Model\Security\UserRepository;
 use Nette\Database\Connection;
 
-final class AutomaticEmailImport
+final class ImportedMessageService
 {
 	public function __construct(
 		private Connection $db,
-		private AllowedForwarders $forwarders,
+		private ImportedMessageRepository $messages,
+		private UserRepository $users,
+		private AllowedForwarderService $forwarders,
 		private EmailImport $import,
 		private string $key,
 	) {
@@ -25,13 +28,13 @@ final class AutomaticEmailImport
 	{
 		$key = hash_hmac('sha256', "delivery\0" . $message->source . "\0" . $message->deliveryId, $this->key, true);
 		return $this->db->transaction(function () use ($message, $key): DeliveryOutcome {
-			if (!$this->db->fetchField('SELECT id FROM users WHERE id = ? FOR UPDATE', $message->owner)) {
+			if (!$this->users->lock($message->owner)) {
 				throw new DomainException('Neznámý vlastník příjmu.');
 			}
 
-			$previous = $this->db->fetchField('SELECT outcome FROM import_messages WHERE user_id = ? AND delivery_key = ?', $message->owner, $key);
+			$previous = $this->messages->previous($message->owner, $key);
 			if ($previous !== null) {
-				return DeliveryOutcome::from($previous);
+				return $previous;
 			}
 
 			$result = $this->process($message);
@@ -40,7 +43,7 @@ final class AutomaticEmailImport
 				ImportOutcome::Updated => DeliveryOutcome::Updated,
 				ImportOutcome::AlreadyImported => DeliveryOutcome::Duplicate,
 			};
-			$this->db->query('INSERT INTO import_messages ?', [
+			$this->messages->record([
 				'user_id' => $message->owner,
 				'delivery_key' => $key,
 				'source' => $message->source,
@@ -56,17 +59,13 @@ final class AutomaticEmailImport
 
 	public function countMessages(int $owner): int
 	{
-		return (int) $this->db->fetchField('SELECT COUNT(*) FROM import_messages WHERE user_id = ?', $owner);
+		return $this->messages->countMessages($owner);
 	}
-
 
 	public function getHistory(int $owner, int $limit, int $offset): array
 	{
-		$rows = $this->db->fetchAll('SELECT processed_at, received_at, source, mailbox_id, shipment_id, outcome, subject, from_addresses, to_addresses FROM import_messages WHERE user_id = ?
-			ORDER BY processed_at DESC, delivery_key DESC LIMIT ? OFFSET ?', $owner, $limit, $offset);
-		return array_map(ImportedMessage::fromRow(...), $rows);
+		return $this->messages->getHistory($owner, $limit, $offset);
 	}
-
 
 	private function process(#[\SensitiveParameter] IncomingEmail $message): DeliveryOutcome|ImportResult
 	{
