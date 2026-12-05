@@ -21,7 +21,7 @@ final class EmailImport
         }
         $notice = $this->parser->parse($eml);
         if (!$notice || strlen($notice->trackingNumber ?? '') > 100 || strlen($notice->pickupCode ?? '') > 128 || strlen($notice->orderReference ?? '') > 100) {
-            throw new DomainException('Zprávu se nepodařilo rozpoznat jako podporované avízo.');
+            throw new NoticeNeedsReview('Zprávu se nepodařilo rozpoznat jako podporované avízo.');
         }
         // The MIME encoding and transport headers can change between exports of one notice.
         $identity = get_object_vars($notice);

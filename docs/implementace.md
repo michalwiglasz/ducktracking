@@ -11,6 +11,8 @@ První použitelný výsledek je ruční přehled zásilek po fázi 2. Druhým m
 | 5. Parsery pěti dopravců | 3 – rozhraní parseru a pravidla zápisu | Přidat PPL, DPD, Zásilkovnu, Balíkovnu a GLS podle níže uvedených scénářů. Tato fáze může běžet souběžně s fází 4. Ověřit známé šablony proti místním vzorkům a verzovat syntetické příklady. U neznámé šablony nebo nejednoznačného přiřazení musí mít vlastník možnost zprávu zkontrolovat. |
 | 6. Ověření a nasazení | 4 a 5 | Na čisté databázi provést migrace a celý průchod pro šest služeb. Na hostingu nasadit ověřenou verzi, nastavit neveřejné klíče, schránku a jedinou plánovanou URL. Zkontrolovat úspěšný automatický běh, opakovaný import bez duplicit, čas poslední kontroly a čitelnost posledního stavu při chybě. |
 
+Společná část fáze 4 je implementovaná a otestovaná se syntetickými doručeními. Zahrnuje kontrolu přeposílatele, správu adres vlastníkem, transakční evidenci výsledků a opakování. Připojení ke schránce Seznam Email Profi, ověření původu přeposlané zprávy v konkrétním transportu, kurzor a URL cron jsou další práce.
+
 ## Přijímací scénáře pro dopravce
 
 | Služba | Co ověřit na přehledu |

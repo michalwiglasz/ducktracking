@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Shipment;
 
 use DomainException;
 use DuckTracking\Model\Carrier\CarrierRegistry;
+use DuckTracking\Model\Email\NoticeNeedsReview;
 use Nette\Database\Connection;
 use Nette\Database\Row;
 
@@ -57,7 +58,7 @@ final class ShipmentRepository
             $matches = $this->db->fetchAll('SELECT * FROM shipments WHERE user_id = ? AND carrier = ? AND order_reference = ? LIMIT 2 FOR UPDATE',
                 $owner, $carrier, $order);
             if (count($matches) > 1) {
-                throw new DomainException('Objednávka má více zásilek. Avízo nelze jednoznačně přiřadit.');
+                throw new NoticeNeedsReview('Objednávka má více zásilek. Avízo nelze jednoznačně přiřadit.');
             }
             $row = $matches[0] ?? null;
         }

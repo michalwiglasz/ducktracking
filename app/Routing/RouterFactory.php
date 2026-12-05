@@ -11,6 +11,7 @@ final class RouterFactory
     {
         $routes = new RouteList;
         $routes->addRoute('', 'Shipment:default');
+        $routes->addRoute('mail[/<action>]', 'Mail:default');
         $routes->addRoute('login', 'Sign:default');
         $routes->addRoute('logout', 'Sign:out');
         $routes->addRoute('shipments/<id [1-9][0-9]*>[/<action>]', 'Shipment:detail');

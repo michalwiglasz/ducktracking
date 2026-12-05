@@ -211,6 +211,42 @@ try {
         . 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"
         . "Odesílatel: Test Číslo zásilky: 0004567 PIN pro převzetí zásilky: 0042";
     $ready = $makeEmail('Vaše zásilka na vás čeká ve výdejním místě', '9');
+    $forwarders = $container->getByType(DuckTracking\Model\Email\Inbound\AllowedForwarders::class);
+    $forwarder = 'test@example.org';
+    $forwarders->add($b, $forwarder);
+    check(!str_contains($request(null, '/mail')[1], $forwarder), 'Seznam přeposílatelů je soukromý.');
+    $form = ['_do' => 'forwarder-submit', 'address' => 'test@EXAMPLE.ORG', 'csrf' => $m[1]];
+    check(str_contains($request(array_replace($form, ['csrf' => 'bad']), '/mail')[0], '403'), 'Přidání adresy ověřuje CSRF.');
+    foreach ([1, 2] as $attempt) {
+        check(str_contains($request($form, '/mail')[0], '303'), 'Přidání povolené adresy.');
+    }
+    check($forwarders->addresses($a) === [$forwarder] && str_contains($request(null, '/mail')[1], $forwarder), 'Opakované přidání jedné adresy.');
+    $automatic = $container->getByType(DuckTracking\Model\Email\Inbound\AutomaticEmailImport::class);
+    $raw = str_replace('0004567', '0009876', $ready);
+    $delivery = static fn(string $id, ?string $sender, string $body, string $source = 'fixture') =>
+        new DuckTracking\Model\Email\Inbound\IncomingEmail($a, $source, $id, $sender, $body);
+    $receive = static fn(...$args) => $automatic->receive($delivery(...$args))->value;
+    check($receive('1', null, $raw) === 'sender_denied' && $receive('2', 'other@example.org', $raw) === 'sender_denied',
+        'Zpráva s chybějícím či nepovoleným přeposílatelem se odmítne.');
+    check($receive('3', $forwarder, 'unknown') === 'needs_review', 'Neznámá šablona.');
+    check($receive('4', $forwarder, str_repeat('x', 2097153)) === 'too_large', 'Omezení velikosti před parsováním.');
+    $connection = $container->getByType(Nette\Database\Connection::class);
+    try {
+        $connection->transaction(function () use ($receive, $forwarder, $raw): void {
+            check($receive('5', $forwarder, $raw) === 'created', 'První pokus před výpadkem.');
+            throw new LogicException('interrupted');
+        });
+    } catch (LogicException $e) {
+        check($e->getMessage() === 'interrupted', 'Simulované přerušení.');
+    }
+    check($receive('5', $forwarder, $raw) === 'created' && $receive('5', $forwarder, $raw) === 'created',
+        'Opakování po rollbacku a zopakování již potvrzeného doručení.');
+    check($receive('5', $forwarder, $raw, 'second-source') === 'duplicate', 'Stejné avízo z jiného zdroje.');
+    $later = str_replace('0004567', '0009876', $makeEmail('Vaši zásilku budeme dnes doručovat', '10'));
+    check($receive('6', $forwarder, $later) === 'updated', 'Další avízo k téže zásilce.');
+    check(str_contains($request(['csrf' => $m[1], 'address' => $forwarder], '/mail/remove')[0], '303')
+        && $forwarders->addresses($a) === [] && $forwarders->permits($b, $forwarder), 'Odebrání adresy jen přihlášeného uživatele.');
+    check($receive('7', $forwarder, $raw) === 'sender_denied', 'Odebraná adresa se odmítá.');
     $other = $service->save($b, null, array_replace($fields, ['carrier' => 'ppl', 'tracking_number' => '0004567', 'tracking_url' => '']));
     check(str_contains($upload($ready, 'bad')[0], '403'), 'Import ověřuje CSRF.');
     check(str_contains($upload('Neznámá zpráva', $m[1])[1], 'nepodařilo rozpoznat'), 'Odmítnutí neznámé šablony.');

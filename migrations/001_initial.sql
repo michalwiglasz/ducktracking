@@ -79,3 +79,20 @@ CREATE TABLE login_limits (
  PRIMARY KEY(scope,key_hash),
  INDEX(expires_at)
 ) ENGINE=InnoDB;
+
+CREATE TABLE allowed_forwarders (
+ user_id BIGINT UNSIGNED NOT NULL,
+ address VARBINARY(254) NOT NULL,
+ PRIMARY KEY(user_id,address),
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE import_messages (
+ user_id BIGINT UNSIGNED NOT NULL,
+ delivery_key BINARY(32) NOT NULL,
+ source VARCHAR(64) CHARACTER SET ascii NOT NULL,
+ outcome ENUM('created','updated','duplicate','sender_denied','too_large','needs_review') NOT NULL,
+ processed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(user_id,delivery_key),
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

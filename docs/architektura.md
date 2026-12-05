@@ -21,6 +21,14 @@ Vstupní www/index.php spustí Nette Application. Bootstrap načítá konfigurac
 - ShipmentPresenter obsluhuje Nette formulář a uživatelské akce. Identitu vlastníka předává ze session. Oba presentery mají vlastní Latte šablonu a společný layout.
 - ShipmentService koordinuje transakci pro uložení a převzetí. ShipmentRepository čte a zapisuje zásilky a jejich historii přes Nette Database. PickupCodes spravuje šifrování a zpřístupnění výdejních kódů.
 
+## Společný příjem automatických avíz
+
+Vstupem pro IMAP, webhook a další zdroje je služba `AutomaticEmailImport::receive(IncomingEmail)`. Adaptér předá původní MIME zprávu, vlastníka určeného z konfigurace schránky či ověřeného směrování příjemce, stabilní název zdroje a identifikátor doručení. Pro IMAP musí identifikátor rozlišit schránku, složku, UIDVALIDITY a UID. Webhook musí při opakovaném předání dodat stejný identifikátor.
+
+Adaptér odpovídá za ověření identity vnějšího přeposílatele. Samotné pole From, citovaná hlavička v těle ani podpis HTTP požadavku od poskytovatele nedokládají identitu přeposílatele. Při chybějícím průkazu předá adaptér null. Povolené adresy spravuje přihlášený vlastník na stránce **Příjem pošty**. Prázdný seznam automatický příjem odmítá.
+
+Služba zamkne řádek vlastníka. Opakování potvrzeného doručení vrací původní výsledek, včetně zamítnutí. Nové doručení projde kontrolou adresy a velikosti a stejnou službou EmailImport jako ruční nahrání. Neznámá šablona nebo nejednoznačná zásilka dostane výsledek needs_review. Evidence výsledku, zásilka, historie i PIN sdílejí transakci. Technická chyba se propaguje volajícímu a umožní nový pokus. Adaptér může stejnou transakci rozšířit o vlastní kurzor. Ve společné evidenci se neukládá MIME ani heslo pro vyzvednutí.
+
 ## Spouštění přes URL cron
 
 Jediným naplánovaným vstupem je HTTPS GET na neveřejně sdílenou adresu webové aplikace, například `/cron/import?token=<náhodný-token>`. Stačí zadat URL do plánovače hostingu. Úloha proběhne přímo během tohoto HTTP požadavku. Interval například 10 minut upravit podle možností hostingu. Žádný krok nevyžaduje shellový cron, frontu ani trvale běžící proces.

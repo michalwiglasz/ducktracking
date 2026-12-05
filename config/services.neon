@@ -26,6 +26,8 @@ services:
     - DuckTracking\Model\Carrier\CarrierRegistry(typed(DuckTracking\Model\Carrier\Carrier))
 
     - DuckTracking\Model\Email\EmailImport(key: %secretKey%)
+    - DuckTracking\Model\Email\Inbound\AllowedForwarders
+    - DuckTracking\Model\Email\Inbound\AutomaticEmailImport(key: %secretKey%)
     - DuckTracking\Model\Email\MimeDecoder
     - DuckTracking\Model\Carrier\PplEmailParser
     - DuckTracking\Model\Carrier\AlzaEmailParser

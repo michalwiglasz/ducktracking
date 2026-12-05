@@ -1,0 +1,15 @@
+{block content}
+<h1 class="h3">Příjem pošty</h1>
+<h2 class="h5 mt-4">Povolení přeposílatelé</h2>
+<p>Zadejte adresy schránek, ze kterých budete přeposílat avíza. Seznam platí pro automatický import na váš účet.</p>
+<ul n:if="$addresses" class="list-group mb-3">
+	<li n:foreach="$addresses as $address" class="list-group-item d-flex gap-2 justify-content-between align-items-center">
+		<span class="text-break">{$address}</span>
+		<form action="{link remove}" method="post">
+			<input type="hidden" name="csrf" value="{$csrf}">
+			<input type="hidden" name="address" value="{$address}">
+			<button class="btn btn-sm btn-outline-danger" aria-label="Odebrat {$address}">Odebrat</button>
+		</form>
+	</li>
+</ul>
+{control forwarder}
