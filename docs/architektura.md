@@ -31,7 +31,7 @@ Služba zamkne řádek vlastníka. Opakování potvrzeného doručení vrací p�
 
 ## Spouštění přes URL cron
 
-Jediným naplánovaným vstupem je HTTPS GET `/cron/import?token=<cron_token>` z URL plánovače. Token a údaje Seznam IMAP jsou v `config.local.php` mimo veřejný adresář. Importér používá TLS na portu 993, schránku a složku ze stejné konfigurace a seznam povolených odesílatelů. Zprávy čte po UID s `BODY.PEEK[]`, takže je nemaže ani nemění jejich příznaky. Dávka má nejvýše 20 zpráv.
+Jediným naplánovaným vstupem je HTTPS GET `/cron/import?token=<cron_token>` z URL plánovače. Token a šifrovací klíč jsou v `config.local.php` mimo veřejný adresář. Importér používá TLS na portu 993, schránku a složku z šifrovaného nastavení uživatele a seznam povolených odesílatelů. Zprávy čte po UID s `BODY.PEEK[]`, takže je nemaže ani nemění jejich příznaky. Dávka má nejvýše 20 zpráv.
 
 1. Použít náhodný token s alespoň 32 bajty entropie. Jeho otisk ověřit v konstantním čase ještě před přístupem k poště. Konfiguraci uchovat mimo veřejný adresář. URL v plánovači chránit jako heslo, v aplikačních i hostingových access logách zajistit maskování dotazu a umožnit výměnu tokenu. Vrátit jen stručný výsledek s Cache-Control: no-store. Chybný token vrátí 403.
 2. Získat pojmenovaný MariaDB zámek GET_LOCK s nulovým čekáním na stejném vyhrazeném spojení po celý běh. Při souběhu vrátit 204. Nastavit timeout IMAP i časový rozpočet s rezervou vůči limitům HTTP/PHP hostingu. Zpracovat omezenou dávku zpráv, mezi schránkami střídat pořadí.
@@ -82,6 +82,6 @@ Repozitář převádí řádky MariaDB na typované objekty `Shipment` a `Shipme
 
 ### Nastavení IMAP pro vlastníka
 
-V `config.local.php` odpovídá každý klíč pole `imap` jednomu poštovnímu účtu. Profil obsahuje jeho přihlašovací údaje a ID uživatele DuckTrackingu. V poli `folders` správce povoluje konkrétní složky. Přihlášený uživatel na stránce **Příjem pošty** zapne nebo vypne každou svou složku samostatně. Pro druhého uživatele přidejte další profil s jeho vlastním ID. Klíč profilu při výměně poštovního účtu změňte. Vazba na vlastníka, složka, kurzor a poslední výsledek kontroly jsou v tabulce `mailboxes`.
+Na stránce **Příjem pošty** vlastník zadá veřejný server IMAP s IPv4, přihlašovací údaje, složku a adresu důvěryhodného přeposílatele. Připojení používá TLS na portu 993. Pro samostatnou importní adresu stačí INBOX. Pro změnu hesla uloží stejné přihlašovací jméno, server a složku s novým heslem. Databázový kurzor zůstane zachován. Odebrání smaže i uložené přihlašovací údaje. V tabulce mailboxes je konfigurace šifrována pomocí XChaCha20-Poly1305 s náhodnou nonce a s vazbou na vlastníka a identitu schránky.
 
 Hodnota u názvu složky označuje adresu přeposílatele ověřenou při zařazení zprávy do této složky. Takovou složku smí plnit pouze vlastník nebo důvěryhodné pravidlo poštovního serveru ověřující skutečný původ zprávy. Běžná příchozí pošta ani filtr podle samotného From tuto podmínku nesplňují. Adresa musí být současně v uživatelově seznamu povolených přeposílatelů.

@@ -100,13 +100,14 @@ CREATE TABLE import_messages (
 CREATE TABLE mailboxes (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  user_id BIGINT UNSIGNED NOT NULL,
- config_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
- folder VARBINARY(255) NOT NULL,
+ mailbox_key BINARY(32) NOT NULL,
+ nonce BINARY(24) NOT NULL,
+ ciphertext BLOB NOT NULL,
  uidvalidity INT UNSIGNED NULL,
  last_uid INT UNSIGNED NOT NULL DEFAULT 0,
  last_attempt_at DATETIME,
  last_success_at DATETIME,
  last_error_code VARCHAR(40),
- UNIQUE(config_key, folder),
+ UNIQUE(user_id, mailbox_key),
  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

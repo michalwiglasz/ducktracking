@@ -28,7 +28,6 @@ final class MailPresenter extends BasePresenter
 	public function renderDefault(): void
 	{
 		$owner = (int) $this->getUser()->getId();
-		$this->template->choices = $this->mailboxes->choices($owner);
 		$this->template->mailboxes = $this->mailboxes->active($owner);
 		$this->template->addresses = $this->forwarders->addresses((int) $this->getUser()->getId());
 	}
@@ -52,15 +51,25 @@ final class MailPresenter extends BasePresenter
 	}
 
 
-	public function actionEnable(): void
+	protected function createComponentMailbox(): Form
 	{
-		$this->requirePost();
-		try {
-			$this->mailboxes->enable((int) $this->getUser()->getId(), (string) $this->getHttpRequest()->getPost('choice'));
-		} catch (DomainException) {
-			$this->error();
-		}
-		$this->redirect('default');
+		$form = $this->form();
+		$form->addText('host', 'Server IMAP')->setDefaultValue('imap.seznam.cz')->setRequired();
+		$form->addText('username', 'Přihlašovací jméno schránky')->setRequired();
+		$form->addPassword('password', 'Heslo pro poštovní aplikaci')->setRequired();
+		$form->addText('folder', 'Složka')->setDefaultValue('INBOX')->setRequired();
+		$form->addEmail('forwarder', 'Adresa přeposílatele povoleného ve schránce')->setRequired();
+		$this->addSubmitButton($form, 'Uložit schránku', 'envelope');
+		$form->onSuccess[] = function (Form $form, \stdClass $values): void {
+			try {
+				$this->mailboxes->save((int) $this->getUser()->getId(), $values->host, $values->username, $values->password, $values->folder, $values->forwarder);
+			} catch (DomainException $e) {
+				$form->addError($e->getMessage());
+				return;
+			}
+			$this->redirect('default');
+		};
+		return $form;
 	}
 
 

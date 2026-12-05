@@ -8,14 +8,4 @@ return [
     'db_password' => '',
     'key' => '', // Base64 zápis 32 náhodných bajtů.
     'cron_token' => '', // Nejméně 32 náhodných bajtů.
-    'imap' => [
-        // Jeden pojmenovaný profil na skutečný poštovní účet.
-        // 'osobni' => [
-        //     'owner' => 1,
-        //     'host' => 'imap.seznam.cz',
-        //     'username' => '',
-        //     'password' => '',
-        //     'folders' => ['Zasilky' => ''], // Adresa ověřená pravidlem poštovního serveru.
-        // ],
-    ],
 ];

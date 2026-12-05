@@ -8,37 +8,53 @@ use Nette\Database\Connection;
 
 final class MailboxSettings
 {
-	public function __construct(private Connection $db, private array $config)
+	public function __construct(private Connection $db, private string $key)
 	{
 	}
 
 
-	public function choices(int $owner): array
+	public function save(int $owner, string $host, string $username, #[\SensitiveParameter] string $password, string $folder, string $forwarder): void
 	{
-		$choices = [];
-		foreach ($this->config as $key => $profile) {
-			if ($profile['owner'] !== $owner) {
-				continue;
-			}
-			foreach (array_keys($profile['folders']) as $folder) {
-				$choices[hash('sha256', "$key\0$folder")] = [$key, $folder];
-			}
+		$host = strtolower(trim($host));
+		$username = trim($username);
+		$folder = trim($folder);
+		if (strcasecmp($folder, 'INBOX') === 0) {
+			$folder = 'INBOX';
 		}
-		return $choices;
+		if (!filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || !str_contains($host, '.')
+			|| $username === '' || strlen($username) > 254 || $password === '' || strlen($password) > 2048
+			|| $folder === '' || strlen($folder) > 255 || preg_match('/[[:cntrl:]]/', $username . $folder)
+			|| str_contains($password, "\0") || !filter_var($forwarder, FILTER_VALIDATE_EMAIL)) {
+			throw new DomainException('Zkontrolujte server, přihlašovací údaje, složku a adresu přeposílatele.');
+		}
+
+		$identity = hash_hmac('sha256', json_encode([$owner, $host, $username, $folder], JSON_THROW_ON_ERROR), $this->key, true);
+		$nonce = random_bytes(24);
+		$settings = json_encode(compact('host', 'username', 'password', 'folder', 'forwarder'), JSON_THROW_ON_ERROR);
+		$cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($settings, "imap:$owner:" . $identity, $nonce, $this->key);
+		$this->db->query('INSERT INTO mailboxes (user_id, mailbox_key, nonce, ciphertext) VALUES (?, ?, ?, ?)
+			ON DUPLICATE KEY UPDATE nonce=VALUES(nonce), ciphertext=VALUES(ciphertext)', $owner, $identity, $nonce, $cipher);
 	}
 
 
-	public function enable(int $owner, string $choice): void
+	public function decrypt(\Nette\Database\Row $row): array
 	{
-		[$key, $folder] = $this->choices($owner)[$choice] ?? throw new DomainException('Neplatná schránka.');
-		$this->db->query('INSERT INTO mailboxes (user_id, config_key, folder) VALUES (?, ?, ?)
-			ON DUPLICATE KEY UPDATE id=id', $owner, $key, $folder);
+		$json = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($row->ciphertext, "imap:$row->user_id:" . $row->mailbox_key, $row->nonce, $this->key);
+		if ($json === false) {
+			throw new DomainException('Nelze načíst nastavení schránky.');
+		}
+		return json_decode($json, true, flags: JSON_THROW_ON_ERROR);
 	}
 
 
 	public function active(int $owner): array
 	{
-		return $this->db->fetchAll('SELECT id, config_key, folder, last_success_at, last_error_code FROM mailboxes WHERE user_id = ? ORDER BY config_key, folder', $owner);
+		$result = [];
+		foreach ($this->db->query('SELECT * FROM mailboxes WHERE user_id = ? ORDER BY id', $owner) as $row) {
+			$settings = $this->decrypt($row);
+			$result[] = (object) ['id' => $row->id, 'label' => $settings['username'] . ' / ' . $settings['folder'], 'last_error_code' => $row->last_error_code];
+		}
+		return $result;
 	}
 
 

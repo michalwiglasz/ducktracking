@@ -17,8 +17,14 @@ final class ImapClient
 
 	public function connect(string $host, string $username, #[\SensitiveParameter] string $password, string $folder): void
 	{
-		$context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
-		$this->socket = @stream_socket_client('tls://' . $host . ':993', timeout: $this->timeout(), context: $context); // @ is escalated to exception
+		// Pin the connection to the validated address and verify TLS against the original hostname.
+		$addresses = gethostbynamel($host) ?: [];
+		$address = $addresses[0] ?? '';
+		if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_GLOBAL_RANGE)) {
+			throw new RuntimeException('imap_host_unavailable');
+		}
+		$context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $host]]);
+		$this->socket = @stream_socket_client('tls://' . $address . ':993', timeout: $this->timeout(), context: $context); // @ is escalated to exception
 		if (!is_resource($this->socket)) {
 			throw new RuntimeException('imap_connect_failed');
 		}

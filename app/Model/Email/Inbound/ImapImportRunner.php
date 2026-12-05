@@ -10,7 +10,7 @@ use Throwable;
 
 final class ImapImportRunner
 {
-	public function __construct(private Connection $db, private AutomaticEmailImport $import, private array $config)
+	public function __construct(private Connection $db, private AutomaticEmailImport $import, private MailboxSettings $settings)
 	{
 	}
 
@@ -53,14 +53,10 @@ final class ImapImportRunner
 
 	private function poll(Row $box, int &$count, float $deadline): void
 	{
-		$profile = $this->config[$box->config_key] ?? [];
-		if (($profile['owner'] ?? null) !== (int) $box->user_id || !isset($profile['folders'][$box->folder])
-			|| preg_match('/[\r\n\x00]/', $box->folder)) {
-			throw new RuntimeException('imap_configuration_missing');
-		}
+		$profile = $this->settings->decrypt($box);
 		$client = new ImapClient($deadline);
 		try {
-			$client->connect($profile['host'], $profile['username'], $profile['password'], $box->folder);
+			$client->connect($profile['host'], $profile['username'], $profile['password'], $profile['folder']);
 			$validity = $client->getUidValidity();
 			$last = (int) $box->last_uid;
 			if ((int) $box->uidvalidity !== $validity) {
@@ -77,7 +73,7 @@ final class ImapImportRunner
 						throw new RuntimeException('imap_mailbox_removed');
 					}
 					$this->import->receive(new IncomingEmail((int) $box->user_id, 'imap', "$box->id/$validity/$uid",
-						$profile['folders'][$box->folder], $raw));
+						$profile['forwarder'], $raw));
 					$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=?', $uid, $box->id);
 				});
 				$count++;
