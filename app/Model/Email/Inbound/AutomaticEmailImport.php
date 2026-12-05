@@ -45,6 +45,19 @@ final class AutomaticEmailImport
 	}
 
 
+	public function countMessages(int $owner): int
+	{
+		return (int) $this->db->fetchField('SELECT COUNT(*) FROM import_messages WHERE user_id = ?', $owner);
+	}
+
+
+	public function getHistory(int $owner, int $limit, int $offset): array
+	{
+		return $this->db->fetchAll('SELECT processed_at, source, outcome FROM import_messages WHERE user_id = ?
+			ORDER BY processed_at DESC, delivery_key DESC LIMIT ? OFFSET ?', $owner, $limit, $offset);
+	}
+
+
 	private function process(#[\SensitiveParameter] IncomingEmail $message): DeliveryOutcome
 	{
 		if (!$this->forwarders->permits($message->owner, $message->forwarderAddress)) {

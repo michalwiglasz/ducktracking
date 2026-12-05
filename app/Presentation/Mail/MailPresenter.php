@@ -3,16 +3,19 @@ declare(strict_types=1);
 
 namespace DuckTracking\Presentation\Mail;
 
+use DateTimeZone;
 use DomainException;
+use DuckTracking\Model\Email\Inbound\AutomaticEmailImport;
 use DuckTracking\Model\Email\Inbound\ImapImportRunner;
 use DuckTracking\Model\Email\Inbound\MailboxSettings;
 use DuckTracking\Model\Email\Inbound\AllowedForwarders;
 use DuckTracking\Presentation\BasePresenter;
 use Nette\Application\UI\Form;
+use Nette\Utils\Paginator;
 
 final class MailPresenter extends BasePresenter
 {
-	public function __construct(private AllowedForwarders $forwarders, private MailboxSettings $mailboxes, private ImapImportRunner $runner)
+	public function __construct(private AllowedForwarders $forwarders, private MailboxSettings $mailboxes, private ImapImportRunner $runner, private AutomaticEmailImport $import)
 	{
 	}
 
@@ -31,6 +34,16 @@ final class MailPresenter extends BasePresenter
 		$owner = (int) $this->getUser()->getId();
 		$this->template->mailboxes = $this->mailboxes->active($owner);
 		$this->template->addresses = $this->forwarders->addresses((int) $this->getUser()->getId());
+	}
+
+
+	public function renderHistory(int $page = 1): void
+	{
+		$owner = (int) $this->getUser()->getId();
+		$pages = (new Paginator)->setItemsPerPage(25)->setItemCount($this->import->countMessages($owner))->setPage(max(1, $page));
+		$this->template->messages = $this->import->getHistory($owner, $pages->getItemsPerPage(), $pages->getOffset());
+		$this->template->pages = $pages;
+		$this->template->timezone = new DateTimeZone('Europe/Prague');
 	}
 
 

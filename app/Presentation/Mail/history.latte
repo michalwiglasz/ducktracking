@@ -1,0 +1,23 @@
+{block content}
+<a n:href="default" class="link-secondary">Zpět na příjem pošty</a>
+<h1 class="h3 mt-2">Historie příjmu</h1>
+{if $messages}
+	<div class="table-responsive">
+		<table class="table table-sm align-middle">
+			<thead><tr><th>Čas zpracování</th><th>Zdroj</th><th>Výsledek</th></tr></thead>
+			<tbody>
+				<tr n:foreach="$messages as $message">
+					<td>{$message->processed_at->setTimezone($timezone)|date:'j. n. Y H:i:s'}</td>
+					<td>{strtoupper($message->source)}</td>
+					<td>{DuckTracking\Model\Email\Inbound\DeliveryOutcome::from($message->outcome)->getLabel()}</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<nav n:if="$pages->pageCount > 1" class="d-flex gap-3" aria-label="Stránky historie">
+		<a n:if="!$pages->first" n:href="history, page: $pages->page - 1">Novější zprávy</a>
+		<a n:if="!$pages->last" n:href="history, page: $pages->page + 1">Starší zprávy</a>
+	</nav>
+{else}
+	<p>Zatím nebyla zpracována žádná zpráva ze schránky.</p>
+{/if}

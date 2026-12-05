@@ -64,6 +64,14 @@ try {
 			}
 		}
 	}
+	if ($import->countMessages($a) !== 10 || $import->countMessages($b) !== 10) {
+		throw new RuntimeException('Počet zpráv v historii musí odpovídat unikátním doručením vlastníka.');
+	}
+	foreach ($import->getHistory($b, 25, 0) as $entry) {
+		if ($entry->outcome !== DeliveryOutcome::SenderDenied->value) {
+			throw new RuntimeException('Cizí výsledek v historii příjmu.');
+		}
+	}
 	$runner = $container->getByType(ImapImportRunner::class);
 	try {
 		$runner->checkMailbox($b, $first[0]->id);
