@@ -31,7 +31,6 @@ final class SignPresenter extends BasePresenter
                 return;
             }
             $this->getUser()->login($identity);
-            $this->getSession('forms')->remove('csrf');
             $this->redirect('Shipment:default');
         };
         return $form;

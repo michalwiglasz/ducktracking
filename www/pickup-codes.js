@@ -26,7 +26,6 @@ toggle.addEventListener('click', async () => {
 	try {
 		const response = await fetch(toggle.dataset.url, {
 			method: 'POST',
-			body: new URLSearchParams({csrf: toggle.dataset.csrf}),
 			headers: {'X-Requested-With': 'XMLHttpRequest'},
 			cache: 'no-store',
 			signal: pending.signal,

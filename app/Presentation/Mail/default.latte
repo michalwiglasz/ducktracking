@@ -6,7 +6,6 @@
 	<li n:foreach="$addresses as $address" class="list-group-item d-flex gap-2 justify-content-between align-items-center">
 		<span class="text-break">{$address}</span>
 		<form action="{link remove}" method="post">
-			<input type="hidden" name="csrf" value="{$csrf}">
 			<input type="hidden" name="address" value="{$address}">
 			<button class="btn btn-sm btn-outline-danger" aria-label="Odebrat {$address}">Odebrat</button>
 		</form>

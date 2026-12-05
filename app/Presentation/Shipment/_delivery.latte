@@ -1,6 +1,6 @@
 {if $status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered}
 <button type="button" class="{$inMenu ? 'dropdown-item' : 'btn btn-success btn-sm'}" data-bs-toggle="modal" data-bs-target="#shipment-modal" data-action="receive" data-url="{link receive $row->id}" data-description="{$row->getDescription()}"><i class="bi bi-check-lg" aria-hidden="true"></i> Potvrdit doručení</button>
 {elseif $row->statusBeforeDelivery !== null}
-<form action="{link undo $row->id}" method="post"><input type="hidden" name="csrf" value="{$csrf}">
+<form action="{link undo $row->id}" method="post">
 <button class="{$inMenu ? 'dropdown-item' : 'btn btn-outline-secondary btn-sm'}"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Zrušit potvrzení</button></form>
 {/if}

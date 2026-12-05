@@ -34,7 +34,6 @@
 		try {
 			const response = await fetch(url, {
 				method: 'POST',
-				body: new URLSearchParams({csrf: form.elements.csrf.value}),
 				headers: {'X-Requested-With': 'XMLHttpRequest'},
 				cache: 'no-store',
 				signal: controller.signal,

@@ -71,33 +71,40 @@ try {
     check((int)$stmt->fetchColumn() === 2,'Opakované uzavření vytvořilo událost.');
     // Exercise the real Nette form, session cookie rotation and CSRF validation.
     $cookies = [];
-    $request = function (?array $data=null, string $url='/') use (&$cookies): array {
+    $send = static function (string $url, $context): array {
+        $stream = fopen($url, 'rb', false, $context);
+        $headers = stream_get_meta_data($stream)['wrapper_data'];
+        $body = stream_get_contents($stream);
+        fclose($stream);
+        return [$headers, $body];
+    };
+    $request = function (?array $data=null, string $url='/', ?string $site='same-origin') use (&$cookies, $send): array {
         $headers = ['Cookie: ' . implode('; ', $cookies)];
         if ($data !== null) {
             $headers[] = 'Content-Type: application/x-www-form-urlencoded';
             $headers[] = 'Origin: http://localhost';
-            $headers[] = 'Sec-Fetch-Site: same-origin';
+            if ($site !== null) {
+                $headers[] = 'Sec-Fetch-Site: ' . $site;
+            }
         }
         $context = stream_context_create(['http'=>['method'=>$data === null ? 'GET' : 'POST',
             'header'=>$headers,'content'=>$data === null ? '' : http_build_query($data),'follow_location'=>0,'ignore_errors'=>true]]);
-        $body = file_get_contents('http://localhost' . $url,false,$context);
-        foreach ($http_response_header as $header) {
+        [$responseHeaders, $body] = $send('http://localhost' . $url, $context);
+        foreach ($responseHeaders as $header) {
             if (preg_match('/^Set-Cookie: ([^=]+)=([^;]*)/i',$header,$m)) {
                 $cookies[$m[1]] = $m[1] . '=' . $m[2];
             }
         }
-        return [$http_response_header[0],$body];
+        return [$responseHeaders[0],$body];
     };
     [$status, $page] = $request(null, '/login');
-    preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
-    check(isset($m[1]),'Chybí CSRF pole.');
-    [$status] = $request(['_do'=>'login-submit','csrf'=>'bad'], '/login');
+    check(!str_contains($page, 'name="csrf"'), 'Přihlášení nevyžaduje token.');
+    [$status] = $request(['_do'=>'login-submit'], '/login', 'cross-site');
     check(str_contains($status,'403'),'CSRF neodmítnuto.');
-    [$status] = $request(['_do'=>'login-submit','csrf'=>$m[1],'username'=>$name,'password'=>$password,'submit'=>'Přihlásit'], '/login');
+    [$status] = $request(['_do'=>'login-submit','username'=>$name,'password'=>$password,'submit'=>'Přihlásit'], '/login');
     check(str_contains($status,'303'),'Přihlášení přes web selhalo.');
     [, $page] = $request();
     check(str_contains($page,'Moje zásilky') && str_contains($page,'Alza - TEST-01'),'Přehled přes HTTP selhal.');
-    preg_match('/name="csrf" value="([^"]+)"/',$page,$m);
     check(!str_contains($page, 'id="frm-shipment"'), 'Formulář patří na samostatnou stránku.');
     [$status, $addPage] = $request(null, '/shipments/add');
     foreach (['form-label', 'form-select', 'form-control', 'btn btn-primary'] as $class) {
@@ -105,7 +112,7 @@ try {
     }
     check(str_contains($status, '200') && str_contains($addPage, 'povinné'), 'Označení povinných polí.');
     [$status] = $request(array_replace($fields,[
-        'csrf'=>$m[1], '_do'=>'shipment-submit', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
+        '_do'=>'shipment-submit', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
         'tracking_number'=>'001122', 'order_reference'=>'', 'tracking_url'=>'', 'label'=>'Balík z formuláře',
     ]), '/shipments/add');
     check(str_contains($status,'303'),'Vložení přes web selhalo.');
@@ -140,7 +147,7 @@ try {
     [, $page] = $request(null, $edit);
     check(str_contains($page, 'value="001122"'), 'Předvyplnění úpravy zásilky.');
     [$status] = $request(array_replace($fields, [
-        'csrf'=>$m[1], '_do'=>'shipment-submit', 'carrier'=>'ppl', 'tracking_number'=>'001122',
+        '_do'=>'shipment-submit', 'carrier'=>'ppl', 'tracking_number'=>'001122',
         'order_reference'=>'', 'tracking_url'=>'', 'pin'=>'', 'label'=>'Upraveno z formuláře',
     ]), $edit);
     check(str_contains($status, '303') && $shipments->owned($a, $active->id)->label === 'Upraveno z formuláře',
@@ -157,17 +164,22 @@ try {
     check(str_contains($page, 'data-mask="**  ****"') && !str_contains($page,'00  1234'), 'Maska zachovává mezery.');
     [$status] = $request(null, '/shipments/codes');
     check(str_contains($status, '405'), 'Odkrytí vyžaduje POST.');
-    [$status] = $request(['csrf'=>'bad'], '/shipments/codes');
+    [$status] = $request([], '/shipments/codes', 'same-site');
     check(str_contains($status, '403'), 'Odkrytí ověřuje CSRF.');
-    [, $json] = $request(['csrf'=>$m[1]], '/shipments/codes');
+    $strictCookie = Nette\Http\Helpers::StrictCookieName;
+    check(isset($cookies[$strictCookie]) && str_contains($request([], '/shipments/codes', null)[0], '200'),
+        'Prohlížeč bez Fetch Metadata používá záložní cookie Nette.');
+    unset($cookies[$strictCookie]);
+    check(str_contains($request([], '/shipments/codes', null)[0], '403'), 'Bez hlavičky i záložní cookie se požadavek odmítne.');
+    [, $json] = $request([], '/shipments/codes');
     check(json_decode($json, true, flags: JSON_THROW_ON_ERROR) === [$active->id => '00  1234'], 'Jen aktivní PIN vlastníka.');
-    [, $json] = $request(['csrf'=>$m[1]], '/shipments/codes?shipmentId=' . $shipments->overview($b)[0]->id);
+    [, $json] = $request([], '/shipments/codes?shipmentId=' . $shipments->overview($b)[0]->id);
     check(json_decode($json, true) === [], 'Odkrytí cizí zásilky je prázdné.');
     $db->prepare('UPDATE shipment_pickup_credentials SET expires_at=UTC_TIMESTAMP() WHERE shipment_id=?')->execute([$active->id]);
-    [, $json] = $request(['csrf'=>$m[1]], '/shipments/codes');
+    [, $json] = $request([], '/shipments/codes');
     check(json_decode($json, true) === [] && !str_contains($request()[1], 'data-mask="**  ****"'), 'Prošlý kód je nedostupný.');
     $codes->save($a, $active->id, '001234');
-    [$status] = $request(['csrf'=>$m[1]], $receive);
+    [$status] = $request([], $receive);
     check(str_contains($status,'303') && $shipments->owned($a, $active->id)->status->value === 'delivered', 'Převzetí přes presenter.');
     // Freeze MariaDB time on this connection to exercise the exact 72-hour boundary.
     $db->exec('SET timestamp = UNIX_TIMESTAMP()');
@@ -185,7 +197,7 @@ try {
     [, $page] = $request();
     check(str_contains($page, $undo) && !str_contains($page, '001234'), 'Uzavřená zásilka skryje PIN a nabídne vrácení.');
     denied(fn() => $service->undoReceipt($b, $active->id));
-    [$status] = $request(['csrf'=>$m[1]], $undo);
+    [$status] = $request([], $undo);
     check(str_contains($status, '303') && $shipments->owned($a, $active->id)->status->value === 'registered'
         && $codes->reveal($a, $active->id) === '001234', 'Obnovení předchozí fáze a PINu.');
     $service->undoReceipt($a, $active->id);
@@ -194,17 +206,16 @@ try {
     [$status, $importPage] = $request(null, '/shipments/import');
     check(str_contains($status, '200') && str_contains($importPage, 'multipart/form-data')
         && str_contains($importPage, 'type="file"') && str_contains($page, '/email-import.js'), 'Formulář importu a přetažení na přehled.');
-    $upload = function (string $contents, string $csrf, string $filename = 'zprava.eml') use (&$cookies, $request): array {
+    $upload = function (string $contents, string $filename = 'zprava.eml', string $site = 'same-origin') use (&$cookies, $request, $send): array {
         $boundary = bin2hex(random_bytes(12));
-        $body = "--$boundary\r\nContent-Disposition: form-data; name=\"csrf\"\r\n\r\n$csrf\r\n"
-            . "--$boundary\r\nContent-Disposition: form-data; name=\"email\"; filename=\"$filename\"\r\n"
+        $body = "--$boundary\r\nContent-Disposition: form-data; name=\"email\"; filename=\"$filename\"\r\n"
             . "Content-Type: message/rfc822\r\n\r\n$contents\r\n--$boundary--\r\n";
         $context = stream_context_create(['http' => ['method' => 'POST', 'follow_location' => 0, 'ignore_errors' => true,
-            'header' => ['Cookie: ' . implode('; ', $cookies), "Content-Type: multipart/form-data; boundary=$boundary"],
+            'header' => ['Cookie: ' . implode('; ', $cookies), "Sec-Fetch-Site: $site", "Content-Type: multipart/form-data; boundary=$boundary"],
             'content' => $body]]);
-        $page = file_get_contents('http://localhost/shipments/import', false, $context);
-        $status = $http_response_header[0];
-        foreach ($http_response_header as $header) {
+        [$responseHeaders, $page] = $send('http://localhost/shipments/import', $context);
+        $status = $responseHeaders[0];
+        foreach ($responseHeaders as $header) {
             if (str_starts_with($header, 'Location: ')) {
                 $location = substr($header, strlen('Location: '));
                 [, $page] = $request(null, parse_url($location, PHP_URL_PATH) . '?' . parse_url($location, PHP_URL_QUERY));
@@ -220,8 +231,8 @@ try {
     $forwarder = 'test@example.org';
     $forwarders->add($b, $forwarder);
     check(!str_contains($request(null, '/mail')[1], $forwarder), 'Seznam přeposílatelů je soukromý.');
-    $form = ['_do' => 'forwarder-submit', 'address' => 'test@EXAMPLE.ORG', 'csrf' => $m[1]];
-    check(str_contains($request(array_replace($form, ['csrf' => 'bad']), '/mail')[0], '403'), 'Přidání adresy ověřuje CSRF.');
+    $form = ['_do' => 'forwarder-submit', 'address' => 'test@EXAMPLE.ORG'];
+    check(str_contains($request($form, '/mail', 'cross-site')[0], '403'), 'Přidání adresy ověřuje CSRF.');
     foreach ([1, 2] as $attempt) {
         check(str_contains($request($form, '/mail')[0], '303'), 'Přidání povolené adresy.');
     }
@@ -249,31 +260,31 @@ try {
     check($receive('5', $forwarder, $raw, 'second-source') === 'duplicate', 'Stejné avízo z jiného zdroje.');
     $later = str_replace('0004567', '0009876', $makeEmail('Vaši zásilku budeme dnes doručovat', '10'));
     check($receive('6', $forwarder, $later) === 'updated', 'Další avízo k téže zásilce.');
-    check(str_contains($request(['csrf' => $m[1], 'address' => $forwarder], '/mail/remove')[0], '303')
+    check(str_contains($request(['address' => $forwarder], '/mail/remove')[0], '303')
         && $forwarders->addresses($a) === [] && $forwarders->permits($b, $forwarder), 'Odebrání adresy jen přihlášeného uživatele.');
     check($receive('7', $forwarder, $raw) === 'sender_denied', 'Odebraná adresa se odmítá.');
     $other = $service->save($b, null, array_replace($fields, ['carrier' => 'ppl', 'tracking_number' => '0004567', 'tracking_url' => '']));
-    check(str_contains($upload($ready, 'bad')[0], '403'), 'Import ověřuje CSRF.');
-    check(str_contains($upload('Neznámá zpráva', $m[1])[1], 'nepodařilo rozpoznat'), 'Odmítnutí neznámé šablony.');
-    check(str_contains($upload($ready, $m[1], 'soubor.txt')[1], 'Vyberte jeden soubor'), 'Kontrola typu souboru.');
-    [$status, $page] = $upload($ready, $m[1]);
+    check(str_contains($upload($ready, site: 'cross-site')[0], '403'), 'Import ověřuje CSRF.');
+    check(str_contains($upload('Neznámá zpráva')[1], 'nepodařilo rozpoznat'), 'Odmítnutí neznámé šablony.');
+    check(str_contains($upload($ready, 'soubor.txt')[1], 'Vyberte jeden soubor'), 'Kontrola typu souboru.');
+    [$status, $page] = $upload($ready);
     check(str_contains($status, '303') && str_contains($page, 'Zásilka Test - 0004567 (PPL) byla přidána.'), 'Hláška po založení zásilky.');
     $lookup = $db->prepare('SELECT id FROM shipments WHERE user_id = ? AND tracking_key = ?');
     $lookup->execute([$a, '0004567']);
     $imported = (int) $lookup->fetchColumn();
     check($codes->reveal($a, $imported) === '0042' && $shipments->owned($b, $other)->status->value === 'registered',
         'PIN a oddělení importu mezi účty.');
-    check(str_contains($upload("X-Export: 2\r\n" . $ready, $m[1])[1], 'Toto avízo už je u zásilky Test - 0004567 (PPL) uložené.') && count($shipments->history($a, $imported)) === 1,
+    check(str_contains($upload("X-Export: 2\r\n" . $ready)[1], 'Toto avízo už je u zásilky Test - 0004567 (PPL) uložené.') && count($shipments->history($a, $imported)) === 1,
         'Opakované avízo se sloučí i po změně transportní hlavičky.');
-    [, $page] = $upload($makeEmail('Převzali jsme vaši zásilku', '8'), $m[1]);
+    [, $page] = $upload($makeEmail('Převzali jsme vaši zásilku', '8'));
     check(str_contains($page, 'Zásilka Test - 0004567 (PPL) byla aktualizována.'), 'Hláška po aktualizaci historie.');
     check($shipments->owned($a, $imported)->status->value === 'ready_for_pickup' && count($shipments->history($a, $imported)) === 2,
         'Starší avízo doplní jen historii.');
     $codes->save($a, $imported, '0001');
-    $upload($makeEmail('Vaše zásilka na vás stále čeká ve výdejním místě', '10'), $m[1]);
+    $upload($makeEmail('Vaše zásilka na vás stále čeká ve výdejním místě', '10'));
     check(count($shipments->history($a, $imported)) === 3 && $codes->reveal($a, $imported) === '0001', 'Zachování ručního PINu.');
     $reminder = $makeEmail('Úložní doba vaší zásilky zítra skončí', '11') . ' nejpozději však do 12.06.2026 15:00';
-    $upload($reminder, $m[1]);
+    $upload($reminder);
     $expiry = $db->prepare('SELECT expires_at FROM shipment_pickup_credentials WHERE shipment_id = ?');
     $expiry->execute([$imported]);
     check($expiry->fetchColumn() === '2026-06-12 13:00:00', 'Připomínka upraví platnost uloženého PINu.');
@@ -281,20 +292,20 @@ try {
     $delivery = str_replace('0004567', $attemptNumber, $makeEmail('Vaši zásilku budeme dnes doručovat', '8'))
         . ' dnes vám budeme v čase 13:47 - 14:47 doručovat';
     $failure = str_replace(['0004567', '10:00:00'], [$attemptNumber, '10:00:38'], $makeEmail('Doručení Vaší zásilky se nezdařilo', '9'));
-    $upload($delivery, $m[1]);
+    $upload($delivery);
     $lookup->execute([$a, $attemptNumber]);
     $attemptId = (int) $lookup->fetchColumn();
     check($shipments->owned($a, $attemptId)->deliveryWindowEnd !== null, 'Původní okno rozvozu.');
-    $upload($failure, $m[1]);
+    $upload($failure);
     $attempt = $shipments->owned($a, $attemptId);
     check($attempt->status->value === 'in_transit' && $attempt->deliveryWindowEnd === null
         && str_contains($request()[1], 'Neúspěšný pokus o doručení'), 'Neúspěšný pokus je viditelný v přehledu a ukončí okno.');
     $forward = "From: test@example.org\r\nSubject: Fwd: PPL\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"
         . "----- Přeposlaná zpráva -----\nOd: support@ppl.cz\nDatum: út 9. 6. 2026 v 12:00\n"
         . "Předmět: Doručení Vaší zásilky se nezdařilo\n\n" . explode("\r\n\r\n", $failure, 2)[1];
-    check(str_contains($upload($forward, $m[1])[0], '303') && count($shipments->history($a, $attemptId)) === 2,
+    check(str_contains($upload($forward)[0], '303') && count($shipments->history($a, $attemptId)) === 2,
         'Originál a přeposlaná kopie s minutovou přesností odpovídají jedné události.');
-    $upload(str_replace('8 Jun', '10 Jun', $delivery), $m[1]);
+    $upload(str_replace('8 Jun', '10 Jun', $delivery));
     check($shipments->owned($a, $attemptId)->deliveryWindowEnd !== null
         && !str_contains($request()[1], 'Neúspěšný pokus o doručení')
         && str_contains($request(null, '/shipments/' . $attemptId)[1], 'Neúspěšný pokus o doručení'),
@@ -305,21 +316,21 @@ try {
         . "<p>Objednávka 000456 Doprava - AlzaBox</p>$body";
     $products = '<a href="https://www.alza.cz/kod/TEST1">Testovací výrobek</a> <a href="https://www.alza.cz/kod/TEST2">Další výrobek</a>';
     $newOrder = $orderMail('Už to chystáme. / Obj. č. 000456', $products, 1);
-    check(str_contains($upload($newOrder, $m[1])[0], '303'), 'Import objednávky Alzy.');
+    check(str_contains($upload($newOrder)[0], '303'), 'Import objednávky Alzy.');
     $orderLookup = $db->prepare('SELECT id FROM shipments WHERE user_id=? AND order_reference=?');
     $orderLookup->execute([$a, '000456']);
     $orderId = (int) $orderLookup->fetchColumn();
     $order = $shipments->owned($a, $orderId);
     check($order->sender === null && $order->label === 'Testovací výrobek' && $order->trackingNumber === null, 'První položka jako popisek Alzy.');
-    $upload($newOrder, $m[1]);
+    $upload($newOrder);
     check(count($shipments->history($a, $orderId)) === 1, 'Opakovaná objednávka.');
     $service->save($a, $orderId, array_replace($fields, ['order_reference'=>'000456', 'label'=>'Moje poznámka', 'sender'=>'', 'pin'=>'']));
     $delay = $orderMail('Informace o zpoždění objednávky č. 000456', "Předpokládaný termín doručení je nejpozději 3.1. 18:00 $products", 2);
-    $upload($delay, $m[1]);
+    $upload($delay);
     $order = $shipments->owned($a, $orderId);
     check($order->label === 'Moje poznámka' && $order->status->value === 'preparing' && $order->estimatedDeliveryAt->format('H:i') === '17:00', 'Zpoždění zachová popisek a fázi.');
     $service->save($a, null, array_replace($fields, ['order_reference'=>'000456', 'tracking_number'=>'SPLIT', 'pin'=>'']));
-    check(str_contains($upload($delay, $m[1])[1], 'více zásilek'), 'Nejednoznačná rozdělená objednávka.');
+    check(str_contains($upload($delay)[1], 'více zásilek'), 'Nejednoznačná rozdělená objednávka.');
     $qrFields = array_replace($fields, ['carrier' => 'zasilkovna', 'tracking_number' => 'QR-TEST', 'tracking_url' => '', 'pin' => '00  1234']);
     $qrId = $service->save($a, null, $qrFields);
     $qrDetail = '/shipments/' . $qrId;
@@ -329,14 +340,13 @@ try {
             && !str_contains($html, '00  1234'), 'Sdílený modal bez výdejního kódu.');
     }
     $qrUrl = $qrDetail . '/pickup-qr';
-    $token = ['csrf' => $m[1]];
     check(str_contains($request(null, $qrUrl)[0], '405'), 'QR vyžaduje POST.');
-    check(str_contains($request(['csrf' => 'bad'], $qrUrl)[0], '403'), 'QR vyžaduje CSRF.');
+    check(str_contains($request([], $qrUrl, 'cross-site')[0], '403'), 'QR vyžaduje CSRF.');
     $foreignQr = $service->save($b, null, $qrFields);
     foreach (['/shipments/' . $foreignQr . '/pickup-qr', $detail . '/pickup-qr'] as $url) {
-        check(str_contains($request($token, $url)[0], '404'), 'QR jen pro vlastníka a podporovaného dopravce.');
+        check(str_contains($request([], $url)[0], '404'), 'QR jen pro vlastníka a podporovaného dopravce.');
     }
-    [$status, $body] = $request($token, $qrUrl);
+    [$status, $body] = $request([], $qrUrl);
     $qr = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
     check(str_contains($status, '200') && $qr['code'] === '00  1234' && str_starts_with($qr['image'], 'data:image/svg+xml;base64,')
         && str_contains(base64_decode(explode(',', $qr['image'], 2)[1], true), '<svg'), 'Čitelný PIN a SVG obrázek.');
@@ -347,9 +357,9 @@ try {
     $expectedSvg = $writer->writeString('00  1234', 'UTF-8', BaconQrCode\Common\ErrorCorrectionLevel::M());
     check($qr['image'] === 'data:image/svg+xml;base64,' . base64_encode($expectedSvg), 'QR odpovídá obsahu a korekci M podle předlohy.');
     $service->receive($a, $qrId);
-    check(str_contains($request($token, $qrUrl)[0], '404') && !str_contains($request(null, $qrDetail)[1], 'data-action="qr"'),
+    check(str_contains($request([], $qrUrl)[0], '404') && !str_contains($request(null, $qrDetail)[1], 'data-action="qr"'),
         'Po převzetí již QR není dostupné.');
-    [$status] = $request(['csrf'=>$m[1]], '/logout');
+    [$status] = $request([], '/logout');
     check(str_contains($status, '303'), 'Odhlášení přes presenter.');
     [$status, $page] = $request();
     check(!str_contains($page, 'Moje zásilky') && str_contains($status, '302'), 'Po odhlášení je přehled soukromý.');

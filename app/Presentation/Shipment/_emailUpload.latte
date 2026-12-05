@@ -1,5 +1,4 @@
 <form id="email-import" action="{link import}" method="post" enctype="multipart/form-data" n:attr="hidden: $overview" class="card card-body gap-3">
-    <input type="hidden" name="csrf" value="{$csrf}">
     <div>
         <label for="import-email-file" class="form-label">Avízo dopravce (.eml)</label>
         <input id="import-email-file" type="file" name="email" accept=".eml,message/rfc822" class="form-control" aria-describedby="email-help" required>

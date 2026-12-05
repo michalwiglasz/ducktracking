@@ -5,6 +5,7 @@ namespace DuckTracking\Presentation;
 
 use Nette\Application\UI\Form;
 use Nette\Application\UI\Presenter;
+use Nette\Http\FetchSite;
 
 abstract class BasePresenter extends Presenter
 {
@@ -13,17 +14,10 @@ abstract class BasePresenter extends Presenter
         parent::startup();
         $this->getHttpResponse()->setHeader('Cache-Control', 'no-store');
         $this->getHttpResponse()->setHeader('Referrer-Policy', 'no-referrer');
-        $session = $this->getSession('forms');
-        $token = $session->get('csrf') ?? bin2hex(random_bytes(32));
-        $session->set('csrf', $token);
         $request = $this->getHttpRequest();
-        if ($request->isMethod('POST')) {
-            $submitted = $request->getPost('csrf');
-            if (!is_string($submitted) || !hash_equals($token, $submitted)) {
-                $this->error('Platnost formuláře vypršela.', 403);
-            }
+        if ($request->isMethod('POST') && !$request->isFrom(FetchSite::SameOrigin)) {
+            $this->error('Požadavek musí pocházet z této aplikace.', 403);
         }
-        $this->template->csrf = $token;
     }
 
     protected function form(): Form
@@ -52,7 +46,6 @@ abstract class BasePresenter extends Presenter
                 $control->getLabelPrototype()->addClass('form-label');
             }
         };
-        $form->addHidden('csrf', $this->getSession('forms')->get('csrf'))->setOmitted();
         return $form;
     }
 
