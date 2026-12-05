@@ -133,6 +133,30 @@ try {
     $db->prepare("UPDATE shipments SET status='ready_for_pickup' WHERE id=?")->execute([$active->id]);
     [, $overview] = $request();
     check(str_contains($overview, 'bg-warning-subtle border-warning') && !str_contains($overview, 'bi-geo-alt-fill'), 'Zvýraznění zásilky k vyzvednutí bez ikony stavu.');
+    $setDeadline = $db->prepare('UPDATE shipments SET pickup_until=? WHERE id=?');
+    $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Prague'));
+    $utc = new DateTimeZone('UTC');
+    foreach ([
+        [$now->modify('-3 days'), 'Zmeškané', 'Lhůta pro vyzvednutí uplynula'],
+        [$now->modify('tomorrow midnight'), 'K vyzvednutí', '(zítra)'],
+        [$now->modify('+3 days'), 'K vyzvednutí', '(3 dny)'],
+    ] as [$deadline, $heading, $expected]) {
+        $setDeadline->execute([$deadline->setTimezone($utc)->format('Y-m-d H:i:s'), $active->id]);
+        [, $overview] = $request();
+        $doc = new DOMDocument;
+        $doc->loadHTML($overview, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($doc);
+        $cards = $xpath->query("//section[h2='$heading']//article[.//button[@data-reference='001122']]");
+        check($cards->length === 1 && str_contains($cards->item(0)->textContent, $expected), 'Sekce a lhůta: ' . $heading);
+        if ($heading === 'Zmeškané') {
+            check(!str_contains($cards->item(0)->textContent, '(3 dny)') && str_contains($request(null, $detail)[1], $expected),
+                'Prošlá lhůta je vidět i na detailu.');
+            $shipment = $shipments->owned($a, $active->id);
+            $cutoff = DateTimeImmutable::createFromInterface($shipment->pickupUntil);
+            check($shipment->hasMissedPickup($cutoff) && !$shipment->hasMissedPickup($cutoff->modify('-1 second')), 'Přesná hranice vyzvednutí.');
+        }
+    }
+    $setDeadline->execute([null, $active->id]);
     $db->prepare("UPDATE shipments SET status='registered' WHERE id=?")->execute([$active->id]);
     $receive = $detail . '/receive';
     $reveal = $detail . '/code';

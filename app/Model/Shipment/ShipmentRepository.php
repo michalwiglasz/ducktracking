@@ -25,18 +25,21 @@ final class ShipmentRepository
     /** @return list<Shipment> */
     public function overview(int $owner): array
     {
-        $open = array_filter(ShipmentStatus::cases(), static fn(ShipmentStatus $s) => $s !== ShipmentStatus::Delivered);
+        $open = array_filter(ShipmentStatus::cases(), static fn(ShipmentStatus $s) => !in_array($s,
+            [ShipmentStatus::Delivered, ShipmentStatus::ReadyForPickup], true));
         $rows = $this->db->fetchAll('SELECT s.*, ' . self::CURRENT_NOTICE . ', ' . self::CODE_MASK . '
-            FROM shipments s WHERE s.user_id = ? AND (s.status IN (?) OR (s.status = ? AND s.status_at >= ' . self::ARCHIVE_CUTOFF . '))
-            ORDER BY s.status_at DESC, s.id DESC', $owner, array_column($open, 'value'), ShipmentStatus::Delivered->value);
+            FROM shipments s WHERE s.user_id = ? AND (s.status IN (?) OR (s.status = ? AND s.status_at >= ' . self::ARCHIVE_CUTOFF . ')
+            OR (s.status = ? AND s.pickup_until >= ' . self::ARCHIVE_CUTOFF . '))
+            ORDER BY s.status_at DESC, s.id DESC', $owner, array_column($open, 'value'), ShipmentStatus::Delivered->value, ShipmentStatus::ReadyForPickup->value);
         return array_map($this->mapShipment(...), $rows);
     }
 
     /** @return list<Shipment> */
     public function archive(int $owner): array
     {
-        $rows = $this->db->fetchAll('SELECT s.* FROM shipments s WHERE s.user_id = ? AND s.status = ? AND s.status_at < ' . self::ARCHIVE_CUTOFF . '
-            ORDER BY s.status_at DESC, s.id DESC', $owner, ShipmentStatus::Delivered->value);
+        $rows = $this->db->fetchAll('SELECT s.* FROM shipments s WHERE s.user_id = ? AND
+            ((s.status = ? AND s.status_at < ' . self::ARCHIVE_CUTOFF . ') OR (s.status = ? AND s.pickup_until < ' . self::ARCHIVE_CUTOFF . '))
+            ORDER BY s.status_at DESC, s.id DESC', $owner, ShipmentStatus::Delivered->value, ShipmentStatus::ReadyForPickup->value);
         return array_map($this->mapShipment(...), $rows);
     }
 

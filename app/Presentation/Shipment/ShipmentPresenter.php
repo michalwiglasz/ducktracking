@@ -38,24 +38,30 @@ final class ShipmentPresenter extends BasePresenter
     protected function beforeRender(): void
     {
         parent::beforeRender();
+
+        $tz = new \DateTimeZone('Europe/Prague');
+        $now = new \DateTimeImmutable('now', $tz);
+        $today = $now->setTime(0, 0);
+        $this->template->now = $now;
+
         $this->template->addFilter('pragueTime', static fn(\DateTimeInterface $utc): string =>
-            \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->format('j. n. Y H:i'));
+            \DateTimeImmutable::createFromInterface($utc)->setTimezone($tz)->format('j. n. Y H:i'));
         $this->template->addFilter('pragueDayUntil', static fn(\DateTimeInterface $utc): string =>
             ['do pondělí', 'do úterý', 'do středy', 'do čtvrtka', 'do pátku', 'do soboty', 'do neděle'][
-                (int) \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->format('N') - 1
+                (int) \DateTimeImmutable::createFromInterface($utc)->setTimezone($tz)->format('N') - 1
             ]);
-        $this->template->addFilter('pragueDaysRemaining', static fn(\DateTimeInterface $utc): string =>
-            (string) max(0, (int) \DateTimeImmutable::createFromInterface($utc)->setTimezone(new \DateTimeZone('Europe/Prague'))->diff(new \DateTimeImmutable('now', new \DateTimeZone('Europe/Prague')))->format('%a')));
+        $this->template->addFilter('pragueDaysRemaining', static fn(\DateTimeInterface $deadline): int =>
+            (int) $today->diff(\DateTimeImmutable::createFromInterface($deadline)->setTimezone($tz)->setTime(0, 0))->format('%r%a'));
     }
 
     public function renderDefault(): void
     {
         $this->template->hasCodes = false;
-        $sections = ['K vyzvednutí' => [], 'Ve zpracování' => [], 'Nedávno doručené' => []];
+        $sections = ['K vyzvednutí' => [], 'Ve zpracování' => [], 'Zmeškané' => [], 'Nedávno doručené' => []];
         foreach ($this->shipments->overview((int) $this->getUser()->getId()) as $row) {
             $this->template->hasCodes = $this->template->hasCodes || $row->codeMask !== null;
             $section = match ($row->status) {
-                ShipmentStatus::ReadyForPickup => 'K vyzvednutí',
+                ShipmentStatus::ReadyForPickup => $row->hasMissedPickup($this->template->now) ? 'Zmeškané' : 'K vyzvednutí',
                 ShipmentStatus::Delivered => 'Nedávno doručené',
                 default => 'Ve zpracování',
             };

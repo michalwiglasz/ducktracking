@@ -41,6 +41,14 @@ final readonly class Shipment
 	}
 
 
+	public function hasMissedPickup(DateTimeInterface $now): bool
+	{
+		return $this->status === ShipmentStatus::ReadyForPickup
+			&& $this->pickupUntil !== null
+			&& $this->pickupUntil <= $now;
+	}
+
+
 	public function getTrackingUrl(): ?string
 	{
 		return $this->carrier->trackingUrl($this->trackingUrl, $this->trackingNumber, $this->orderReference);

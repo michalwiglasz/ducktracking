@@ -1,12 +1,14 @@
 {var $status = $row->status}
 {var $readyForPickup = $status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup}
-{var $daysRemaining = $readyForPickup && $row->pickupUntil? ($row->pickupUntil|pragueDaysRemaining) : null}
+{var $missed = $row->hasMissedPickup($now)}
+{var $daysRemaining = $readyForPickup && !$missed && $row->pickupUntil ? ($row->pickupUntil|pragueDaysRemaining) : null}
 
 <article n:class="card, mb-2, match(true) {
-        $readyForPickup == false => '',
+        $missed => 'bg-body-tertiary',
+        !$readyForPickup => '',
         $daysRemaining !== null && $daysRemaining <= 2 => 'bg-danger-subtle border-danger',
         default => 'bg-warning-subtle border-warning',
-    }">
+    }" data-shipment-card="{if !$detail}{link detail $row->id}{/if}">
     <div class="card-body g-0 flex-nowrap justify-content-between gap-2 p-2 px-sm-3">
         <div class="row">
             <div class="col text-break">
@@ -59,7 +61,7 @@
         <div class="row">
             <div class="col text-break">
                 <p class="small text-body-secondary mb-0">
-                    {$status->label()}
+                    {if $missed}Lhůta pro vyzvednutí uplynula {$row->pickupUntil|pragueTime}{else}{$status->label()}{/if}
                     {if $daysRemaining !== null}
                         {$row->pickupUntil|pragueDayUntil} {$row->pickupUntil|pragueTime}
                         {if $daysRemaining === 0}
