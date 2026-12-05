@@ -60,6 +60,12 @@ $expected = $parser->parse($original);
 expect($expected?->status === ShipmentStatus::InTransit && $expected->eventKind === 'delivery_attempt_failed'
     && $expected->deliveryWindowStart === null, 'Neúspěšný pokus ponechá zásilku v přepravě.');
 expect($parser->parse($forward($forwardedBody)) == $expected, 'Přeposlané avízo použije původní čas, předmět i tělo.');
+$appleHeader = "Začátek přeposílané zprávy:\n\n> Od: Zkušební účet <tester@example.org>\n"
+    . "> Předmět: Fwd: PPL\n> Datum: 4. prosince 2026 v 19:35:12 SEČ\n> Komu: Import <import@example.org>\n>\n";
+$nested = $appleHeader . '> ' . str_replace("\n", "\n> ", $forwardedBody);
+expect($parser->parse($forward($nested)) == $expected, 'Dvojité přeposlání z Apple Mailu zachová původní avízo.');
+$single = str_replace(['st 10. 6. 2026 v 1:30', '–––––––––– Přeposlaná zpráva –––––––––'], ['10. června 2026 v 1:30:00 SELČ', 'Začátek přeposílané zprávy:'], $forwardedBody);
+expect($parser->parse($forward($single)) == $expected, 'České slovní datum Apple Mailu v letním čase.');
 $mapTarget = '<https://maps.example.org/search/' . str_repeat('a', 280) . '>';
 $place = " Název: Test & spol. Adresa: Testovací 12/A <#m_-123_>\n{$mapTarget}12345 Město <#m_-123_> Mapa: zde";
 $addressNotice = $parser->parse($forward($forwardedBody . $place));
@@ -73,6 +79,7 @@ $attached = "From: user@example.org\r\nSubject: Fwd: PPL\r\nContent-Type: multip
     . "--testmail\r\nContent-Type: text/plain\r\n\r\nPoznámka\r\n"
     . "--testmail\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment\r\n\r\n$original\r\n--testmail--\r\n";
 expect($parser->parse($attached) == $expected, 'Originál přiložený jako zpráva MIME.');
+expect($parser->parse(str_replace($original, $attached, str_replace('testmail', 'outer-boundary', $attached))) == $expected, 'Dvakrát přiložené avízo MIME.');
 foreach ([str_replace('support@ppl.cz', 'support@ppl.cz.example.org', $forwardedBody),
     str_replace('10. 6. 2026', '31. 2. 2026', $forwardedBody), "$forwardedBody\n$forwardedBody", $fields] as $invalid) {
     expect($parser->parse($forward($invalid)) === null, 'Nejednoznačná nebo neúplná přeposlaná zpráva.');

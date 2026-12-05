@@ -13,15 +13,11 @@ final class MimeDecoder implements EmailDecoder
     public function decode(string $eml): ?EmailMessage
     {
         $message = (new MailMimeParser)->parse($eml, false);
-        $attached = $message->getAllPartsByMimeType('message/rfc822');
-        if ($attached) {
-            if (count($attached) !== 1 || !($original = $attached[0]->getContent())) {
+        for ($depth = 0; $attached = $message->getAllPartsByMimeType('message/rfc822'); $depth++) {
+            if ($depth >= 8 || count($attached) !== 1 || !($original = $attached[0]->getContent())) {
                 return null;
             }
             $message = (new MailMimeParser)->parse($original, false);
-            if ($message->getAllPartsByMimeType('message/rfc822')) {
-                return null;
-            }
         }
         $from = $message->getHeader('From');
         $date = $message->getHeader('Date');
@@ -48,8 +44,8 @@ final class MimeDecoder implements EmailDecoder
             }
         }
         $subject = trim($message->getHeaderValue('Subject') ?? '');
-        if (preg_match('/^(?:fw|fwd|přeposláno):/iu', $subject)) {
-            return InlineForward::decode(str_replace(["\r\n", "\r"], "\n", $text));
+        if ((new Forward\EmailForwardParser)->parseSubject($subject) !== null) {
+            return InlineForward::decode(str_replace(["\r\n", "\r"], "\n", $text), $subject, $links);
         }
         return new EmailMessage(
             $from instanceof AddressHeader && count($from->getAddresses()) === 1 ? strtolower($from->getEmail() ?? '') : '',

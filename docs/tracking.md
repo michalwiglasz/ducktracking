@@ -47,3 +47,8 @@ Zvažovanou možností byl **Ship24 Tracking API and Webhook, tarif Free účtov
 ## Vnější hlavičky při přeposílání přes IMAP
 
 Při lokálním ověření 31 zpráv měl každý vzorek jedinou adresu v To a From. U 15 zpráv s přesměrováním zůstal v To původní příjemce a Resent-To obsahovalo hlavní schránku. Jen tři z těchto zpráv obsahovaly i Resent-From. Jeden vzorek prošel dalším přesměrováním a X-Forwarded-To označovalo mezikrok. U dalších 16 zpráv bylo To přímo hlavní schránkou. Pro výběr adresy proto stačí vnější To a podle něj případně From. Samotné To hlavní schránky může označovat také přímé doručení.
+
+
+## Ruční přeposlání avíz
+
+Dekódování textu používá PHP port [email-forward-parser 1.8.5](https://github.com/crisp-oss/email-forward-parser/tree/v1.8.5) pod licencí MIT. Rozpoznává přeposílací předměty, lokalizované oddělovače, původní hlavičky, citace a adresy. Pro zásilky má přednost předmět z vložených hlaviček. Aplikace postupně rozbalí až osm vnořených textových přeposlání. Testy pokrývají také česká slovní data SEČ/SELČ a samostatná přiložená avíza MIME. Při čtení čtyř povolených zpráv ze schránky byly ověřeny Alza, DPD, Zásilkovna a dvakrát přeposlané PPL. Kontrola povoleného přeposílatele používá původní vnější hlavičky před rozbalením.
