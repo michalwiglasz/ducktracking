@@ -46,7 +46,7 @@ final class Bootstrap
         $config->addDynamicParameters([
             'secretKey' => $key,
         ]);
-        $config->addConfig($root . '/config/services.neon');
+        $config->addConfig($root . '/config/main.neon');
         $config->addConfig($root . '/config/local.neon');
         $config->addConfig(['session' => ['cookieSecure' => !$development]]);
         return $config->createContainer();

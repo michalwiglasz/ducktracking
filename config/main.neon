@@ -2,6 +2,12 @@ application:
     catchExceptions: %development%
     mapping: 'DuckTracking\Presentation\*\**Presenter'
 
+session:
+    expiration: 14 days
+
+tracy:
+    keysToHide: [password, db_password, dbPassword, key, secretKey, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode]
+
 database:
     debugger: false
     dsn: %dsn%
@@ -39,6 +45,3 @@ services:
     - DuckTracking\Model\Carrier\GlsEmailParser
     - DuckTracking\Model\Carrier\ZasilkovnaEmailParser
     - DuckTracking\Model\Email\EmailParser(parsers: typed(DuckTracking\Model\Email\CarrierEmailParser))
-
-tracy:
-    keysToHide: [password, db_password, dbPassword, key, secretKey, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode]
