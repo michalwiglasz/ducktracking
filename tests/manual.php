@@ -9,7 +9,12 @@ $container = DuckTracking\Bootstrap::boot();
 $service = $container->getByType(DuckTracking\Model\Shipment\ShipmentService::class);
 $shipments = $container->getByType(DuckTracking\Model\Shipment\ShipmentRepository::class);
 $codes = $container->getByType(DuckTracking\Model\Shipment\PickupCodes::class);
-$db = $container->getByType(Nette\Database\Connection::class)->getPdo();
+$connection = $container->getByType(Nette\Database\Connection::class);
+check($connection->fetchField('SELECT @@session.time_zone') === '+00:00', 'Databázové spojení musí používat UTC.');
+$connection->query("SET SESSION time_zone = '+02:00'");
+$connection->reconnect();
+check($connection->fetchField('SELECT @@session.time_zone') === '+00:00', 'Obnovené spojení musí používat UTC.');
+$db = $connection->getPdo();
 function check(bool $ok, string $message): void
 {
     if (!$ok) {
