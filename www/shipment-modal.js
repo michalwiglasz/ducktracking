@@ -18,9 +18,14 @@
 
 	modal.addEventListener('show.bs.modal', async event => {
 		clear();
-		const {action, description, url} = event.relatedTarget.dataset;
+		const {action, description, reference, carrierIcon, carrierLabel, url} = event.relatedTarget.dataset;
 		modal.querySelector('.modal-title').textContent = titles[action];
 		modal.querySelector('[data-description]').textContent = description;
+		modal.querySelector('[data-reference]').textContent = reference;
+		const icon = modal.querySelector('[data-carrier-icon]');
+		icon.src = carrierIcon;
+		icon.alt = carrierLabel;
+		icon.title = carrierLabel;
 		if (action !== 'qr') {
 			form.action = url;
 			const button = form.querySelector('[data-confirm="' + action + '"]');

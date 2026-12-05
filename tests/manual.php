@@ -104,7 +104,7 @@ try {
     [$status] = $request(['_do'=>'login-submit','username'=>$name,'password'=>$password,'submit'=>'Přihlásit'], '/login');
     check(str_contains($status,'303'),'Přihlášení přes web selhalo.');
     [, $page] = $request();
-    check(str_contains($page,'Moje zásilky') && str_contains($page,'Alza - TEST-01'),'Přehled přes HTTP selhal.');
+    check(str_contains($page,'Moje zásilky') && str_contains($page,'data-reference="TEST-01"'),'Přehled přes HTTP selhal.');
     check(!str_contains($page, 'id="frm-shipment"'), 'Formulář patří na samostatnou stránku.');
     [$status, $addPage] = $request(null, '/shipments/add');
     foreach (['form-label', 'form-select', 'form-control', 'btn btn-primary'] as $class) {
@@ -125,7 +125,7 @@ try {
     check(!str_contains($page, 'Odhad doručení:'), 'Termíny zůstávají na detailu.');
     $detail = '/shipments/' . $active->id;
     $trackingLink = 'href="https://www.ppl.cz/vyhledat-zasilku?shipmentId=001122" target="_blank"';
-    check(str_contains($page, $detail) && str_contains($page, 'Alza - 001122') && str_contains($page, $trackingLink), 'Proklik na detail a odesílatel.');
+    check(str_contains($page, $detail) && str_contains($page, 'data-reference="001122"') && str_contains($page, 'Alza') && str_contains($page, $trackingLink), 'Proklik na detail a odesílatel.');
     [$status, $page] = $request(null, $detail);
     check(str_contains($page, $trackingLink), 'Sledování z detailu se otevře v nové kartě.');
     check(str_contains($status, '200') && str_contains($page, 'Historie zásilky') && str_contains($page, 'Ručně') && str_contains($page, '2. 1. 2026 13:00'), 'Historie na detailu.');
@@ -338,6 +338,16 @@ try {
         [, $html] = $request(null, $path);
         check(substr_count($html, 'id="shipment-modal"') === 1 && substr_count($html, 'data-action="qr"') === 1
             && !str_contains($html, '00  1234'), 'Sdílený modal bez výdejního kódu.');
+        $document = new DOMDocument;
+        $document->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        $buttons = $xpath->query('//button[@data-bs-target="#shipment-modal" and @data-reference="QR-TEST"]');
+        check($buttons->length === 3, 'QR, převzetí i smazání předávají číslo vybrané zásilky.');
+        foreach ($buttons as $button) {
+            check($button->getAttribute('data-description') === $shipments->owned($a, $qrId)->getDescription()
+                && str_ends_with($button->getAttribute('data-carrier-icon'), '/carriers/zasilkovna-sq.svg'),
+                'Popis a logo vybrané zásilky v modalu.');
+        }
     }
     $qrUrl = $qrDetail . '/pickup-qr';
     check(str_contains($request(null, $qrUrl)[0], '405'), 'QR vyžaduje POST.');
