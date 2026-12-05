@@ -92,3 +92,16 @@ Přímý serverový test ze dne 5. 12. 2026 získal pro jednu vlastní zásilku 
 3. Ověřit shodu `shipmentId`. V pozorované historii znamenalo `Delivered.Parcelshop` doručení na výdejní místo. Teprve samostatná pozdější událost `Delivered` potvrdila předání příjemci. Přesná shoda kódu je důležitá. Čas poslední události udává `lastEventDate` s posunem vůči UTC. Vzorek obsahoval také výdejní místo a jeho adresu v `accessPoint`.
 
 Pro navrhovaný URL cron ukládat konfiguraci widgetu do krátkodobé neveřejné cache, dotazovat pouze aktivní zásilky v omezených dávkách a po převzetí přestat. Při HTTP 429 respektovat `Retry-After`, při chybě nebo neznámé události zachovat poslední známý stav. Jeden úspěšný dotaz ověřuje technickou použitelnost. Kvóta, podmínky používání klíče mimo widget a dostupnost z produkčního hostingu zůstávají neověřené.
+
+### Balíkovna – přímá datová odpověď
+
+Přímý GET na `https://www.balikovna.cz/o/cpb/package/{číslo}` ze dne 5. 12. 2026 proběhl z místního prostředí bez JavaScriptu a cookies, s hlavičkami Accept pro JSON a Accept-Language pro češtinu. Kontrola zahrnovala čtyři různá čísla vlastních zásilek a jedno syntetické číslo.
+
+| Vstup | Pozorovaná odpověď | Rozhodnutí pro první verzi |
+| --- | --- | --- |
+| Čtyři vlastní zásilky | Ve všech případech HTTP 200, `application/json`, odpovídající `packageId`, `somethingWentWrong=false`, `isReturning=false`, `statusMessage="VYZVEDNUTÝ"` a v `packageStates[]` událost s řetězcovým `stateId="91"`. U dvou zásilek za ní následovala ještě událost `BG1`. | Přesná shoda těchto znaků potvrzuje stav `delivered`. Událost hledat v celé historii. Její `date` obsahovalo kalendářní datum, samostatné pole `time` bylo prázdné. Přesná hodina převzetí je neznámá. |
+| Číslo mimo evidenci | Také HTTP 200, JSON, shodné `packageId`, `somethingWentWrong=false` a `processingStatus=0`, stejně jako u skutečných balíků. Tentokrát `statusMessage=null` a jediná událost měla `stateId="-3"` s vysvětlením, že číslo není v evidenci. | Výsledek „nenalezeno“. Ponechat fázi zásilky a při další plánované kontrole umožnit nový pokus. |
+
+Nápis „DORUČENÝ“ z dřívější kontroly vykreslené stránky se liší od hodnoty „VYZVEDNUTÝ“ v přímo načteném JSON. Samotné vrácení dotazovaného čísla potvrzuje pouze shodu identifikátoru.
+
+V lokální kontrolní sondě jsme v kopii úspěšné odpovědi nahradili stav neznámou hodnotou, ponechali v historii událost 91 a ověřili výsledek „nezmapovaný stav“. Samostatně prošly případy cizího čísla, příznaku chyby a chybějící události 91. Syntetické HTML při HTTP 200 bylo odmítnuto i s nesprávně deklarovaným typem JSON. Živý chybový vzorek měl podobu JSON. Sonda ověřuje rozhodovací pravidla návrhu, implementovaný aplikační parser bude mít vlastní regresní testy.
