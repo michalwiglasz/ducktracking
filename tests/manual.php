@@ -279,6 +279,29 @@ try {
     check($order->label === 'Moje poznámka' && $order->status->value === 'preparing' && $order->estimatedDeliveryAt->format('H:i') === '17:00', 'Zpoždění zachová popisek a fázi.');
     $service->save($a, null, array_replace($fields, ['order_reference'=>'000456', 'tracking_number'=>'SPLIT', 'pin'=>'']));
     check(str_contains($upload($delay, $m[1])[1], 'více zásilek'), 'Nejednoznačná rozdělená objednávka.');
+    $qrFields = array_replace($fields, ['carrier' => 'zasilkovna', 'tracking_number' => 'QR-TEST', 'tracking_url' => '', 'pin' => '00  1234']);
+    $qrId = $service->save($a, null, $qrFields);
+    $qrDetail = '/shipments/' . $qrId;
+    foreach (['/', $qrDetail] as $path) {
+        [, $html] = $request(null, $path);
+        check(substr_count($html, 'id="shipment-modal"') === 1 && substr_count($html, 'data-action="qr"') === 1
+            && !str_contains($html, '00  1234'), 'Sdílený modal bez výdejního kódu.');
+    }
+    $qrUrl = $qrDetail . '/pickup-qr';
+    $token = ['csrf' => $m[1]];
+    check(str_contains($request(null, $qrUrl)[0], '405'), 'QR vyžaduje POST.');
+    check(str_contains($request(['csrf' => 'bad'], $qrUrl)[0], '403'), 'QR vyžaduje CSRF.');
+    $foreignQr = $service->save($b, null, $qrFields);
+    foreach (['/shipments/' . $foreignQr . '/pickup-qr', $detail . '/pickup-qr'] as $url) {
+        check(str_contains($request($token, $url)[0], '404'), 'QR jen pro vlastníka a podporovaného dopravce.');
+    }
+    [$status, $body] = $request($token, $qrUrl);
+    $qr = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+    check(str_contains($status, '200') && $qr['code'] === '00  1234' && str_starts_with($qr['image'], 'data:image/svg+xml;base64,')
+        && str_contains(base64_decode(explode(',', $qr['image'], 2)[1], true), '<svg'), 'Čitelný PIN a SVG obrázek.');
+    $service->receive($a, $qrId);
+    check(str_contains($request($token, $qrUrl)[0], '404') && !str_contains($request(null, $qrDetail)[1], 'data-action="qr"'),
+        'Po převzetí již QR není dostupné.');
     [$status] = $request(['csrf'=>$m[1]], '/logout');
     check(str_contains($status, '303'), 'Odhlášení přes presenter.');
     [$status, $page] = $request();

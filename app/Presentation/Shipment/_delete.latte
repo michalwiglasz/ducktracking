@@ -1,1 +1,1 @@
-<button type="button" class="{$inMenu ? 'dropdown-item' : 'btn btn-danger btn-sm'}" data-bs-toggle="modal" data-bs-target="#delete-{$row->id}"><i class="bi bi-trash text-danger" aria-hidden="true"></i> Smazat</button>
+<button type="button" class="{$inMenu ? 'dropdown-item' : 'btn btn-danger btn-sm'}" data-bs-toggle="modal" data-bs-target="#shipment-modal" data-action="delete" data-url="{link delete $row->id}" data-description="{$row->getDescription()}"><i class="bi bi-trash text-danger" aria-hidden="true"></i> Smazat</button>

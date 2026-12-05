@@ -35,6 +35,7 @@
                         <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Akce zásilky {$row->getReference()}"><i class="bi bi-list" aria-hidden="true"></i></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <a n:if="!$detail" class="dropdown-item" n:href="detail $row->id"><i class="bi bi-info-circle" aria-hidden="true"></i> Detail zásilky</a>
+                            <button n:if="$row->codeMask !== null && $row->carrier::SupportsPickupQrCode" type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#shipment-modal" data-action="qr" data-url="{link pickupQr $row->id}" data-description="{$row->getDescription()}"><i class="bi bi-qr-code" aria-hidden="true"></i> Zobrazit výdejní QR kód</button>
                             {var $tracking = $row->getTrackingUrl()}
                             <a n:if="$tracking" class="dropdown-item" href="{$tracking}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Sledovat u dopravce</a>
                             <div class="dropdown-divider"></div>
@@ -74,6 +75,4 @@
             {include '_terms.latte', row: $row, status: $status}
         </div>
     {/if}
-    {if $status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered}{include '_receiptModal.latte', row: $row}{/if}
-    {include '_deleteModal.latte', row: $row}
 </article>

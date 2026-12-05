@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace DuckTracking\Presentation\Shipment;
 
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use DomainException;
 use DuckTracking\Model\Email\{EmailImport, ImportOutcome};
 use DuckTracking\Model\Carrier\CarrierRegistry;
@@ -120,6 +124,31 @@ final class ShipmentPresenter extends BasePresenter
             $this->sendJson((object) []);
         }
     }
+
+	public function actionPickupQr(int $id): void
+	{
+		$this->requirePost();
+		$shipment = $this->owned($id);
+		if (!$shipment->carrier::SupportsPickupQrCode || $shipment->codeMask === null) {
+			$this->error();
+		}
+
+		try {
+			$code = $this->codes->reveal((int) $this->getUser()->getId(), $id);
+		} catch (DomainException) {
+			$this->error();
+		}
+		$contents = $shipment->carrier->pickupQrCodeContents($code);
+		if ($contents === null || $contents === '') {
+			$this->error();
+		}
+
+		$writer = new Writer(new ImageRenderer(new RendererStyle(256), new SvgImageBackEnd));
+		$this->sendJson([
+			'code' => $code,
+			'image' => 'data:image/svg+xml;base64,' . base64_encode($writer->writeString($contents, 'UTF-8')),
+		]);
+	}
 
     public function actionEdit(int $id): void
     {

@@ -5,6 +5,8 @@ namespace DuckTracking\Model\Carrier;
 
 final class Zasilkovna extends Carrier
 {
+    public const SupportsPickupQrCode = true;
+
     public function __construct()
     {
         parent::__construct('zasilkovna', 'Zásilkovna', ['tracking.packeta.com', 'tracking.zasilkovna.cz'],

@@ -7,6 +7,8 @@ use DomainException;
 
 abstract class Carrier
 {
+    public const SupportsPickupQrCode = false;
+
     /** @param list<string> $trackingHosts */
     protected function __construct(
         public readonly string $code,
