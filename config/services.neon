@@ -1,5 +1,5 @@
 application:
-    catchExceptions: true
+    catchExceptions: %development%
     mapping: 'DuckTracking\Presentation\*\**Presenter'
 
 database:

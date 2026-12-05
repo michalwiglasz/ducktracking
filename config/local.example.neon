@@ -1,11 +1,11 @@
 parameters:
 	development: false
 	dsn: 'mysql:host=localhost;dbname=ducktracking;charset=utf8mb4'
-	db_user: ''
-	db_password: ''
+	dbUser: ''
+	dbPassword: ''
 	# Base64 zápis 32 náhodných bajtů.
-	key: ''
+	secretKeyBase64: ''
 	# Token pro URL cron. Použijte alespoň 32 náhodných bajtů.
-	cron_token: ''
-	# temp_dir: '/cesta/k/temp'
-	# log_dir: '/cesta/k/log'
+	cronToken: ''
+	# tempDir: '/cesta/k/temp'
+	# logDir: '/cesta/k/log'
