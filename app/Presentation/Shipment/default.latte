@@ -3,8 +3,6 @@
     <h1 class="h3 mb-0 text-break">Moje zásilky</h1>
     <div class="d-flex flex-wrap gap-2">
         {if $hasCodes}{include '_codeToggle.latte', shipmentId: null}{/if}
-        <a class="btn btn-primary" n:href="add"><i class="bi bi-plus-lg" aria-hidden="true"></i> Přidat zásilku</a>
-        <a class="btn btn-outline-primary" n:href="import"><i class="bi bi-envelope-arrow-up" aria-hidden="true"></i> Importovat email</a>
     </div>
 </div>
 {include '_emailUpload.latte', overview: true}
