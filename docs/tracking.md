@@ -82,3 +82,13 @@ Při druhém měření Chrome anonymně otevřel odkazy z evidence. Umožněné 
 
 - **PPL:** `GET https://api.dhl.com/ecs/ppl/webapi/TrackAndTrace/{číslo}` vrátil HTTP 404, typ `application/problem+json`, titul `UndefinedResource` a detail `UndefinedResource at API end`. Tvar s koncovou čárkou vrátil totožnou chybu. Odpověď neobsahovala sledovací události. Z ní nelze určit, zda PPL danou zásilku eviduje.
 - **DPD:** `GET https://www.dpdgroup.com/cz/mydpd/my-parcels/incoming?parcelNumber={číslo}` vrátil HTTP 403 s hlavičkou `cf-mitigated: challenge` a HTML výzvy Cloudflare. Číslo zásilky bylo i v této odpovědi. Pro vyhodnocení doručení je proto nutný skutečný detail zásilky. Výzva znamená nedostupný zdroj a dosavadní stav má zůstat zachovaný.
+
+### PPL – ověřený POST sledovacího widgetu
+
+Přímý serverový test ze dne 5. 12. 2026 získal pro jednu vlastní zásilku HTTP 200, shodné `shipmentId`, aktuální fázi a sedm událostí. Požadavek běžel bez prohlížeče a cookies. Dřívější 404 se týkala metody GET.
+
+1. Z [konfigurace widgetu PPL](https://www.ppl.cz/shipmenttrackingwidget/configuration.js) přečíst `WIDGET_API_URL` a `APIGEE_WIDGET_KEY` jako data. Při testu byl cílem HTTPS host `api.dhl.com`.
+2. Poslat `POST {WIDGET_API_URL}/TrackAndTrace/{číslo}`, tělo `{}`, hlavičku `Content-Type: application/json-patch+json` a hodnotu klíče v hlavičce `dhl-api-key`.
+3. Ověřit shodu `shipmentId`. V pozorované historii znamenalo `Delivered.Parcelshop` doručení na výdejní místo. Teprve samostatná pozdější událost `Delivered` potvrdila předání příjemci. Přesná shoda kódu je důležitá. Čas poslední události udává `lastEventDate` s posunem vůči UTC. Vzorek obsahoval také výdejní místo a jeho adresu v `accessPoint`.
+
+Pro navrhovaný URL cron ukládat konfiguraci widgetu do krátkodobé neveřejné cache, dotazovat pouze aktivní zásilky v omezených dávkách a po převzetí přestat. Při HTTP 429 respektovat `Retry-After`, při chybě nebo neznámé události zachovat poslední známý stav. Jeden úspěšný dotaz ověřuje technickou použitelnost. Kvóta, podmínky používání klíče mimo widget a dostupnost z produkčního hostingu zůstávají neověřené.
