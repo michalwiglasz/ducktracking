@@ -299,6 +299,12 @@ try {
     $qr = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
     check(str_contains($status, '200') && $qr['code'] === '00  1234' && str_starts_with($qr['image'], 'data:image/svg+xml;base64,')
         && str_contains(base64_decode(explode(',', $qr['image'], 2)[1], true), '<svg'), 'Čitelný PIN a SVG obrázek.');
+    $writer = new BaconQrCode\Writer(new BaconQrCode\Renderer\ImageRenderer(
+        new BaconQrCode\Renderer\RendererStyle\RendererStyle(256),
+        new BaconQrCode\Renderer\Image\SvgImageBackEnd,
+    ));
+    $expectedSvg = $writer->writeString('00  1234', 'UTF-8', BaconQrCode\Common\ErrorCorrectionLevel::M());
+    check($qr['image'] === 'data:image/svg+xml;base64,' . base64_encode($expectedSvg), 'QR odpovídá obsahu a korekci M podle předlohy.');
     $service->receive($a, $qrId);
     check(str_contains($request($token, $qrUrl)[0], '404') && !str_contains($request(null, $qrDetail)[1], 'data-action="qr"'),
         'Po převzetí již QR není dostupné.');

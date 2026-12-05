@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace DuckTracking\Presentation\Shipment;
 
+use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -146,7 +147,7 @@ final class ShipmentPresenter extends BasePresenter
 		$writer = new Writer(new ImageRenderer(new RendererStyle(256), new SvgImageBackEnd));
 		$this->sendJson([
 			'code' => $code,
-			'image' => 'data:image/svg+xml;base64,' . base64_encode($writer->writeString($contents, 'UTF-8')),
+			'image' => 'data:image/svg+xml;base64,' . base64_encode($writer->writeString($contents, 'UTF-8', ErrorCorrectionLevel::M())),
 		]);
 	}
 
