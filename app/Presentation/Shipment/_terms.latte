@@ -3,4 +3,3 @@
 <p n:if="$row->deliveryWindowStart">Doručení: {$row->deliveryWindowStart|pragueTime} – {$row->deliveryWindowEnd|pragueTime}</p>
 <p n:if="$row->estimatedDeliveryAt">Odhad doručení: {$row->estimatedDeliveryAt|pragueTime}</p>
 {/if}
-<p n:if="$status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup && $row->pickupUntil && !$row->hasMissedPickup($now)">K vyzvednutí do {$row->pickupUntil|pragueTime}</p>
