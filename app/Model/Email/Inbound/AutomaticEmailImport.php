@@ -38,6 +38,7 @@ final class AutomaticEmailImport
 				'user_id' => $message->owner,
 				'delivery_key' => $key,
 				'source' => $message->source,
+				'received_at' => $message->receivedAt?->setTimezone(new \DateTimeZone('UTC')),
 				'outcome' => $outcome->value,
 			] + $message->getHistoryHeaders());
 			return $outcome;
@@ -53,8 +54,9 @@ final class AutomaticEmailImport
 
 	public function getHistory(int $owner, int $limit, int $offset): array
 	{
-		return $this->db->fetchAll('SELECT processed_at, source, outcome, subject, from_addresses, to_addresses FROM import_messages WHERE user_id = ?
+		$rows = $this->db->fetchAll('SELECT processed_at, received_at, source, outcome, subject, from_addresses, to_addresses FROM import_messages WHERE user_id = ?
 			ORDER BY processed_at DESC, delivery_key DESC LIMIT ? OFFSET ?', $owner, $limit, $offset);
+		return array_map(ImportedMessage::fromRow(...), $rows);
 	}
 
 

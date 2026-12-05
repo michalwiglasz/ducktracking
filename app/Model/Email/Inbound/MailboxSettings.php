@@ -37,9 +37,9 @@ final class MailboxSettings
 	}
 
 
-	public function decrypt(\Nette\Database\Row $row): array
+	public function decrypt(Mailbox $box): array
 	{
-		$json = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($row->ciphertext, "imap:$row->user_id:" . $row->mailbox_key, $row->nonce, $this->key);
+		$json = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt($box->ciphertext, "imap:$box->owner:" . $box->key, $box->nonce, $this->key);
 		if ($json === false) {
 			throw new DomainException('Nelze načíst nastavení schránky.');
 		}
@@ -51,8 +51,9 @@ final class MailboxSettings
 	{
 		$result = [];
 		foreach ($this->db->query('SELECT * FROM mailboxes WHERE user_id = ? ORDER BY id', $owner) as $row) {
-			$settings = $this->decrypt($row);
-			$result[] = (object) ['id' => $row->id, 'enabled' => (bool) $row->enabled, 'label' => $settings['username'] . ' / ' . $settings['folder'], 'last_error_code' => $row->last_error_code];
+			$box = Mailbox::fromRow($row);
+			$settings = $this->decrypt($box);
+			$result[] = new MailboxSummary($box->id, $box->enabled, $settings['username'] . ' / ' . $settings['folder'], $box->lastErrorCode);
 		}
 		return $result;
 	}

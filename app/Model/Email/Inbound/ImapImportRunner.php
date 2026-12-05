@@ -5,7 +5,6 @@ namespace DuckTracking\Model\Email\Inbound;
 
 use DomainException;
 use Nette\Database\Connection;
-use Nette\Database\Row;
 use RuntimeException;
 use Throwable;
 
@@ -48,7 +47,8 @@ final class ImapImportRunner
 					throw new DomainException('Zapnutá schránka nebyla nalezena.');
 				}
 			}
-			foreach ($boxes as $box) {
+			foreach ($boxes as $row) {
+				$box = Mailbox::fromRow($row);
 				if ($count >= 20 || microtime(true) >= $deadline - 2) {
 					break;
 				}
@@ -71,15 +71,15 @@ final class ImapImportRunner
 	}
 
 
-	private function poll(Row $box, int &$count, float $deadline): void
+	private function poll(Mailbox $box, int &$count, float $deadline): void
 	{
 		$profile = $this->settings->decrypt($box);
 		$client = new ImapClient($deadline);
 		try {
 			$client->connect($profile['host'], $profile['username'], $profile['password'], $profile['folder']);
 			$validity = $client->getUidValidity();
-			$last = (int) $box->last_uid;
-			if ((int) $box->uidvalidity !== $validity) {
+			$last = (int) $box->lastUid;
+			if ((int) $box->uidValidity !== $validity) {
 				$last = 0;
 				$this->db->query('UPDATE mailboxes SET uidvalidity=?, last_uid=0 WHERE enabled=1 AND id=?', $validity, $box->id);
 			}
@@ -87,13 +87,13 @@ final class ImapImportRunner
 				if ($count >= 20 || microtime(true) >= $deadline - 2) {
 					break;
 				}
-				$raw = $client->fetch($uid);
-				$processed = $this->db->transaction(function () use ($box, $profile, $validity, $uid, $raw): bool {
-					if (!$this->db->fetchField('SELECT id FROM mailboxes WHERE enabled=1 AND id=? AND user_id=? FOR UPDATE', $box->id, $box->user_id)) {
+				$message = $client->fetch($uid);
+				$processed = $this->db->transaction(function () use ($box, $profile, $validity, $uid, $message): bool {
+					if (!$this->db->fetchField('SELECT id FROM mailboxes WHERE enabled=1 AND id=? AND user_id=? FOR UPDATE', $box->id, $box->owner)) {
 						return false;
 					}
-					$this->import->receive(IncomingEmail::fromImap((int) $box->user_id, "$box->id/$validity/$uid",
-						$profile['username'], $raw));
+					$this->import->receive(IncomingEmail::fromImap((int) $box->owner, "$box->id/$validity/$uid",
+						$profile['username'], $message->eml, $message->receivedAt));
 					$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=?', $uid, $box->id);
 					return true;
 				});

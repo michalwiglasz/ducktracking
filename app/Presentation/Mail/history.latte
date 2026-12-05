@@ -4,17 +4,26 @@
 {if $messages}
 	<div class="table-responsive">
 		<table class="table table-sm align-middle">
-			<thead><tr><th>Čas zpracování</th><th>Zpráva</th><th>Zdroj</th><th>Výsledek</th></tr></thead>
+			<thead><tr><th>Doručeno do schránky</th><th>Zpracováno</th><th>Zpráva</th><th>Zdroj</th><th>Výsledek</th></tr></thead>
 			<tbody>
 				<tr n:foreach="$messages as $message">
-					<td>{$message->processed_at->setTimezone($timezone)|date:'j. n. Y H:i:s'}</td>
+					<td>{if $message->receivedAt}{$message->receivedAt->setTimezone($timezone)|date:'j. n. Y H:i:s'}{else}—{/if}</td>
+					<td>{$message->processedAt->setTimezone($timezone)|date:'j. n. Y H:i:s'}</td>
 					<td class="text-break">
 						<div class="fw-semibold">{$message->subject ?? 'Předmět není dostupný'}</div>
-						<div class="small">Od: {$message->from_addresses ?? '—'}</div>
-						<div class="small">Komu: {$message->to_addresses ?? '—'}</div>
+						<div class="small">Od: {$message->fromAddresses ?? '—'}</div>
+						<div class="small">Komu: {$message->toAddresses ?? '—'}</div>
 					</td>
 					<td>{strtoupper($message->source)}</td>
-					<td>{DuckTracking\Model\Email\Inbound\DeliveryOutcome::from($message->outcome)->getLabel()}</td>
+					<td>
+						{$message->outcome->getLabel()}
+						<details n:if="$message->outcome === DuckTracking\Model\Email\Inbound\DeliveryOutcome::NeedsReview">
+							<summary>Jak zprávu zkontrolovat</summary>
+							<p class="mb-1">Ve schránce otevřete zprávu podle předmětu a času doručení. Automatický import z ní nedokázal jednoznačně určit údaje o zásilce.</p>
+							<a n:href="Shipment:import">Importovat původní avízo (.eml)</a><br>
+							<a n:href="Shipment:add">Zadat zásilku ručně</a>
+						</details>
+					</td>
 				</tr>
 			</tbody>
 		</table>

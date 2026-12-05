@@ -36,7 +36,7 @@ try {
 	$db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $first[0]->id);
 	$settings->save($a, '127.0.0.1', 'test@example.org', 'changed-password', 'inbox');
 	$row = $db->fetch('SELECT * FROM mailboxes WHERE id=?', $first[0]->id);
-	if ($row->last_uid !== 42 || str_contains($row->ciphertext, 'changed-password') || $settings->decrypt($row)['password'] !== 'changed-password') {
+	if ($row->last_uid !== 42 || str_contains($row->ciphertext, 'changed-password') || $settings->decrypt(DuckTracking\Model\Email\Inbound\Mailbox::fromRow($row))['password'] !== 'changed-password') {
 		throw new RuntimeException('Změna šifrovaných údajů nebo zachování kurzoru selhalo.');
 	}
 	$mailbox = 'test@example.org';
@@ -68,18 +68,18 @@ try {
 		throw new RuntimeException('Počet zpráv v historii musí odpovídat unikátním doručením vlastníka.');
 	}
 	foreach ($import->getHistory($b, 25, 0) as $entry) {
-		if ($entry->outcome !== DeliveryOutcome::SenderDenied->value) {
+		if ($entry->outcome !== DeliveryOutcome::SenderDenied) {
 			throw new RuntimeException('Cizí výsledek v historii příjmu.');
 		}
 	}
 	$subject = 'Připraveno <Test> 12345';
 	$eml = "From: Sender <sender@example.org>\r\nTo: one@example.org,\r\n two@example.org\r\nSubject: =?UTF-8?B?"
 		. base64_encode($subject) . "?=\r\n\r\nSubject: private body";
-	$message = IncomingEmail::fromImap($a, 'headers', $mailbox, $eml);
+	$message = IncomingEmail::fromImap($a, 'headers', $mailbox, $eml, new DateTimeImmutable('2026-10-25 02:15:00 +0200'));
 	$import->receive($message);
 	$matches = array_filter($import->getHistory($a, 25, 0), static fn($row) => $row->subject === 'Připraveno <Test> …');
 	$entry = array_shift($matches);
-	if ($entry?->from_addresses !== 'sender@example.org' || $entry->to_addresses !== 'one@example.org, two@example.org') {
+	if ($entry?->receivedAt?->format('Y-m-d H:i:s') !== '2026-10-25 00:15:00' || $entry->fromAddresses !== 'sender@example.org' || $entry->toAddresses !== 'one@example.org, two@example.org') {
 		throw new RuntimeException('Historie musí obsahovat dekódované vnější hlavičky.');
 	}
 	$sensitive = IncomingEmail::fromImap($a, 'pin', $mailbox, "Subject: PIN: SECRET\r\n\r\n");
@@ -100,7 +100,7 @@ try {
 			throw $e;
 		}
 	}
-	if (!$settings->forOwner($a)[0]->last_error_code || $db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $second[0]->id) !== null) {
+	if (!$settings->forOwner($a)[0]->lastErrorCode || $db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $second[0]->id) !== null) {
 		throw new RuntimeException('Ruční kontrola musí zpracovat pouze vybranou schránku.');
 	}
 	$settings->setEnabled($b, $first[0]->id, false);

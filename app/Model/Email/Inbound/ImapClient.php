@@ -66,25 +66,29 @@ final class ImapClient
 	}
 
 
-	public function fetch(int $uid): string
+	public function fetch(int $uid): ImapMessage
 	{
-		$this->write($this->nextTag() . ' UID FETCH ' . $uid . ' (BODY.PEEK[]<0.' . (\DuckTracking\Model\Email\EmailImport::MAX_BYTES + 1) . '>)');
-		$message = '';
+		$tag = $this->nextTag();
+		$this->write($tag . ' UID FETCH ' . $uid . ' (INTERNALDATE BODY.PEEK[]<0.' . (\DuckTracking\Model\Email\EmailImport::MAX_BYTES + 1) . '>)');
+		$message = null;
+		$receivedAt = null;
 		while (true) {
 			$line = $this->readLine();
+			if (preg_match('/\bINTERNALDATE "([^"]+)"/i', $line, $date)) {
+				$receivedAt = \DateTimeImmutable::createFromFormat('!j-M-Y H:i:s O', trim($date[1]));
+			}
 			if (preg_match('/\{(\d+)\}\r?\n$/', $line, $match)) {
 				if ((int) $match[1] > \DuckTracking\Model\Email\EmailImport::MAX_BYTES + 1) {
 					throw new RuntimeException('imap_literal_too_large');
 				}
 				$message = $this->readBytes((int) $match[1]);
-				$this->readLine();
 				continue;
 			}
-			if (preg_match('/^([A-Z0-9]+) (OK|NO|BAD)\b/i', $line, $match)) {
-				if ($match[2] !== 'OK') {
+			if (preg_match('/^' . $tag . ' (OK|NO|BAD)\b/i', $line, $match)) {
+				if (strtoupper($match[1]) !== 'OK' || !$receivedAt || $message === null) {
 					throw new RuntimeException('imap_fetch_failed');
 				}
-				return $message;
+				return new ImapMessage($message, $receivedAt);
 			}
 		}
 	}

@@ -15,6 +15,7 @@ final readonly class IncomingEmail
 		public string $deliveryId,
 		public ?string $forwarderAddress,
 		#[\SensitiveParameter] public string $eml,
+		public ?\DateTimeImmutable $receivedAt = null,
 	) {
 		if ($owner < 1 || !preg_match('~^[a-z0-9][a-z0-9._-]{0,63}$~D', $source) || $deliveryId === '') {
 			throw new InvalidArgumentException('Neplatná identita doručení.');
@@ -54,7 +55,7 @@ final readonly class IncomingEmail
 	}
 
 
-	public static function fromImap(int $owner, string $deliveryId, string $mailbox, #[\SensitiveParameter] string $eml): self
+	public static function fromImap(int $owner, string $deliveryId, string $mailbox, #[\SensitiveParameter] string $eml, ?\DateTimeImmutable $receivedAt = null): self
 	{
 		$message = (new MailMimeParser)->parse($eml, false);
 		$to = $message->getAllHeadersByName('To');
@@ -66,6 +67,6 @@ final readonly class IncomingEmail
 			}
 		}
 
-		return new self($owner, 'imap', $deliveryId, $address, $eml);
+		return new self($owner, 'imap', $deliveryId, $address, $eml, $receivedAt);
 	}
 }

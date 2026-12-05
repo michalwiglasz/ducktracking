@@ -28,7 +28,7 @@
 	<li n:foreach="$mailboxes as $box" class="list-group-item d-flex gap-2 justify-content-between align-items-center">
 		<span>
 			<strong>{$box->label}</strong>
-			{if $box->last_error_code}
+			{if $box->lastErrorCode}
 				<br>
 				<span class="badge text-bg-danger">Chyba při poslední kontrole</span>
 			{/if}

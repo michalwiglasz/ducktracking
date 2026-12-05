@@ -95,6 +95,7 @@ CREATE TABLE import_messages (
  to_addresses VARCHAR(1024) CHARACTER SET utf8mb4,
  source VARCHAR(64) CHARACTER SET ascii NOT NULL,
  outcome ENUM('created','updated','duplicate','sender_denied','too_large','needs_review') NOT NULL,
+ received_at DATETIME NULL,
  processed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  PRIMARY KEY(user_id,delivery_key),
  INDEX import_messages_history(user_id,processed_at,delivery_key),
