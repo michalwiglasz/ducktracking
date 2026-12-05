@@ -17,6 +17,7 @@ function showCodes(values) {
 
 toggle.addEventListener('click', async () => {
 	errorMessage.textContent = '';
+	errorMessage.classList.add('d-none');
 	if (toggle.getAttribute('aria-pressed') === 'true') {
 		showCodes(null);
 		return;
@@ -33,7 +34,10 @@ toggle.addEventListener('click', async () => {
 		if (!response.ok) throw new Error();
 		showCodes(await response.json());
 	} catch (error) {
-		if (error.name !== 'AbortError') errorMessage.textContent = 'Kódy se nepodařilo načíst. Zkuste to znovu.';
+		if (error.name !== 'AbortError') {
+			errorMessage.textContent = 'Chyba!';
+			errorMessage.classList.remove('d-none');
+		}
 	} finally {
 		toggle.disabled = false;
 	}

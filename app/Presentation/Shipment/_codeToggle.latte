@@ -1,6 +1,8 @@
-<button type="button" class="btn btn-outline-secondary" id="toggle-codes" aria-pressed="false"
-	data-url="{link codes, shipmentId: $shipmentId}">
-	<i class="bi bi-eye" aria-hidden="true"></i> <span>Zobrazit kódy</span>
-</button>
-<span id="codes-error" class="text-danger" role="alert"></span>
-<script defer src="{$basePath}/pickup-codes.js"></script>
+<div class="d-flex flex-column align-items-center gap-1">
+	<button type="button" class="btn btn-outline-secondary" id="toggle-codes" aria-pressed="false"
+		data-url="{link codes, shipmentId: $shipmentId}">
+		<i class="bi bi-eye" aria-hidden="true"></i> <span>Zobrazit kódy</span>
+	</button>
+	<div id="codes-error" class="text-danger d-none" role="alert"></div>
+	<script defer src="{$basePath}/pickup-codes.js"></script>
+</div>
