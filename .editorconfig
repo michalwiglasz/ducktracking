@@ -1,0 +1,33 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{php,js,css,neon,latte}]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+[*.{json,sql}]
+indent_style = space
+indent_size = 4
+
+[*.{yaml,yml}]
+indent_style = space
+indent_size = 2
+
+[migrations/001_initial.sql]
+indent_size = 1
+
+# Distribuované knihovny, grafické podklady a binární soubory.
+[{www/bootstrap/**,www/bootstrap-icons/**,**/*.svg,**/*.ico,**/*.png}]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+indent_style = unset
+indent_size = unset
+tab_width = unset

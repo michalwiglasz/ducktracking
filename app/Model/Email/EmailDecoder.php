@@ -5,5 +5,5 @@ namespace DuckTracking\Model\Email;
 
 interface EmailDecoder
 {
-    public function decode(string $eml): ?EmailMessage;
+	public function decode(string $eml): ?EmailMessage;
 }

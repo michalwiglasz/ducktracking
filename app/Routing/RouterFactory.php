@@ -7,16 +7,16 @@ use Nette\Application\Routers\RouteList;
 
 final class RouterFactory
 {
-    public static function create(): RouteList
-    {
-        $routes = new RouteList;
-        $routes->addRoute('', 'Shipment:default');
-        $routes->addRoute('cron/import', 'Cron:import');
-        $routes->addRoute('mail[/<action>]', 'Mail:default');
-        $routes->addRoute('login', 'Sign:default');
-        $routes->addRoute('logout', 'Sign:out');
-        $routes->addRoute('shipments/<id [1-9][0-9]*>[/<action>]', 'Shipment:detail');
-        $routes->addRoute('shipments/<action>', 'Shipment:');
-        return $routes;
-    }
+	public static function create(): RouteList
+	{
+		$routes = new RouteList;
+		$routes->addRoute('', 'Shipment:default');
+		$routes->addRoute('cron/import', 'Cron:import');
+		$routes->addRoute('mail[/<action>]', 'Mail:default');
+		$routes->addRoute('login', 'Sign:default');
+		$routes->addRoute('logout', 'Sign:out');
+		$routes->addRoute('shipments/<id [1-9][0-9]*>[/<action>]', 'Shipment:detail');
+		$routes->addRoute('shipments/<action>', 'Shipment:');
+		return $routes;
+	}
 }

@@ -7,49 +7,49 @@ use DomainException;
 
 abstract class Carrier
 {
-    public const SupportsPickupQrCode = false;
+	public const SupportsPickupQrCode = false;
 
-    /** @param list<string> $trackingHosts */
-    protected function __construct(
-        public readonly string $code,
-        public readonly string $label,
-        private readonly array $trackingHosts,
-        private readonly ?string $trackingPrefix = null,
-    ) {}
+	/** @param list<string> $trackingHosts */
+	protected function __construct(
+		public readonly string $code,
+		public readonly string $label,
+		private readonly array $trackingHosts,
+		private readonly ?string $trackingPrefix = null,
+	) {}
 
-    public function trackingUrl(?string $provided, ?string $number, ?string $orderReference = null): ?string
-    {
-        if ($provided !== null && $provided !== '') {
-            return $provided;
-        }
-        if ($this->trackingPrefix === null || !preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/D', $number ?? '')) {
-            return null;
-        }
-        return $this->trackingPrefix . rawurlencode($number);
-    }
+	public function trackingUrl(?string $provided, ?string $number, ?string $orderReference = null): ?string
+	{
+		if ($provided !== null && $provided !== '') {
+			return $provided;
+		}
+		if ($this->trackingPrefix === null || !preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/D', $number ?? '')) {
+			return null;
+		}
+		return $this->trackingPrefix . rawurlencode($number);
+	}
 
-    public function pickupQrCodeContents(?string $pickupCode): ?string
-    {
-        return null;
-    }
+	public function pickupQrCodeContents(?string $pickupCode): ?string
+	{
+		return null;
+	}
 
-    public function validateReference(string $number, string $order): void
-    {
-        if ($number === '') {
-            throw new DomainException('Vyplňte číslo zásilky.');
-        }
-    }
+	public function validateReference(string $number, string $order): void
+	{
+		if ($number === '') {
+			throw new DomainException('Vyplňte číslo zásilky.');
+		}
+	}
 
-    final public function validateTrackingUrl(string $url): void
-    {
-        if ($url === '') {
-            return;
-        }
-        $parts = parse_url($url);
-        if (!filter_var($url, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? '') !== 'https'
-            || !in_array(strtolower($parts['host'] ?? ''), $this->trackingHosts, true)
-            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || str_contains($url, '\\')) {
-            throw new DomainException('Zadejte HTTPS odkaz na podporovanou doménu dopravce.');
-        }
-    }
+	final public function validateTrackingUrl(string $url): void
+	{
+		if ($url === '') {
+			return;
+		}
+		$parts = parse_url($url);
+		if (!filter_var($url, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? '') !== 'https'
+			|| !in_array(strtolower($parts['host'] ?? ''), $this->trackingHosts, true)
+			|| isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || str_contains($url, '\\')) {
+			throw new DomainException('Zadejte HTTPS odkaz na podporovanou doménu dopravce.');
+		}
+	}
 }

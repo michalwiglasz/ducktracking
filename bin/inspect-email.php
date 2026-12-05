@@ -7,7 +7,7 @@ use DuckTracking\Model\Email\EmailParser;
 require dirname(__DIR__) . '/vendor/autoload.php';
 $notice = Bootstrap::boot()->getByType(EmailParser::class)->parse(stream_get_contents(STDIN));
 if (!$notice) {
-    fwrite(STDERR, "Neznámá šablona nebo nejednoznačná zásilka.\n");
-    exit(1);
+	fwrite(STDERR, "Neznámá šablona nebo nejednoznačná zásilka.\n");
+	exit(1);
 }
 printf("%s | %s | %s\n", $notice->carrier, $notice->eventKind, $notice->status?->label() ?? 'Beze změny fáze');

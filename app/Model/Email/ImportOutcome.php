@@ -5,7 +5,7 @@ namespace DuckTracking\Model\Email;
 
 enum ImportOutcome
 {
-    case Created;
-    case Updated;
-    case AlreadyImported;
+	case Created;
+	case Updated;
+	case AlreadyImported;
 }

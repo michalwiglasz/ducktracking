@@ -1,11 +1,10 @@
 <form id="email-import" action="{link import}" method="post" enctype="multipart/form-data" n:attr="hidden: $overview" class="card card-body gap-3">
-    <div>
-        <label for="import-email-file" class="form-label">Avízo dopravce (.eml)</label>
-        <input id="import-email-file" type="file" name="email" accept=".eml,message/rfc822" class="form-control" aria-describedby="email-help" required>
-        <div id="email-help" class="form-text">Podporovaná jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny a vlastní dopravy Alzy do 2 MB. Soubor můžete také přetáhnout na stránku.</div>
-    </div>
-    <button class="btn btn-primary align-self-start"><i class="bi bi-envelope-arrow-up" aria-hidden="true"></i> Importovat email</button>
+	<div>
+		<label for="import-email-file" class="form-label">Avízo dopravce (.eml)</label>
+		<input id="import-email-file" type="file" name="email" accept=".eml,message/rfc822" class="form-control" aria-describedby="email-help" required>
+		<div id="email-help" class="form-text">Podporovaná jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny a vlastní dopravy Alzy do 2 MB. Soubor můžete také přetáhnout na stránku.</div>
+	</div>
+	<button class="btn btn-primary align-self-start"><i class="bi bi-envelope-arrow-up" aria-hidden="true"></i> Importovat email</button>
 </form>
 <div id="email-drop-hint" hidden class="position-fixed top-50 start-50 translate-middle alert alert-primary shadow pe-none z-3" role="status">Puštěním souboru .eml spustíte import.</div>
 <div id="email-drop-error" hidden class="alert alert-danger mt-3" role="alert"></div>
-
