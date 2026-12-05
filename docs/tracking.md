@@ -67,3 +67,11 @@ Kontrola zahrnula odkazy 19 místních zásilek, bez přihlášení, bez JavaScr
 | Alza | 3 | HTTP 403 při anonymním požadavku. Údaje vlastní dopravy z těchto odpovědí získat nešly. |
 
 Pro první implementaci připadá v úvahu Zásilkovna. Ověřit shodu zásilky a aktuálního stavu, datum uložení převést na konec místního dne podle pravidel aplikace. Hodnota `canProlong` sama nedokládá provedené prodloužení. Při neznámé struktuře, stavu nebo nedostupnosti zachovat uložené údaje. Vzorek dokládá dvě konkrétní hodnoty stavu, další vyžadují samostatné ověření.
+
+### Kontrola po spuštění JavaScriptu v prohlížeči
+
+Při druhém měření Chrome anonymně otevřel odkazy z evidence. Umožněné byly požadavky na domény příslušného dopravce. Automatické sledování na hostingu zůstává předmětem návrhu.
+
+- **Balíkovna (4/4):** JavaScript po načtení HTML požádal o `/o/cpb/package/{číslo}`. U všech čtyř zásilek prohlížeč zobrazil odpovídající číslo, stavový nadpis „DORUČENÝ“ a historii. Pro automatické potvrzení lze použít detail konkrétní zásilky. Případná přímá integrace musí ověřit strukturu datové odpovědi a chování při neznámém čísle.
+- **PPL (3/3):** Evidované odkazy otevřely obecný portál. Ve vykresleném textu žádné z čísel nebylo a pozorované požadavky načítaly obsah portálu. U jednoho čísla jsme vyzkoušeli i formulář s parametry `form=track-and-trace&shipmentId=…`, se stejným výsledkem. Příčinu se nepodařilo určit.
+- **DPD (3/3):** V prohlížeči spojení u všech tří evidovaných odkazů skončilo chybou `ERR_CONNECTION_RESET`. Dostupnost samotných záznamů v myDPD zůstává neověřená.
