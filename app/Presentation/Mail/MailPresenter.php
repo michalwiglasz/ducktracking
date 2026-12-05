@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Presentation\Mail;
 
 use DomainException;
+use DuckTracking\Model\Email\Inbound\ImapImportRunner;
 use DuckTracking\Model\Email\Inbound\MailboxSettings;
 use DuckTracking\Model\Email\Inbound\AllowedForwarders;
 use DuckTracking\Presentation\BasePresenter;
@@ -11,7 +12,7 @@ use Nette\Application\UI\Form;
 
 final class MailPresenter extends BasePresenter
 {
-	public function __construct(private AllowedForwarders $forwarders, private MailboxSettings $mailboxes)
+	public function __construct(private AllowedForwarders $forwarders, private MailboxSettings $mailboxes, private ImapImportRunner $runner)
 	{
 	}
 
@@ -69,6 +70,26 @@ final class MailPresenter extends BasePresenter
 			$this->redirect('default');
 		};
 		return $form;
+	}
+
+
+	public function actionCheck(int $id): void
+	{
+		$this->requirePost();
+		try {
+			$count = $this->runner->checkMailbox((int) $this->getUser()->getId(), $id);
+			$message = match ($count) {
+				null => 'Právě probíhá jiná kontrola pošty. Zkuste to za chvíli.',
+				0 => 'Ve schránce nejsou nové zprávy.',
+				default => "Počet zpracovaných zpráv: $count.",
+			};
+		} catch (DomainException $e) {
+			$this->error($e->getMessage(), 404);
+		} catch (\RuntimeException) {
+			$message = 'Kontrola schránky selhala. Zkuste to znovu nebo ověřte nastavení IMAP.';
+		}
+		$this->flashMessage($message);
+		$this->redirect('default');
 	}
 
 

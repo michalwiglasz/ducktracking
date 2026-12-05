@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Email\Inbound;
 
+use DomainException;
 use Nette\Database\Connection;
 use Nette\Database\Row;
 use RuntimeException;
@@ -17,6 +18,18 @@ final class ImapImportRunner
 
 	public function run(): ?int
 	{
+		return $this->runBatch(null, null);
+	}
+
+
+	public function checkMailbox(int $owner, int $mailboxId): ?int
+	{
+		return $this->runBatch($owner, $mailboxId);
+	}
+
+
+	private function runBatch(?int $owner, ?int $mailboxId): ?int
+	{
 		$deadline = microtime(true) + 18;
 		$lock = 'ducktracking-imap-import';
 		if (!$this->db->fetchField('SELECT GET_LOCK(?, 0)', $lock)) {
@@ -26,8 +39,15 @@ final class ImapImportRunner
 		$count = 0;
 		$failed = false;
 		try {
-			$this->db->query('DELETE FROM shipment_pickup_credentials WHERE expires_at <= UTC_TIMESTAMP() LIMIT 50');
-			$boxes = $this->db->fetchAll('SELECT * FROM mailboxes ORDER BY last_attempt_at, id LIMIT 20');
+			if ($owner === null) {
+				$this->db->query('DELETE FROM shipment_pickup_credentials WHERE expires_at <= UTC_TIMESTAMP() LIMIT 50');
+				$boxes = $this->db->fetchAll('SELECT * FROM mailboxes ORDER BY last_attempt_at, id LIMIT 20');
+			} else {
+				$boxes = $this->db->fetchAll('SELECT * FROM mailboxes WHERE user_id = ? AND id = ?', $owner, $mailboxId);
+				if (!$boxes) {
+					throw new DomainException('Schránka nebyla nalezena.');
+				}
+			}
 			foreach ($boxes as $box) {
 				if ($count >= 20 || microtime(true) >= $deadline - 2) {
 					break;

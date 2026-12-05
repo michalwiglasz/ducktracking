@@ -6,6 +6,7 @@ use DuckTracking\Model\Email\Inbound\AllowedForwarders;
 use DuckTracking\Model\Email\Inbound\AutomaticEmailImport;
 use DuckTracking\Model\Email\Inbound\DeliveryOutcome;
 use DuckTracking\Model\Email\Inbound\IncomingEmail;
+use DuckTracking\Model\Email\Inbound\ImapImportRunner;
 use DuckTracking\Model\Email\Inbound\MailboxSettings;
 use Nette\Database\Connection;
 
@@ -25,7 +26,7 @@ try {
 	$a = $owners['first'];
 	$b = $owners['second'];
 	foreach ([$a, $b, $a] as $owner) {
-		$settings->save($owner, 'imap.example.org', 'test@example.org', 'synthetic-password', 'INBOX');
+		$settings->save($owner, '127.0.0.1', 'test@example.org', 'synthetic-password', 'INBOX');
 	}
 	$first = $settings->active($a);
 	$second = $settings->active($b);
@@ -33,7 +34,7 @@ try {
 		throw new RuntimeException('Nesprávné přiřazení schránek.');
 	}
 	$db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $first[0]->id);
-	$settings->save($a, 'imap.example.org', 'test@example.org', 'changed-password', 'inbox');
+	$settings->save($a, '127.0.0.1', 'test@example.org', 'changed-password', 'inbox');
 	$row = $db->fetch('SELECT * FROM mailboxes WHERE id=?', $first[0]->id);
 	if ($row->last_uid !== 42 || str_contains($row->ciphertext, 'changed-password') || $settings->decrypt($row)['password'] !== 'changed-password') {
 		throw new RuntimeException('Změna šifrovaných údajů nebo zachování kurzoru selhalo.');
@@ -62,6 +63,23 @@ try {
 				throw new RuntimeException("Nesprávné vyhodnocení hlaviček ve vzorku $index.");
 			}
 		}
+	}
+	$runner = $container->getByType(ImapImportRunner::class);
+	try {
+		$runner->checkMailbox($b, $first[0]->id);
+		throw new LogicException('Kontrola cizí schránky měla být odmítnuta.');
+	} catch (DomainException) {
+	}
+	try {
+		$runner->checkMailbox($a, $first[0]->id);
+		throw new LogicException('Lokální adresa IMAP měla být odmítnuta.');
+	} catch (RuntimeException $e) {
+		if ($e->getMessage() !== 'imap_import_failed') {
+			throw $e;
+		}
+	}
+	if (!$settings->active($a)[0]->last_error_code || $db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $second[0]->id) !== null) {
+		throw new RuntimeException('Ruční kontrola musí zpracovat pouze vybranou schránku.');
 	}
 	$settings->disable($b, $first[0]->id);
 	$settings->disable($b, $second[0]->id);

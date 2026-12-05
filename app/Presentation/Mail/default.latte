@@ -19,6 +19,9 @@
 	<li n:foreach="$mailboxes as $box" class="list-group-item">
 		<strong>{$box->label}</strong>
 		<span n:if="$box->last_error_code" class="text-danger">Poslední kontrola selhala.</span>
+		<form method="post" action="{link check, id: $box->id}" class="d-inline">
+			<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Zkontrolovat</button>
+		</form>
 		<form method="post" action="{link disable, id: $box->id}" class="d-inline">
 			<button class="btn btn-sm btn-outline-secondary">Vypnout příjem</button>
 		</form>
