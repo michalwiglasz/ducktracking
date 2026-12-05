@@ -14,15 +14,14 @@ final class CronPresenter extends Presenter
 	}
 
 
-	public function actionImport(): void
+	public function actionImport(string $token): void
 	{
 		$this->getHttpResponse()->setHeader('Cache-Control', 'no-store');
 		$this->getHttpResponse()->setHeader('Content-Type', 'text/plain; charset=UTF-8');
 		if (!$this->getHttpRequest()->isMethod('GET')) {
 			$this->error('Method not allowed', 405);
 		}
-		$token = $this->getHttpRequest()->getQuery('token');
-		if (!is_string($token) || $this->cronToken === '' || !hash_equals($this->cronToken, $token)) {
+		if (!$token || $this->cronToken === '' || !hash_equals($this->cronToken, $token)) {
 			$this->error('Forbidden', 403);
 		}
 		try {
