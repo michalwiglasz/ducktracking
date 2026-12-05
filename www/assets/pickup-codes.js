@@ -22,10 +22,8 @@
 			}
 		} else {
 			toggleToggle(toggle, visible);
-			if (visible && mainToggle) {
-				toggleToggle(mainToggle, true);
-			}
 		}
+		toggleMainToggle();
 	}
 
 	function toggleToggle(toggle, visible)
@@ -33,6 +31,11 @@
 		toggle.setAttribute('aria-pressed', String(visible));
 		toggle.querySelector('span').textContent = visible ? 'Skrýt kódy' : 'Zobrazit kódy';
 		toggle.querySelector('i').className = visible ? 'bi bi-eye-slash' : 'bi bi-eye';
+	}
+
+	function toggleMainToggle() {
+		let allHidden = Array.from(codes).every(c => c.textContent === c.dataset.mask);
+		toggleToggle(mainToggle, !allHidden);
 	}
 
 	for (const toggle of toggles) {
