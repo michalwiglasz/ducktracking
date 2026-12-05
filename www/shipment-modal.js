@@ -4,7 +4,7 @@
 	const modal = document.getElementById('shipment-modal');
 	const form = modal.querySelector('form');
 	const result = modal.querySelector('[data-result]');
-	const titles = {qr: 'Výdejní QR kód', receive: 'Potvrdit doručení?', delete: 'Smazat zásilku?'};
+	const titles = {qr: 'QR kód', receive: 'Potvrdit doručení?', delete: 'Smazat zásilku?'};
 	let pending;
 
 	function clear() {
@@ -19,6 +19,7 @@
 	modal.addEventListener('show.bs.modal', async event => {
 		clear();
 		const {action, description, url} = event.relatedTarget.dataset;
+		modal.classList.toggle('pickup-qr', action === 'qr');
 		modal.querySelector('.modal-title').textContent = titles[action];
 		modal.querySelector('[data-description]').textContent = description;
 		if (action !== 'qr') {
@@ -45,12 +46,19 @@
 			const qr = document.createElement('img');
 			qr.src = image;
 			qr.alt = 'QR kód pro vyzvednutí';
-			qr.className = 'img-fluid';
-			const pin = document.createElement('pre');
-			pin.className = 'fs-4 text-break mb-0';
-			pin.style.whiteSpace = 'pre-wrap';
-			pin.textContent = code;
-			result.replaceChildren(qr, pin);
+			qr.className = 'pickup-qr-image img-fluid';
+			const pin = document.createElement('div');
+			pin.className = 'pickup-qr-pin d-flex flex-wrap justify-content-center gap-1';
+			pin.setAttribute('aria-hidden', 'true');
+			for (const character of code) {
+				const tile = document.createElement('span');
+				tile.textContent = character;
+				pin.append(tile);
+			}
+			const readable = document.createElement('span');
+			readable.className = 'visually-hidden';
+			readable.textContent = 'Výdejní kód: ' + code;
+			result.replaceChildren(qr, pin, readable);
 		} catch {
 			if (!controller.signal.aborted) result.textContent = 'QR kód se nepodařilo načíst. Zavřete okno a zkuste to znovu.';
 		}
