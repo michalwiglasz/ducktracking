@@ -29,7 +29,9 @@ unset duck_password
 
 Přímé spuštění hostitelským PHP vyžaduje databázi dostupnou z daného terminálu. Název služby db funguje uvnitř sítě Compose.
 
-Otevřete [lokální přehled](http://127.0.0.1:8083/). Na hostingu nastavte document root na www, HTTPS a podporu mod_rewrite pro www/.htaccess.
+Na počítači otevřete [lokální přehled](http://127.0.0.1:8083/). Z mobilu na stejné Wi-Fi otevřete `http://<IPv4 adresa počítače>:8083/`. Docker publikuje web na všech IPv4 rozhraních počítače, proto toto vývojové nastavení používejte v důvěryhodné síti.
+
+Na hostingu nastavte document root na www, HTTPS a podporu mod_rewrite pro www/.htaccess.
 
 ## Testy
 
