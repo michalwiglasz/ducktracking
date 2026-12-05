@@ -25,3 +25,7 @@ Společná část fáze 4 je implementovaná a otestovaná se syntetickými doru
 | GLS | Příslib budoucího PINu, skutečná výzva s PINem a potvrzení převzetí vedou ke třem odpovídajícím stavům. |
 
 U všech služeb ověřit proklik pouze při doložené URL. Při uzavření zásilky zůstane historie a přestane se zobrazovat výdejní kód. Konkrétní pole, povolené přechody a pokrytí šablon popisují [datový model](databaze.md), [číselník stavů](stavy.md), [architektura](architektura.md) a [rozbor avíz](tracking.md).
+
+## Další etapa po prvním nasazení
+
+[Plán webového trackingu](web-tracking.md) popisuje samostatný URL cron, dvojice fetcher/parser pro PPL, Zásilkovnu a Balíkovnu, společný zápis s e-mailem a novou migraci po v1.0.0.
