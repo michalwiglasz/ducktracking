@@ -91,6 +91,8 @@ CREATE TABLE import_messages (
  user_id BIGINT UNSIGNED NOT NULL,
  delivery_key BINARY(32) NOT NULL,
  mailbox_id BIGINT UNSIGNED NULL,
+ shipment_id BIGINT UNSIGNED NULL,
+ FOREIGN KEY (shipment_id) REFERENCES shipments(id) ON DELETE SET NULL,
  subject VARCHAR(512) CHARACTER SET utf8mb4,
  from_addresses VARCHAR(1024) CHARACTER SET utf8mb4,
  to_addresses VARCHAR(1024) CHARACTER SET utf8mb4,

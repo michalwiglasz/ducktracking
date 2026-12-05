@@ -86,6 +86,25 @@ try {
 	if (str_contains($sensitive->getHistoryHeaders()['subject'], 'SECRET')) {
 		throw new RuntimeException('Výdejní kód v předmětu historie.');
 	}
+	$notice = "From: support@ppl.cz\r\nTo: $allowed\r\nDate: Tue, 9 Jun 2026 10:00:00 +0000\r\n"
+		. "Subject: Převzali jsme vaši zásilku\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nČíslo zásilky: 0004567";
+	foreach ([DeliveryOutcome::Created, DeliveryOutcome::Updated, DeliveryOutcome::Duplicate] as $expected) {
+		if ($expected === DeliveryOutcome::Updated) {
+			$notice = str_replace('Převzali jsme vaši zásilku', 'Vaši zásilku budeme dnes doručovat', $notice);
+		}
+		if ($import->receive(IncomingEmail::fromImap($a, $expected->value, $mailbox, $notice)) !== $expected) {
+			throw new RuntimeException('Nesprávný výsledek importu syntetické zásilky.');
+		}
+	}
+	$id = $db->fetchField('SELECT id FROM shipments WHERE user_id=? AND tracking_key=?', $a, '0004567');
+	$linked = array_filter($import->getHistory($a, 25, 0), static fn($entry) => $entry->shipmentId !== null);
+	if (!$id || count($linked) !== 3 || array_unique(array_column($linked, 'shipmentId')) !== [$id]) {
+		throw new RuntimeException('Historie musí odkazovat na tutéž zásilku při přidání, aktualizaci i duplicitě.');
+	}
+	$db->query('DELETE FROM shipments WHERE user_id=? AND id=?', $a, $id);
+	if (count($import->getHistory($a, 25, 0)) !== 14 || array_filter(array_column($import->getHistory($a, 25, 0), 'shipmentId'))) {
+		throw new RuntimeException('Historie musí po smazání zásilky zůstat bez odkazu.');
+	}
 	$runner = $container->getByType(ImapImportRunner::class);
 	try {
 		$runner->checkMailbox($b, $first[0]->id);

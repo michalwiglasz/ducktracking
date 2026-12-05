@@ -42,9 +42,9 @@ final class EmailImport
                 $row->id, $eventKey)) {
                 if (($row->label ?? '') === '' && $notice->label !== null) {
                     $this->db->query('UPDATE shipments SET label = ? WHERE id = ?', $notice->label, $row->id);
-                    return new ImportResult(ImportOutcome::Updated, $notice->carrier, $reference, $row->sender);
+                    return new ImportResult(ImportOutcome::Updated, $row->id, $notice->carrier, $reference, $row->sender);
                 }
-                return new ImportResult(ImportOutcome::AlreadyImported, $notice->carrier, $reference, $row->sender);
+                return new ImportResult(ImportOutcome::AlreadyImported, $row->id, $notice->carrier, $reference, $row->sender);
             }
             $at = $notice->sentAt ?? new DateTimeImmutable;
             $timing = [
@@ -103,6 +103,7 @@ final class EmailImport
             }
             return new ImportResult(
                 $row ? ImportOutcome::Updated : ImportOutcome::Created,
+                $id,
                 $notice->carrier,
                 $reference,
                 $current ? ($values['sender'] ?? null) : $row->sender,

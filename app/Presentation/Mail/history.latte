@@ -18,6 +18,7 @@
 					</td>
 					<td>
 						{$message->outcome->getLabel()}
+						<div n:if="$message->shipmentId"><a n:href="Shipment:detail, id: $message->shipmentId">Detail zásilky</a></div>
 						<details n:if="$message->outcome === DuckTracking\Model\Email\Inbound\DeliveryOutcome::NeedsReview">
 							<summary>Jak zprávu zkontrolovat</summary>
 							<p class="mb-1">Ve schránce otevřete zprávu podle předmětu a času doručení. Automatický import z ní nedokázal jednoznačně určit údaje o zásilce.</p>
