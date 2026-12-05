@@ -22,6 +22,38 @@ final readonly class IncomingEmail
 	}
 
 
+	public function getHistoryHeaders(): array
+	{
+		// Read only the outer header block, including for rejected or oversized deliveries.
+		$prefix = substr($this->eml, 0, 65536);
+		[$headers] = preg_split('/\r\n\r\n|\n\n|\r\r/', $prefix, 2);
+		$message = (new MailMimeParser)->parse($headers . "\r\n\r\n", false);
+		$subject = trim(preg_replace('/[\p{C}\s]+/u', ' ', $message->getHeaderValue('Subject') ?? '') ?? '');
+		if (preg_match('/\b(pin|k[oó]d|heslo|password|passcode|code)\b/iu', $subject)) {
+			$subject = 'Předmět může obsahovat výdejní kód';
+		} else {
+			$subject = preg_replace_callback('/[\p{L}\p{N}_-]+/u',
+				static fn(array $token) => preg_match('/\p{N}/u', $token[0]) ? '…' : $token[0], $subject);
+		}
+		$result = ['subject' => $subject === '' ? null : mb_substr($subject, 0, 512)];
+		foreach (['From' => 'from_addresses', 'To' => 'to_addresses'] as $name => $column) {
+			$addresses = [];
+			foreach ($message->getAllHeadersByName($name) as $header) {
+				if ($header instanceof AddressHeader) {
+					foreach ($header->getAddresses() as $part) {
+						$email = $part->getEmail();
+						if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+							$addresses[] = $email;
+						}
+					}
+				}
+			}
+			$result[$column] = $addresses ? mb_strimwidth(implode(', ', array_unique($addresses)), 0, 1024, '…') : null;
+		}
+		return $result;
+	}
+
+
 	public static function fromImap(int $owner, string $deliveryId, string $mailbox, #[\SensitiveParameter] string $eml): self
 	{
 		$message = (new MailMimeParser)->parse($eml, false);

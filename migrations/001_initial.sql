@@ -90,6 +90,9 @@ CREATE TABLE allowed_forwarders (
 CREATE TABLE import_messages (
  user_id BIGINT UNSIGNED NOT NULL,
  delivery_key BINARY(32) NOT NULL,
+ subject VARCHAR(512) CHARACTER SET utf8mb4,
+ from_addresses VARCHAR(1024) CHARACTER SET utf8mb4,
+ to_addresses VARCHAR(1024) CHARACTER SET utf8mb4,
  source VARCHAR(64) CHARACTER SET ascii NOT NULL,
  outcome ENUM('created','updated','duplicate','sender_denied','too_large','needs_review') NOT NULL,
  processed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

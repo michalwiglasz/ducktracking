@@ -39,7 +39,7 @@ final class AutomaticEmailImport
 				'delivery_key' => $key,
 				'source' => $message->source,
 				'outcome' => $outcome->value,
-			]);
+			] + $message->getHistoryHeaders());
 			return $outcome;
 		});
 	}
@@ -53,7 +53,7 @@ final class AutomaticEmailImport
 
 	public function getHistory(int $owner, int $limit, int $offset): array
 	{
-		return $this->db->fetchAll('SELECT processed_at, source, outcome FROM import_messages WHERE user_id = ?
+		return $this->db->fetchAll('SELECT processed_at, source, outcome, subject, from_addresses, to_addresses FROM import_messages WHERE user_id = ?
 			ORDER BY processed_at DESC, delivery_key DESC LIMIT ? OFFSET ?', $owner, $limit, $offset);
 	}
 

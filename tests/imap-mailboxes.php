@@ -72,6 +72,20 @@ try {
 			throw new RuntimeException('Cizí výsledek v historii příjmu.');
 		}
 	}
+	$subject = 'Připraveno <Test> 12345';
+	$eml = "From: Sender <sender@example.org>\r\nTo: one@example.org,\r\n two@example.org\r\nSubject: =?UTF-8?B?"
+		. base64_encode($subject) . "?=\r\n\r\nSubject: private body";
+	$message = IncomingEmail::fromImap($a, 'headers', $mailbox, $eml);
+	$import->receive($message);
+	$matches = array_filter($import->getHistory($a, 25, 0), static fn($row) => $row->subject === 'Připraveno <Test> …');
+	$entry = array_shift($matches);
+	if ($entry?->from_addresses !== 'sender@example.org' || $entry->to_addresses !== 'one@example.org, two@example.org') {
+		throw new RuntimeException('Historie musí obsahovat dekódované vnější hlavičky.');
+	}
+	$sensitive = IncomingEmail::fromImap($a, 'pin', $mailbox, "Subject: PIN: SECRET\r\n\r\n");
+	if (str_contains($sensitive->getHistoryHeaders()['subject'], 'SECRET')) {
+		throw new RuntimeException('Výdejní kód v předmětu historie.');
+	}
 	$runner = $container->getByType(ImapImportRunner::class);
 	try {
 		$runner->checkMailbox($b, $first[0]->id);
