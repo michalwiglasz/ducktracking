@@ -1,0 +1,89 @@
+<?php
+declare(strict_types=1);
+
+namespace DuckTracking\Model\Email\Inbound;
+
+use Nette\Database\Connection;
+use Nette\Database\Row;
+use RuntimeException;
+use Throwable;
+
+final class ImapImportRunner
+{
+	public function __construct(private Connection $db, private AutomaticEmailImport $import, private array $config)
+	{
+	}
+
+
+	public function run(): ?int
+	{
+		$deadline = microtime(true) + 18;
+		$lock = 'ducktracking-imap-import';
+		if (!$this->db->fetchField('SELECT GET_LOCK(?, 0)', $lock)) {
+			return null;
+		}
+
+		$count = 0;
+		$failed = false;
+		try {
+			$this->db->query('DELETE FROM shipment_pickup_credentials WHERE expires_at <= UTC_TIMESTAMP() LIMIT 50');
+			$boxes = $this->db->fetchAll('SELECT * FROM mailboxes ORDER BY last_attempt_at, id LIMIT 20');
+			foreach ($boxes as $box) {
+				if ($count >= 20 || microtime(true) >= $deadline - 2) {
+					break;
+				}
+				$this->db->query('UPDATE mailboxes SET last_attempt_at=UTC_TIMESTAMP() WHERE id=?', $box->id);
+				try {
+					$this->poll($box, $count, $deadline);
+					$this->db->query('UPDATE mailboxes SET last_success_at=UTC_TIMESTAMP(), last_error_code=NULL WHERE id=?', $box->id);
+				} catch (Throwable) {
+					$failed = true;
+					$this->db->query('UPDATE mailboxes SET last_error_code=? WHERE id=?', 'imap_import_failed', $box->id);
+				}
+			}
+			if ($failed) {
+				throw new RuntimeException('imap_import_failed');
+			}
+			return $count;
+		} finally {
+			$this->db->fetchField('SELECT RELEASE_LOCK(?)', $lock);
+		}
+	}
+
+
+	private function poll(Row $box, int &$count, float $deadline): void
+	{
+		$profile = $this->config[$box->config_key] ?? [];
+		if (($profile['owner'] ?? null) !== (int) $box->user_id || !isset($profile['folders'][$box->folder])
+			|| preg_match('/[\r\n\x00]/', $box->folder)) {
+			throw new RuntimeException('imap_configuration_missing');
+		}
+		$client = new ImapClient($deadline);
+		try {
+			$client->connect($profile['host'], $profile['username'], $profile['password'], $box->folder);
+			$validity = $client->getUidValidity();
+			$last = (int) $box->last_uid;
+			if ((int) $box->uidvalidity !== $validity) {
+				$last = 0;
+				$this->db->query('UPDATE mailboxes SET uidvalidity=?, last_uid=0 WHERE id=?', $validity, $box->id);
+			}
+			foreach ($client->searchAfter($last) as $uid) {
+				if ($count >= 20 || microtime(true) >= $deadline - 2) {
+					break;
+				}
+				$raw = $client->fetch($uid);
+				$this->db->transaction(function () use ($box, $profile, $validity, $uid, $raw): void {
+					if (!$this->db->fetchField('SELECT id FROM mailboxes WHERE id=? AND user_id=? FOR UPDATE', $box->id, $box->user_id)) {
+						throw new RuntimeException('imap_mailbox_removed');
+					}
+					$this->import->receive(new IncomingEmail((int) $box->user_id, 'imap', "$box->id/$validity/$uid",
+						$profile['folders'][$box->folder], $raw));
+					$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=?', $uid, $box->id);
+				});
+				$count++;
+			}
+		} finally {
+			$client->close();
+		}
+	}
+}

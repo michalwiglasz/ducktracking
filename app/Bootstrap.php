@@ -46,6 +46,8 @@ final class Bootstrap
             'dbUser' => $local['db_user'],
             'dbPassword' => $local['db_password'],
             'secretKey' => $key,
+            'cronToken' => $local['cron_token'] ?? '',
+            'imapConfig' => $local['imap'] ?? [],
         ]);
         $config->addConfig($root . '/config/services.neon');
         $config->addConfig(['session' => ['cookieSecure' => !$development]]);

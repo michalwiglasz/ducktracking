@@ -1,0 +1,164 @@
+<?php
+declare(strict_types=1);
+
+namespace DuckTracking\Model\Email\Inbound;
+
+use RuntimeException;
+
+final class ImapClient
+{
+	private $socket;
+	private int $tag = 0;
+
+	public function __construct(private float $deadline)
+	{
+	}
+
+
+	public function connect(string $host, string $username, #[\SensitiveParameter] string $password, string $folder): void
+	{
+		$context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+		$this->socket = @stream_socket_client('tls://' . $host . ':993', timeout: $this->timeout(), context: $context); // @ is escalated to exception
+		if (!is_resource($this->socket)) {
+			throw new RuntimeException('imap_connect_failed');
+		}
+		stream_set_timeout($this->socket, 8);
+		$this->readLine();
+		$tag = $this->nextTag();
+		$this->write($tag . ' AUTHENTICATE PLAIN');
+		if (!str_starts_with($this->readLine(), '+')) {
+			throw new RuntimeException('imap_auth_failed');
+		}
+		$this->write(base64_encode("\0$username\0$password"));
+		$this->readTagged($tag);
+		$folder = '"' . addcslashes($folder, "\\\"") . '"';
+		$select = $this->command('EXAMINE ' . $folder);
+		if (!preg_match('/\[UIDVALIDITY (\d+)\]/', $select, $match)) {
+			throw new RuntimeException('imap_uidvalidity_missing');
+		}
+		$this->uidValidity = (int) $match[1];
+	}
+
+
+	private int $uidValidity;
+
+
+	public function getUidValidity(): int
+	{
+		return $this->uidValidity;
+	}
+
+
+	/** @return list<int> */
+	public function searchAfter(int $uid): array
+	{
+		$response = $this->command('UID SEARCH UID ' . ($uid + 1) . ':*');
+		preg_match('/\* SEARCH(?: ([0-9 ]+))?/', $response, $match);
+		$uids = array_filter(array_map('intval', explode(' ', $match[1] ?? '')), static fn(int $value) => $value > $uid);
+		sort($uids, SORT_NUMERIC);
+		return $uids;
+	}
+
+
+	public function fetch(int $uid): string
+	{
+		$this->write($this->nextTag() . ' UID FETCH ' . $uid . ' (BODY.PEEK[]<0.' . (\DuckTracking\Model\Email\EmailImport::MAX_BYTES + 1) . '>)');
+		$message = '';
+		while (true) {
+			$line = $this->readLine();
+			if (preg_match('/\{(\d+)\}\r?\n$/', $line, $match)) {
+				if ((int) $match[1] > \DuckTracking\Model\Email\EmailImport::MAX_BYTES + 1) {
+					throw new RuntimeException('imap_literal_too_large');
+				}
+				$message = $this->readBytes((int) $match[1]);
+				$this->readLine();
+				continue;
+			}
+			if (preg_match('/^([A-Z0-9]+) (OK|NO|BAD)\b/i', $line, $match)) {
+				if ($match[2] !== 'OK') {
+					throw new RuntimeException('imap_fetch_failed');
+				}
+				return $message;
+			}
+		}
+	}
+
+
+	private function command(string $command): string
+	{
+		$tag = $this->nextTag();
+		$this->write($tag . ' ' . $command);
+		return $this->readTagged($tag);
+	}
+
+
+	private function readTagged(string $tag): string
+	{
+		$result = '';
+		while (true) {
+			$line = $this->readLine();
+			$result .= $line;
+			if (preg_match('/^' . preg_quote($tag, '/') . ' (OK|NO|BAD)\b/i', $line, $match)) {
+				if ($match[1] !== 'OK') {
+					throw new RuntimeException('imap_command_failed');
+				}
+				return $result;
+			}
+		}
+	}
+
+
+	private function nextTag(): string
+	{
+		return 'a' . ++$this->tag;
+	}
+
+
+	private function write(#[\SensitiveParameter] string $line): void
+	{
+		if (fwrite($this->socket, $line . "\r\n") !== strlen($line) + 2) {
+			throw new RuntimeException('imap_write_failed');
+		}
+	}
+
+
+	private function readLine(): string
+	{
+		stream_set_timeout($this->socket, $this->timeout());
+		$line = fgets($this->socket, 131072);
+		if ($line === false || !str_ends_with($line, "\n")) {
+			throw new RuntimeException('imap_read_failed');
+		}
+		return $line;
+	}
+
+
+	private function readBytes(int $length): string
+	{
+		$body = '';
+		while (strlen($body) < $length) {
+			stream_set_timeout($this->socket, $this->timeout());
+			$chunk = fread($this->socket, min(8192, $length - strlen($body)));
+			if ($chunk === false || $chunk === '') {
+				throw new RuntimeException('imap_body_read_failed');
+			}
+			$body .= $chunk;
+		}
+		return $body;
+	}
+
+
+	private function timeout(): int
+	{
+		$seconds = (int) floor($this->deadline - microtime(true));
+		return $seconds > 0 ? min($seconds, 5) : throw new RuntimeException('imap_timeout');
+	}
+
+
+	public function close(): void
+	{
+		if (is_resource($this->socket)) {
+			fclose($this->socket);
+		}
+	}
+}

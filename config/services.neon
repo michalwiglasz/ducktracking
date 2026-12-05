@@ -28,6 +28,9 @@ services:
     - DuckTracking\Model\Email\EmailImport(key: %secretKey%)
     - DuckTracking\Model\Email\Inbound\AllowedForwarders
     - DuckTracking\Model\Email\Inbound\AutomaticEmailImport(key: %secretKey%)
+    - DuckTracking\Presentation\Cron\CronPresenter(cronToken: %cronToken%)
+    - DuckTracking\Model\Email\Inbound\MailboxSettings(config: %imapConfig%)
+    - DuckTracking\Model\Email\Inbound\ImapImportRunner(config: %imapConfig%)
     - DuckTracking\Model\Email\MimeDecoder
     - DuckTracking\Model\Carrier\PplEmailParser
     - DuckTracking\Model\Carrier\AlzaEmailParser

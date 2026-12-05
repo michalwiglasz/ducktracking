@@ -96,3 +96,17 @@ CREATE TABLE import_messages (
  PRIMARY KEY(user_id,delivery_key),
  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+CREATE TABLE mailboxes (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ config_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ folder VARBINARY(255) NOT NULL,
+ uidvalidity INT UNSIGNED NULL,
+ last_uid INT UNSIGNED NOT NULL DEFAULT 0,
+ last_attempt_at DATETIME,
+ last_success_at DATETIME,
+ last_error_code VARCHAR(40),
+ UNIQUE(config_key, folder),
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

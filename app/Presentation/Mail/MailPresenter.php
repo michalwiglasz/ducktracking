@@ -4,13 +4,14 @@ declare(strict_types=1);
 namespace DuckTracking\Presentation\Mail;
 
 use DomainException;
+use DuckTracking\Model\Email\Inbound\MailboxSettings;
 use DuckTracking\Model\Email\Inbound\AllowedForwarders;
 use DuckTracking\Presentation\BasePresenter;
 use Nette\Application\UI\Form;
 
 final class MailPresenter extends BasePresenter
 {
-	public function __construct(private AllowedForwarders $forwarders)
+	public function __construct(private AllowedForwarders $forwarders, private MailboxSettings $mailboxes)
 	{
 	}
 
@@ -26,6 +27,9 @@ final class MailPresenter extends BasePresenter
 
 	public function renderDefault(): void
 	{
+		$owner = (int) $this->getUser()->getId();
+		$this->template->choices = $this->mailboxes->choices($owner);
+		$this->template->mailboxes = $this->mailboxes->active($owner);
 		$this->template->addresses = $this->forwarders->addresses((int) $this->getUser()->getId());
 	}
 
@@ -45,6 +49,26 @@ final class MailPresenter extends BasePresenter
 			$this->redirect('default');
 		};
 		return $form;
+	}
+
+
+	public function actionEnable(): void
+	{
+		$this->requirePost();
+		try {
+			$this->mailboxes->enable((int) $this->getUser()->getId(), (string) $this->getHttpRequest()->getPost('choice'));
+		} catch (DomainException) {
+			$this->error();
+		}
+		$this->redirect('default');
+	}
+
+
+	public function actionDisable(int $id): void
+	{
+		$this->requirePost();
+		$this->mailboxes->disable((int) $this->getUser()->getId(), $id);
+		$this->redirect('default');
 	}
 
 
