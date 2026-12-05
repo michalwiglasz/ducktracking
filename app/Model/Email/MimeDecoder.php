@@ -29,9 +29,13 @@ final class MimeDecoder implements EmailDecoder
 			$document->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
 			$xpath = new DOMXPath($document);
 			foreach ($xpath->query('//body//a[@href]') as $anchor) {
+				$href = trim($anchor->getAttribute('href'));
+				if (preg_match('~^(?:x-msg://|#m_)~i', $href)) {
+					continue;
+				}
 				$caption = trim(preg_replace('/\s+/u', ' ', $anchor->textContent));
 				if ($caption !== '') {
-					$links[$anchor->getAttribute('href')] = $caption;
+					$links[$href] = $caption;
 				}
 			}
 			$nodes = $xpath->query('//body//text()[not(ancestor::script or ancestor::style)]');
@@ -43,6 +47,7 @@ final class MimeDecoder implements EmailDecoder
 				$text = implode(' ', $parts);
 			}
 		}
+		$text = preg_replace('~<(?:x-msg://|#m_)[^<>\s]*>~iu', ' ', $text);
 		$subject = trim($message->getHeaderValue('Subject') ?? '');
 		if ((new Forward\EmailForwardParser)->parseSubject($subject) !== null) {
 			return InlineForward::decode(str_replace(["\r\n", "\r"], "\n", $text), $subject, $links);

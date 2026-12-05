@@ -56,6 +56,15 @@ foreach ([
 ] as [$subject, $body, $kind, $fields]) {
 	$cases[] = [$packeta, $subject, $body, $kind, $fields + ['trackingNumber' => 'Z0000000042']];
 }
+$dpdSubject = 'Váš balíček už vezeme do výdejního boxu';
+$annotated = str_replace('AlzaBox Test', 'AlzaBox<x-msg://9/#m_123_> Test<#m_456_>', $box);
+verify($parser->parse(message($dpd, $dpdSubject, $annotated))?->pickupAddress === 'AlzaBox Test', 'Interní odkazy v přímé textové zprávě DPD.');
+$html = str_replace('AlzaBox Test', '<a href="x-msg://9/#m_123_">AlzaBox</a> Test&lt;x-msg://9/#m_456_&gt;', $box)
+	. ' <a href="https://example.org/track">Sledovat</a>';
+$eml = str_replace('text/plain', 'text/html', message($dpd, $dpdSubject, $html));
+$decoded = (new DuckTracking\Model\Email\MimeDecoder)->decode($eml);
+verify($decoded?->links === ['https://example.org/track' => 'Sledovat']
+	&& $parser->parse($eml)?->pickupAddress === 'AlzaBox Test', 'HTML zachová název výdejního místa a veřejný odkaz.');
 foreach ($cases as [$from, $subject, $body, $kind, $fields]) {
 	$notice = $parser->parse(message($from, $subject, $body));
 	verify($notice?->eventKind === $kind, $subject);
