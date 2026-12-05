@@ -33,7 +33,7 @@ final class MailPresenter extends BasePresenter
 	protected function createComponentForwarder(): Form
 	{
 		$form = $this->form();
-		$form->addEmail('address', 'E-mailová adresa')->setRequired()->setMaxLength(254);
+		$form->addEmail('address', 'E-mailová adresa')->setRequired()->setMaxLength(254)->setHtmlAttribute('autocomplete', 'email');
 		$this->addSubmitButton($form, 'Povolit adresu', 'plus-lg');
 		$form->onSuccess[] = function (Form $form, \stdClass $values): void {
 			try {

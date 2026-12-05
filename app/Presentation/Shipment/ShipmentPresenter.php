@@ -206,13 +206,13 @@ final class ShipmentPresenter extends BasePresenter
             $this->error();
         }
         $form = $this->form();
-        $form->addSelect('carrier', 'Dopravce (povinné)', $this->carriers->labels())->setHtmlAttribute('class', 'form-select')->setRequired();
-        $form->addText('tracking_number', 'Číslo zásilky (povinné mimo Alzu)')->setMaxLength(100);
-        $form->addText('order_reference', 'Číslo objednávky (u Alzy může nahradit číslo zásilky)')->setMaxLength(100);
-        $form->addText('label', 'Vlastní popisek')->setMaxLength(255);
+        $form->addSelect('carrier', 'Dopravce', $this->carriers->labels())->setRequired()->setOption('description', 'Povinné');
+        $form->addText('tracking_number', 'Číslo zásilky')->setMaxLength(100)->setOption('description', 'Povinné všude kromě Alzy');
+        $form->addText('order_reference', 'Číslo objednávky')->setMaxLength(100)->setOption('description', 'U Alzy lze zadat místo čísla zásilky');
         $form->addText('sender', 'Odesílatel')->setMaxLength(255);
-        $form->addText('tracking_url', 'Odkaz na sledování')->setMaxLength(2048);
+        $form->addText('label', 'Vlastní popisek')->setMaxLength(255);
         $form->addText('pin', 'Výdejní kód')->setMaxLength(128);
+        $form->addText('tracking_url', 'Odkaz na sledování')->setMaxLength(2048);
         $this->addSubmitButton($form, $this->editId ? 'Uložit změny' : 'Přidat zásilku', $this->editId ? 'floppy' : 'plus-lg');
         $form->onSuccess[] = function (Form $form, array $values): void {
             try {
