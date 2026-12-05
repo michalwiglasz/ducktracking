@@ -1,14 +1,16 @@
 {block content}
+<p id="pull-refresh" role="status" class="text-center text-body-secondary small" hidden></p>
+<script n:asset="pull-refresh.js" defer></script>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h1 class="h3 mb-0 text-break">Moje zásilky</h1>
-    <div class="d-flex flex-wrap gap-2">
-        {if $hasCodes}{include '_codeToggle.latte', shipmentId: null, compact: false}{/if}
-    </div>
+	<h1 class="h3 mb-0 text-break">Moje zásilky</h1>
+	<div class="d-flex flex-wrap gap-2">
+		{if $hasCodes}{include '_codeToggle.latte', shipmentId: null, compact: false}{/if}
+	</div>
 </div>
 {include '_emailUpload.latte', overview: true}
 <section n:foreach="$sections as $heading => $rows" class="mb-4">
-    <h2 class="h5">{$heading}</h2>
-    <p n:if="!$rows" class="small text-body-secondary">Žádné zásilky.</p>
-    {include '_cards.latte', rows: $rows}
+	<h2 class="h5">{$heading}</h2>
+	<p n:if="!$rows" class="small text-body-secondary">Žádné zásilky.</p>
+	{include '_cards.latte', rows: $rows}
 </section>
 {include '_shipmentModal.latte'}

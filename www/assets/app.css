@@ -1,3 +1,7 @@
 .card-footer p:last-child {
 	margin-bottom: 0;
 }
+
+html:has(#pull-refresh) {
+	overscroll-behavior-y: contain;
+}

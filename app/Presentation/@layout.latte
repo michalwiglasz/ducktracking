@@ -1,60 +1,61 @@
 <!doctype html>
 <html lang="cs">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="format-detection" content="telephone=no">
-    <title>DuckTracking</title>
-    <link rel="stylesheet" href="{$basePath}/bootstrap/bootstrap.min.css">
-    <link rel="stylesheet" href="{$basePath}/bootstrap-icons/bootstrap-icons.min.css">
-    <script defer src="{$basePath}/bootstrap/bootstrap.bundle.min.js"></script>
-    <link rel="icon" type="image/png" href="{$basePath}/favicon/favicon-96x96.png?v=20261205" sizes="96x96" />
-    <link rel="icon" type="image/svg+xml" href="{$basePath}/favicon/favicon.svg?v=20261205" />
-    <link rel="shortcut icon" href="{$basePath}/favicon/favicon.ico?v=20261205" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{$basePath}/favicon/apple-touch-icon.png?v=20261205" />
-    <meta name="apple-mobile-web-app-title" content="DuckTracking" />
-    <link rel="manifest" href="{$basePath}/favicon/site.webmanifest?v=20261205" />
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="format-detection" content="telephone=no">
+	<script n:asset="theme.js"></script>
+	<title>DuckTracking</title>
+	<link rel="stylesheet" href="{$basePath}/bootstrap/bootstrap.min.css">
+	<link rel="stylesheet" href="{$basePath}/bootstrap-icons/bootstrap-icons.min.css">
+	<script defer src="{$basePath}/bootstrap/bootstrap.bundle.min.js"></script>
+	<link rel="icon" type="image/png" href="{$basePath}/favicon/favicon-96x96.png?v=20261205" sizes="96x96" />
+	<link rel="icon" type="image/svg+xml" href="{$basePath}/favicon/favicon.svg?v=20261205" />
+	<link rel="shortcut icon" href="{$basePath}/favicon/favicon.ico?v=20261205" />
+	<link rel="apple-touch-icon" sizes="180x180" href="{$basePath}/favicon/apple-touch-icon.png?v=20261205" />
+	<meta name="apple-mobile-web-app-title" content="DuckTracking" />
+	<link rel="manifest" href="{$basePath}/favicon/site.webmanifest?v=20261205" />
 
-    <link n:asset="app.css">
-    <script n:asset="app.js" defer></script>
-    <script n:asset="pickup-codes.js" defer></script>
-    <script n:asset="shipment-modal.js" defer></script>
-    <script n:asset="mailbox-modal.js" defer></script>
-    <script n:asset="email-import.js" defer></script>
+	<link n:asset="app.css">
+	<script n:asset="app.js" defer></script>
+	<script n:asset="pickup-codes.js" defer></script>
+	<script n:asset="shipment-modal.js" defer></script>
+	<script n:asset="mailbox-modal.js" defer></script>
+	<script n:asset="email-import.js" defer></script>
 </head>
 <body class="bg-body-tertiary">
 <header class="sticky-top">
-    <nav class="navbar navbar-expand-lg navbar-light bg-body border-bottom">
-        <div class="container-fluid">
-            <a class="navbar-brand fw-semibold" n:href="Shipment:default">
-                <img n:asset="icon.svg" alt="DuckTracking logo" class="me-2" width="36" height="36">
-                DuckTracking
-            </a>
-            {if $user->isLoggedIn()}
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-toggler" aria-controls="navbar-toggler" aria-expanded="false" aria-label="Přepnout zobrazení navigace">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbar-toggler">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-0 gap-lg-2" aria-label="Hlavní navigace">
-                        <li class="nav-item"><a class="nav-link" n:href="Shipment:default">Přehled</a></li>
-                        <li class="nav-item"><a class="nav-link" n:href="Shipment:add"><i class="bi bi-plus-lg" aria-hidden="true"></i> Přidat zásilku</a></li>
-                        <li class="nav-item"><a class="nav-link" n:href="Shipment:import"><i class="bi bi-envelope-arrow-up" aria-hidden="true"></i> Importovat email</a></li>
-                        <li class="nav-item"><a class="nav-link" n:href="Mail:default"><i class="bi bi-envelope" aria-hidden="true"></i> Příjem pošty</a></li>
-                        <li class="nav-item"><a class="nav-link" n:href="Shipment:archive"><i class="bi bi-archive" aria-hidden="true"></i> Archiv zásilek</a></li>
-                    </ul>
-                    <form  action="{link Sign:out}" method="post">
-                        <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Odhlásit [{$user->identity->username}]</button>
-                    </form>
-                </div>
-            {/if}
-        </div>
-    </nav>
+	<nav class="navbar navbar-expand-lg bg-body border-bottom">
+		<div class="container-fluid">
+			<a class="navbar-brand fw-semibold" n:href="Shipment:default">
+				<img n:asset="icon.svg" alt="DuckTracking logo" class="me-2" width="36" height="36">
+				DuckTracking
+			</a>
+			{if $user->isLoggedIn()}
+				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-toggler" aria-controls="navbar-toggler" aria-expanded="false" aria-label="Přepnout zobrazení navigace">
+					<span class="navbar-toggler-icon"></span>
+				</button>
+				<div class="collapse navbar-collapse" id="navbar-toggler">
+					<ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-0 gap-lg-2" aria-label="Hlavní navigace">
+						<li class="nav-item"><a class="nav-link" n:href="Shipment:default">Přehled</a></li>
+						<li class="nav-item"><a class="nav-link" n:href="Shipment:add"><i class="bi bi-plus-lg" aria-hidden="true"></i> Přidat zásilku</a></li>
+						<li class="nav-item"><a class="nav-link" n:href="Shipment:import"><i class="bi bi-envelope-arrow-up" aria-hidden="true"></i> Importovat email</a></li>
+						<li class="nav-item"><a class="nav-link" n:href="Mail:default"><i class="bi bi-envelope" aria-hidden="true"></i> Příjem pošty</a></li>
+						<li class="nav-item"><a class="nav-link" n:href="Shipment:archive"><i class="bi bi-archive" aria-hidden="true"></i> Archiv zásilek</a></li>
+					</ul>
+					<form  action="{link Sign:out}" method="post">
+						<button class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Odhlásit [{$user->identity->username}]</button>
+					</form>
+				</div>
+			{/if}
+		</div>
+	</nav>
 </header>
 <main class="container py-4">
-    <div class="row justify-content-center"><div class="col-12 col-lg-10 col-xl-8">
-        <p n:foreach="$flashes as $flash" class="alert alert-info" role="alert">{$flash->message}</p>
-        {include content}
-    </div></div>
+	<div class="row justify-content-center"><div class="col-12 col-lg-10 col-xl-8">
+		<p n:foreach="$flashes as $flash" class="alert alert-info" role="alert">{$flash->message}</p>
+		{include content}
+	</div></div>
 </main>
 </body>
 </html>
