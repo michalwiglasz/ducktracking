@@ -51,18 +51,15 @@
 			qr.alt = 'QR kód pro vyzvednutí';
 			qr.className = 'img-fluid';
 			const pin = document.createElement('div');
-			pin.className = 'd-flex flex-wrap justify-content-center gap-1 font-monospace fw-semibold fs-4';
+			pin.className = 'd-flex flex-wrap justify-content-center gap-1 font-monospace fw-semibold fs-1';
+			pin.style.letterSpacing = '0.3em';
 			pin.setAttribute('aria-hidden', 'true');
-			for (const character of code) {
-				const tile = document.createElement('span');
-				tile.className = character === ' ' ? 'px-1' : 'bg-body-tertiary border rounded px-2 py-1';
-				tile.textContent = character;
-				pin.append(tile);
-			}
-			const readable = document.createElement('span');
-			readable.className = 'visually-hidden';
-			readable.textContent = 'Výdejní kód: ' + code;
-			result.replaceChildren(qr, pin, readable);
+			pin.textContent = code;
+			const label = document.createElement('span');
+			label.className = 'visually-hidden';
+			label.textContent = 'Výdejní kód: ';
+			pin.insertAdjacentElement('afterbegin', label);
+			result.replaceChildren(qr, pin);
 		} catch {
 			if (!controller.signal.aborted) result.textContent = 'QR kód se nepodařilo načíst. Zavřete okno a zkuste to znovu.';
 		}
