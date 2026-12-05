@@ -14,7 +14,7 @@ final class CronPresenter extends Presenter
 	}
 
 
-	public function actionImport(string $token): void
+	public function actionImap(string $token): void
 	{
 		$this->getHttpResponse()->setHeader('Cache-Control', 'no-store');
 		$this->getHttpResponse()->setHeader('Content-Type', 'text/plain; charset=UTF-8');
