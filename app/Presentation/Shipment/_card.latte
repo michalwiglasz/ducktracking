@@ -10,7 +10,7 @@
     <div class="card-body g-0 flex-nowrap justify-content-between gap-2 p-2 px-sm-3">
         <div class="row">
             <div class="col text-break">
-                {var $title = $row->sender && $row->label ? "$row->label ($row->sender)" : ($row->sender ?: $row->label ?: $row->carrier->label)}
+                {var $title = $row->getDescription()}
                 {var $number = $row->getReference()}
                 {if $detail}
                     <h1 class="h5 mb-1">
