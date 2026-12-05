@@ -4,33 +4,49 @@
 	<a n:href="history" class="btn btn-sm btn-outline-secondary"><i class="bi bi-clock-history" aria-hidden="true"></i> Historie příjmu</a>
 </div>
 <h2 class="h5 mt-4">Povolení přeposílatelé</h2>
-<p>Zadejte adresy schránek, ze kterých budete přeposílat avíza. Seznam platí pro automatický import na váš účet.</p>
-{control forwarder}
+<p>Adresy schránek, ze kterých budete přeposílat avíza. Seznam platí pro automatický import na váš účet.</p>
+<button class="btn btn-outline-primary mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#forwarder-form" aria-expanded="false" aria-controls="forwarder-form">Přidat adresu</button>
+<div class="collapse" id="forwarder-form">
+	{control forwarder}
+</div>
 <ul n:if="$addresses" class="list-group mb-3">
 	<li n:foreach="$addresses as $address" class="list-group-item d-flex gap-2 justify-content-between align-items-center">
 		<span class="text-break">{$address}</span>
 		<form action="{link remove}" method="post">
 			<input type="hidden" name="address" value="{$address}">
-			<button class="btn btn-sm btn-outline-danger" aria-label="Odebrat {$address}">Odebrat</button>
+			<button class="btn btn-sm btn-outline-danger" aria-label="Smazat {$address}">Smazat</button>
 		</form>
 	</li>
 </ul>
 <h2 class="h5 mt-4">Schránky IMAP</h2>
 <p>Pro samostatnou importní adresu použijte INBOX. Pokud je v poli Komu adresa této schránky, kontrolujeme proti seznamu výše adresu z pole Od. Jinak kontrolujeme původního příjemce v poli Komu.</p>
-{control mailbox}
+<button class="btn btn-outline-primary mb-3" type="button" data-bs-toggle="collapse" data-bs-target="#mailbox-form" aria-expanded="false" aria-controls="mailbox-form">Přidat schránku IMAP</button>
+<div class="collapse" id="mailbox-form">
+	{control mailbox}
+</div>
 <ul n:if="$mailboxes" class="list-group">
-	<li n:foreach="$mailboxes as $box" class="list-group-item">
-		<strong>{$box->label}</strong>
-		<span n:if="$box->last_error_code" class="text-danger">Poslední kontrola selhala.</span>
-		<span n:if="!$box->enabled" class="badge text-bg-secondary">Příjem vypnutý</span>
-		<form n:if="$box->enabled" method="post" action="{link check, id: $box->id}" class="d-inline">
-			<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Zkontrolovat</button>
-		</form>
-		<form method="post" action="{link setEnabled, id: $box->id, enabled: (int) !$box->enabled}" class="d-inline">
-			<button class="btn btn-sm btn-outline-secondary">{$box->enabled ? 'Vypnout příjem' : 'Zapnout příjem'}</button>
-		</form>
-		<button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-mailbox"
-			data-url="{link delete, id: $box->id}" data-label="{$box->label}">Smazat schránku</button>
+	<li n:foreach="$mailboxes as $box" class="list-group-item d-flex gap-2 justify-content-between align-items-center">
+		<span>
+			<strong>{$box->label}</strong>
+			{if $box->last_error_code}
+				<br>
+				<span class="badge text-bg-danger">Chyba při poslední kontrole</span>
+			{/if}
+			{if !$box->enabled}
+				<br>
+				<span class="badge text-bg-secondary">Příjem vypnutý</span>
+			{/if}
+		</span>
+		<span>
+			<form n:if="$box->enabled" method="post" action="{link check, id: $box->id}" class="d-inline">
+				<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Zkontrolovat</button>
+			</form>
+			<form method="post" action="{link setEnabled, id: $box->id, enabled: (int) !$box->enabled}" class="d-inline">
+				<button class="btn btn-sm btn-outline-secondary">{$box->enabled ? 'Vypnout příjem' : 'Zapnout příjem'}</button>
+			</form>
+			<button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-mailbox"
+				data-url="{link delete, id: $box->id}" data-label="{$box->label}">Smazat</button>
+		</span>
 	</li>
 </ul>
 <div n:if="$mailboxes" class="modal fade" id="delete-mailbox" tabindex="-1" aria-labelledby="delete-mailbox-title" aria-hidden="true">

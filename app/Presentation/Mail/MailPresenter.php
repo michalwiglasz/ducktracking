@@ -68,9 +68,9 @@ final class MailPresenter extends BasePresenter
 	protected function createComponentMailbox(): Form
 	{
 		$form = $this->form();
+		$form->addEmail('username', 'E-mailová adresa')->setRequired();
 		$form->addText('host', 'Server IMAP')->setDefaultValue('imap.seznam.cz')->setRequired();
-		$form->addEmail('username', 'E-mailová adresa IMAP schránky')->setRequired();
-		$form->addPassword('password', 'Heslo pro poštovní aplikaci')->setRequired();
+		$form->addPassword('password', 'Heslo pro IMAP')->setRequired();
 		$form->addText('folder', 'Složka')->setDefaultValue('INBOX')->setRequired();
 		$this->addSubmitButton($form, 'Uložit schránku', 'envelope');
 		$form->onSuccess[] = function (Form $form, \stdClass $values): void {
