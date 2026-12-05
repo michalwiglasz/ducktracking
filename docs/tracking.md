@@ -52,3 +52,18 @@ Při lokálním ověření 31 zpráv měl každý vzorek jedinou adresu v To a F
 ## Ruční přeposlání avíz
 
 Dekódování textu používá PHP port [email-forward-parser 1.8.5](https://github.com/crisp-oss/email-forward-parser/tree/v1.8.5) pod licencí MIT. Rozpoznává přeposílací předměty, lokalizované oddělovače, původní hlavičky, citace a adresy. Pro zásilky má přednost předmět z vložených hlaviček. Aplikace postupně rozbalí až osm vnořených textových přeposlání. Testy pokrývají také česká slovní data SEČ/SELČ a samostatná přiložená avíza MIME. Při čtení čtyř povolených zpráv ze schránky byly ověřeny Alza, DPD, Zásilkovna a dvakrát přeposlané PPL. Kontrola povoleného přeposílatele používá původní vnější hlavičky před rozbalením.
+
+## Živá kontrola veřejného HTML 5. 12. 2026
+
+Kontrola zahrnula odkazy 19 místních zásilek, bez přihlášení, bez JavaScriptu a bez volání datových API. Výsledek platí pro první HTML odpověď na těchto odkazech.
+
+| Dopravce | Vzorek | Výsledek |
+| --- | ---: | --- |
+| Zásilkovna | 4 | Stránka obsahuje aktuální stav v textu a serializovaná data v `script#__NUXT_DATA__`. Po dereferencování indexů do pole odpovídalo `packetStatusId` 2 jedné uložené zásilce a 3 třem doručeným. `storedUntil` obsahovalo kalendářní datum. U uložené zásilky bylo `canProlong` jiné, pozdější datum, u doručených bylo null. |
+| Balíkovna | 4 | HTTP 200, atribut `data-package-id` s číslem a `data-localization` se slovníkem textů včetně doručení a vrácení. Stav přiřazený konkrétnímu balíku se z těchto prvků potvrdit nepodařilo. |
+| PPL | 3 | HTTP 200, stránka portálu. V první odpovědi chybělo číslo zásilky i ověřitelný stav konkrétního balíku. |
+| GLS | 2 | HTTP 200, sledovací formulář. Obě odpovědi měly shodnou délku a chybělo v nich číslo zásilky. U obou zásilek chybělo v místní evidenci PSČ. |
+| DPD | 3 | Dvě spojení skončila resetem, třetí odpověď byla přesměrovací HTML stránka s číslem zásilky. Doručení nešlo potvrdit. |
+| Alza | 3 | HTTP 403 při anonymním požadavku. Údaje vlastní dopravy z těchto odpovědí získat nešly. |
+
+Pro první implementaci připadá v úvahu Zásilkovna. Ověřit shodu zásilky a aktuálního stavu, datum uložení převést na konec místního dne podle pravidel aplikace. Hodnota `canProlong` sama nedokládá provedené prodloužení. Při neznámé struktuře, stavu nebo nedostupnosti zachovat uložené údaje. Vzorek dokládá dvě konkrétní hodnoty stavu, další vyžadují samostatné ověření.

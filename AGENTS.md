@@ -1,6 +1,6 @@
 # DuckTracking
 
-Soukromý český přehled příchozích zásilek. Projekt je ve fázi návrhu. Před změnou integrací projdi [přehled vzorových avíz](docs/tracking.md), před změnou úložiště [datový model](docs/databaze.md). [Architektura](docs/architektura.md) popisuje přihlášení, stavový model, a URL cron. Při implementaci postupuj podle [plánu fází a jejich návazností](docs/implementace.md).
+Soukromý český přehled příchozích zásilek. První produkční nasazení odpovídá tagu `v1.0.0`. Před změnou integrací projdi [přehled vzorových avíz](docs/tracking.md), před změnou úložiště [datový model](docs/databaze.md). [Architektura](docs/architektura.md) popisuje přihlášení, stavový model, a URL cron. Při implementaci postupuj podle [plánu fází a jejich návazností](docs/implementace.md).
 
 - Cílit na PHP 8.3+, Nette a MariaDB na sdíleném hostingu. Použít stávající Git repozitář a remote. Změny schématu verzovat společně s kódem.
 - Každou databázovou entitu reprezentovat vlastní typovanou třídou. Řádky Nette Database mapovat při načtení. Službám, presenterům a šablonám předávat entity nebo typované projekce.
@@ -12,4 +12,6 @@ Soukromý český přehled příchozích zásilek. Projekt je ve fázi návrhu. 
 - Tato verze používá ruční evidenci a e-mailový import. Jediný plánovač hostingu zavolá HTTPS URL. Celá dávka včetně údržby musí doběhnout uvnitř časového limitu požadavku.
 - Soukromé originály v email-examples/ používat pouze lokálně. Do repozitáře patří syntetické ukázky se smyšlenými identifikátory a kódy. Pokrytí konkrétních šablon evidovat v průzkumu trackingu.
 
-Do oznámení prvního nasazení upravovat přímo počáteční schéma. Konfiguraci aplikace pro web i CLI číst ze souborů.
+Každá databázová entita má vlastní třídu, repository pro SQL a službu pro aplikační pravidla. Používat jednotné názvy Entity, EntityRepository a EntityService. Orchestrace importu a presentery volají model. Transakce musí zahrnout celou logickou operaci včetně kurzoru IMAP.
+
+Nasazené schéma a migrace jsou neměnné. Každou další změnu schématu zapsat do nového číslovaného SQL souboru. Do oznámení dalšího nasazení lze upravovat verzi a migrace vzniklé po posledním nasazeném tagu. U každé změny ovlivňující existující data se zeptat vlastníka, zda vyžaduje zpětnou kompatibilitu, cílenou opravu nebo nový import. Konfiguraci aplikace pro web i CLI číst ze souborů.
