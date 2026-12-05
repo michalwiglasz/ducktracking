@@ -30,7 +30,7 @@ final class InlineForward
 			if (!$from || !$date) {
 				return null;
 			}
-			$text = preg_replace('~<(?:https?://|#m_)[^<>\s]*>~iu', ' ', $text);
+			$text = preg_replace('~<(?:https?://|x-msg://|#m_)[^<>\s]*>~iu', ' ', $text);
 			return new EmailMessage(strtolower($from), $subject, $date, trim(preg_replace('/\s+/u', ' ', $text)), $links);
 		}
 		return null;
