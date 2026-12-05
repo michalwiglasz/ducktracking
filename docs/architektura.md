@@ -31,7 +31,7 @@ Služba zamkne řádek vlastníka. Opakování potvrzeného doručení vrací p�
 
 ## Spouštění přes URL cron
 
-Jediným naplánovaným vstupem je HTTPS GET `/cron/import?token=<cron_token>` z URL plánovače. Token a šifrovací klíč jsou v `config.local.php` mimo veřejný adresář. Importér používá TLS na portu 993, schránku a složku z šifrovaného nastavení uživatele a seznam povolených odesílatelů. Zprávy čte po UID s `BODY.PEEK[]`, takže je nemaže ani nemění jejich příznaky. Dávka má nejvýše 20 zpráv.
+Jediným naplánovaným vstupem je HTTPS GET `/cron/import?token=<cron_token>` z URL plánovače. Token a šifrovací klíč jsou v `config/local.neon` mimo veřejný adresář. Importér používá TLS na portu 993, schránku a složku z šifrovaného nastavení uživatele a seznam povolených odesílatelů. Zprávy čte po UID s `BODY.PEEK[]`, takže je nemaže ani nemění jejich příznaky. Dávka má nejvýše 20 zpráv.
 
 1. Použít náhodný token s alespoň 32 bajty entropie. Jeho otisk ověřit v konstantním čase ještě před přístupem k poště. Konfiguraci uchovat mimo veřejný adresář. URL v plánovači chránit jako heslo, v aplikačních i hostingových access logách zajistit maskování dotazu a umožnit výměnu tokenu. Vrátit jen stručný výsledek s Cache-Control: no-store. Chybný token vrátí 403.
 2. Získat pojmenovaný MariaDB zámek GET_LOCK s nulovým čekáním na stejném vyhrazeném spojení po celý běh. Při souběhu vrátit 204. Nastavit timeout IMAP i časový rozpočet s rezervou vůči limitům HTTP/PHP hostingu. Zpracovat omezenou dávku zpráv, mezi schránkami střídat pořadí.

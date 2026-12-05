@@ -4,7 +4,7 @@ Soukromá evidence zásilek pro PHP 8.3+ a MariaDB 10.11. První milník zahrnuj
 
 ## Lokální spuštění
 
-Nainstalujte závislosti příkazem `composer install`. Zkopírujte [config.example.php](config.example.php) do `config.local.php` v kořeni projektu. Tento soubor používá web i CLI a Git ho ignoruje.
+Nainstalujte závislosti příkazem `composer install`. Zkopírujte [config/local.example.neon](config/local.example.neon) do `config/local.neon` a vyplňte sekci `parameters`. Tento soubor používá web i CLI a Git ho ignoruje.
 
 | Nastavení | Lokální Docker | Webhosting |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ Integrační test vytvoří vlastní dočasné účty, používá skutečnou Mar
 
 ## Diagnostika
 
-Volba development zapíná lokální Tracy lištu. Produkční režim zapisuje do var/log mimo www. Cestu lze změnit položkou log_dir v config.local.php. Adresář musí být zapisovatelný pro webové PHP.
+Volba development zapíná lokální Tracy lištu. Produkční režim zapisuje do var/log mimo www. Cestu lze změnit položkou log_dir v config/local.neon. Adresář musí být zapisovatelný pro webové PHP.
 
 ## Ruční import avíza
 

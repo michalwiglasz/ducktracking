@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-if (((require dirname(__DIR__) . '/config.local.php')['development'] ?? false) !== true) {
-    throw new RuntimeException('Spouštějte jen v lokálním Compose prostředí.');
-}
 require dirname(__DIR__) . '/vendor/autoload.php';
 $container = DuckTracking\Bootstrap::boot();
+if ($container->getParameter('debugMode') !== true) {
+    throw new RuntimeException('Spouštějte jen v lokálním Compose prostředí.');
+}
 $service = $container->getByType(DuckTracking\Model\Shipment\ShipmentService::class);
 $shipments = $container->getByType(DuckTracking\Model\Shipment\ShipmentRepository::class);
 $codes = $container->getByType(DuckTracking\Model\Shipment\PickupCodes::class);

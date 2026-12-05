@@ -5,6 +5,7 @@ namespace DuckTracking;
 
 use Nette\Bootstrap\Configurator;
 use Nette\DI\Container;
+use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
 use Tracy\Debugger;
 
@@ -13,13 +14,18 @@ final class Bootstrap
     public static function boot(): Container
     {
         $root = dirname(__DIR__);
-        if (!is_file($root . '/config.local.php')) {
-            throw new \RuntimeException('Vytvořte config.local.php podle config.example.php.');
+        $localFile = $root . '/config/local.neon';
+        if (!is_file($localFile)) {
+            throw new \RuntimeException('Vytvořte config/local.neon podle config/local.example.neon.');
         }
-        $local = require $root . '/config.local.php';
+        try {
+            $local = Neon::decodeFile($localFile)['parameters'] ?? [];
+        } catch (\Nette\Neon\Exception) {
+            throw new \RuntimeException('Nepodařilo se načíst config/local.neon. Zkontrolujte syntaxi a oprávnění souboru.');
+        }
         foreach (['dsn', 'db_user', 'db_password', 'key'] as $name) {
             if (!is_string($local[$name] ?? null)) {
-                throw new \RuntimeException("V config.local.php chybí nastavení $name.");
+                throw new \RuntimeException("V config/local.neon chybí textový parametr $name.");
             }
         }
         $development = ($local['development'] ?? false) === true;

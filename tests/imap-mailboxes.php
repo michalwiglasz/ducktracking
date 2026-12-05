@@ -11,10 +11,10 @@ use DuckTracking\Model\Email\Inbound\MailboxSettings;
 use Nette\Database\Connection;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
-if (!(require dirname(__DIR__) . '/config.local.php')['development']) {
+$container = Bootstrap::boot();
+if ($container->getParameter('debugMode') !== true) {
 	throw new RuntimeException('Vyžaduje vývojovou databázi.');
 }
-$container = Bootstrap::boot();
 $db = $container->getByType(Connection::class);
 $owners = [];
 try {
