@@ -74,4 +74,16 @@ foreach ([
 ] as [$from, $subject, $body]) {
     verify($parser->parse(message($from, $subject, $body)) === null, 'Nejednoznačná zásilka nebo jiný přepravce.');
 }
+$readySubject = 'Připraveno v AlzaBoxu / Obj. č. 000042';
+$readyBody = 'Objednávka 000042 právě dorazila do AlzaBoxu. ';
+foreach ([
+    ['Kód pro vyzvednutí: 001 234 K vyzvednutí do: Sobota 2. 1. 20:00', '001234'],
+    ['Kód pro vyzvednutí 001234 Kód pro vyzvednutí: 001 234', '001234'],
+    ['Kód pro vyzvednutí 001234 Kód pro vyzvednutí 987654', null],
+    ['Částka k úhradě 123456 Kč', null],
+    ['Kód pro vyzvednutí Částka k úhradě K vyzvednutí do 123456 Kč', null],
+] as [$body, $expected]) {
+    $notice = $parser->parse(message($alza, $readySubject, $readyBody . $body));
+    verify($notice !== null && $notice->pickupCode === $expected, 'AlzaBox – přiřazení výdejního kódu.');
+}
 echo "OK: 21 šablon, identity, termíny, PINy a odmítnutí nesprávných nebo nejednoznačných zpráv.\n";

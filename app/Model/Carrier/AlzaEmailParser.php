@@ -27,14 +27,21 @@ final class AlzaEmailParser implements CarrierEmailParser
         if (preg_match('/Předpokládaný termín doručení (?:je nejpozději |\p{L}+ )(\d{1,2}\.\s*\d{1,2}\.) (?:do )?(\d{1,2}:\d{2})/iu', $message->text, $m)) {
             $eta = NoticeDate::local("$m[1] $m[2]", $message->sentAt);
         }
-        $code = $message->field('/Kód pro vyzvednutí (?:Částka k úhradě )?K vyzvednutí do (\d{3} ?\d{3})\b/iu');
-        $until = $message->field('/K vyzvednutí do \d{3} ?\d{3} (?:[\d ,.]+ Kč )?\p{L}+ (\d{1,2}\.\d{1,2}\. \d{1,2}:\d{2})/iu');
+        $code = $status === ShipmentStatus::ReadyForPickup ? $this->pickupCode($message) : null;
+        $until = $message->field('/K vyzvednutí do\s*:?\s*(?:\d{3} ?\d{3} (?:[\d ,.]+ Kč )?)?(?:\p{L}+ )?(\d{1,2}\.\s*\d{1,2}\.\s*(?:\d{4}\s+)?\d{1,2}:\d{2})/iu');
         return new ShipmentNotice('alza', null, $status, $status?->value ?? 'delay_notice', $message->utcDate(),
-            pickupCode: $code === null ? null : str_replace(' ', '', $code),
+            pickupCode: $code,
             pickupName: $message->field('/dorazila do AlzaBoxu - (.{1,245}?) na adrese/iu'),
             pickupAddress: $message->field('/dorazila do AlzaBoxu .{1,255}? na adrese (.{1,255}?)\s*\. \( mapa/iu'),
             pickupUntil: NoticeDate::local($until, $message->sentAt), trackingUrl: $this->orderUrl($message),
             orderReference: $order, estimatedDeliveryAt: $eta, label: $this->firstProduct($message));
+    }
+
+    private function pickupCode(EmailMessage $message): ?string
+    {
+        preg_match_all('/\bKód pro vyzvednutí\s*:?\s*(?:(?:Částka k úhradě )?K vyzvednutí do )?(\d{3} ?\d{3})\b(?!\s*Kč)/iu', $message->text, $matches);
+        $codes = array_unique(str_replace(' ', '', $matches[1]));
+        return count($codes) === 1 ? reset($codes) : null;
     }
 
     private function firstProduct(EmailMessage $message): ?string

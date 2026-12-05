@@ -329,6 +329,14 @@ try {
     $upload($delay);
     $order = $shipments->owned($a, $orderId);
     check($order->label === 'Moje poznámka' && $order->status->value === 'preparing' && $order->estimatedDeliveryAt->format('H:i') === '17:00', 'Zpoždění zachová popisek a fázi.');
+    $readyOrder = $orderMail('Připraveno v AlzaBoxu / Obj. č. 000456',
+        '<p>Kód pro vyzvednutí:</p><b>001&nbsp;234</b><p>K vyzvednutí do: 3. 1. 2099 18:00</p>', 3);
+    check(str_contains($upload($readyOrder)[0], '303') && $codes->reveal($a, $orderId) === '001234'
+        && $shipments->owned($a, $orderId)->pickupUntil?->format('Y-m-d H:i') === '2099-01-03 17:00',
+        'HTML výzva Alzy uloží PIN s úvodními nulami i lhůtu.');
+    $upload($readyOrder);
+    check(count($shipments->history($a, $orderId)) === 3 && $codes->reveal($a, $orderId) === '001234',
+        'Opakovaná výzva Alzy zachová PIN a historii.');
     $service->save($a, null, array_replace($fields, ['order_reference'=>'000456', 'tracking_number'=>'SPLIT', 'pin'=>'']));
     check(str_contains($upload($delay)[1], 'více zásilek'), 'Nejednoznačná rozdělená objednávka.');
     $qrFields = array_replace($fields, ['carrier' => 'zasilkovna', 'tracking_number' => 'QR-TEST', 'tracking_url' => '', 'pin' => '00  1234']);

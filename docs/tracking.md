@@ -15,6 +15,8 @@ V lokální sadě je 28 zpráv od pěti dopravců a Alzy. U všech šesti služe
 | Zásilkovna | 7 | Starší i novější podoba avíz, připravenost a připomínky. „Zásilka byla převzata“ zde znamená převzetí od odesílatele. Výdejní údaj může být označen jako heslo nebo zobrazen po jednotlivých číslicích. Novější avízo obsahuje i termín vyzvednutí. |
 | Alza | 3 | Jedna objednávka, tři HTML avíza se stejnou referencí v předmětu. Příprava uvádí odhad doručení, zpoždění jej mění a výzva k vyzvednutí obsahuje konkrétní box, adresu, šestimístný kód zapsaný ve dvou skupinách a konec uložení. |
 
+U Alzy je v místním HTML vzorku PIN pod společným záhlavím tabulky. Syntetické testy navíc pokrývají PIN přímo za popiskem „Kód pro vyzvednutí“, pevnou mezeru mezi trojicemi číslic a odmítnutí rozporných kódů. Po uplynutí lhůty se importovaný PIN přestane zobrazovat.
+
 Samostatné parsery pokrývají všech 28 vzorků. U Alzy se první položka použije jako výchozí popisek objednávky. Název lze ručně upravit. Termíny uvedené jen datem platí do konce místního dne.
 
 Pro Alzu, PPL, DPD a Zásilkovnu zde chybí doložené finální avízo o převzetí příjemcem. Přehled proto potřebuje ruční uzavření zásilky. Dostupnost údajů se může mezi šablonami lišit.
