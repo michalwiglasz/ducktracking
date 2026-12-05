@@ -93,7 +93,7 @@ final class ImapImportRunner
 						return false;
 					}
 					$this->import->receive(IncomingEmail::fromImap((int) $box->owner, "$box->id/$validity/$uid",
-						$profile['username'], $message->eml, $message->receivedAt));
+						$profile['username'], $message->eml, $message->receivedAt, $box->id));
 					$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=?', $uid, $box->id);
 					return true;
 				});

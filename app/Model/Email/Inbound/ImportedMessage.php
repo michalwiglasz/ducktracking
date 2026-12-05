@@ -9,6 +9,7 @@ final readonly class ImportedMessage
 {
 	public function __construct(
 		public string $source,
+		public ?int $mailboxId,
 		public DeliveryOutcome $outcome,
 		public \DateTimeImmutable $processedAt,
 		public ?\DateTimeImmutable $receivedAt,
@@ -22,6 +23,7 @@ final readonly class ImportedMessage
 	{
 		return new self(
 			$row->source,
+			$row->mailbox_id,
 			DeliveryOutcome::from($row->outcome),
 			\DateTimeImmutable::createFromInterface($row->processed_at),
 			$row->received_at ? \DateTimeImmutable::createFromInterface($row->received_at) : null,

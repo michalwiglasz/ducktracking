@@ -41,7 +41,22 @@ final class MailPresenter extends BasePresenter
 	{
 		$owner = (int) $this->getUser()->getId();
 		$pages = (new Paginator)->setItemsPerPage(25)->setItemCount($this->import->countMessages($owner))->setPage(max(1, $page));
-		$this->template->messages = $this->import->getHistory($owner, $pages->getItemsPerPage(), $pages->getOffset());
+		$labels = array_column($this->mailboxes->forOwner($owner), 'label', 'id');
+		$groups = [];
+		foreach ($this->import->getHistory($owner, $pages->getItemsPerPage(), $pages->getOffset()) as $message) {
+			$key = $message->source . '/' . $message->mailboxId;
+			if (!isset($groups[$key])) {
+				$title = strtoupper($message->source);
+				if ($message->mailboxId !== null) {
+					$title .= ' · ' . ($labels[$message->mailboxId] ?? "Odebraná schránka #$message->mailboxId");
+				} elseif ($message->source === 'imap') {
+					$title .= ' · Neurčená schránka';
+				}
+				$groups[$key] = ['title' => $title, 'messages' => []];
+			}
+			$groups[$key]['messages'][] = $message;
+		}
+		$this->template->groups = $groups;
 		$this->template->pages = $pages;
 		$this->template->timezone = new DateTimeZone('Europe/Prague');
 	}

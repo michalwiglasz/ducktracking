@@ -75,11 +75,11 @@ try {
 	$subject = 'Připraveno <Test> 12345';
 	$eml = "From: Sender <sender@example.org>\r\nTo: one@example.org,\r\n two@example.org\r\nSubject: =?UTF-8?B?"
 		. base64_encode($subject) . "?=\r\n\r\nSubject: private body";
-	$message = IncomingEmail::fromImap($a, 'headers', $mailbox, $eml, new DateTimeImmutable('2026-10-25 02:15:00 +0200'));
+	$message = IncomingEmail::fromImap($a, 'headers', $mailbox, $eml, new DateTimeImmutable('2026-10-25 02:15:00 +0200'), $first[0]->id);
 	$import->receive($message);
 	$matches = array_filter($import->getHistory($a, 25, 0), static fn($row) => $row->subject === 'Připraveno <Test> …');
 	$entry = array_shift($matches);
-	if ($entry?->receivedAt?->format('Y-m-d H:i:s') !== '2026-10-25 00:15:00' || $entry->fromAddresses !== 'sender@example.org' || $entry->toAddresses !== 'one@example.org, two@example.org') {
+	if ($entry?->mailboxId !== $first[0]->id || $entry->receivedAt?->format('Y-m-d H:i:s') !== '2026-10-25 00:15:00' || $entry->fromAddresses !== 'sender@example.org' || $entry->toAddresses !== 'one@example.org, two@example.org') {
 		throw new RuntimeException('Historie musí obsahovat dekódované vnější hlavičky.');
 	}
 	$sensitive = IncomingEmail::fromImap($a, 'pin', $mailbox, "Subject: PIN: SECRET\r\n\r\n");

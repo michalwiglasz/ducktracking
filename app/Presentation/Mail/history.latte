@@ -1,12 +1,14 @@
 {block content}
 <a n:href="default" class="link-secondary">Zpět na příjem pošty</a>
 <h1 class="h3 mt-2">Historie příjmu</h1>
-{if $messages}
+{if $groups}
+	{foreach $groups as $group}
+	<h2 class="h5 mt-4 text-break">{$group['title']}</h2>
 	<div class="table-responsive">
 		<table class="table table-sm align-middle">
-			<thead><tr><th>Doručeno do schránky</th><th>Zpracováno</th><th>Zpráva</th><th>Zdroj</th><th>Výsledek</th></tr></thead>
+			<thead><tr><th>Doručeno do schránky</th><th>Zpracováno</th><th>Zpráva</th><th>Výsledek</th></tr></thead>
 			<tbody>
-				<tr n:foreach="$messages as $message">
+				<tr n:foreach="$group['messages'] as $message">
 					<td>{if $message->receivedAt}{$message->receivedAt->setTimezone($timezone)|date:'j. n. Y H:i:s'}{else}—{/if}</td>
 					<td>{$message->processedAt->setTimezone($timezone)|date:'j. n. Y H:i:s'}</td>
 					<td class="text-break">
@@ -14,7 +16,6 @@
 						<div class="small">Od: {$message->fromAddresses ?? '—'}</div>
 						<div class="small">Komu: {$message->toAddresses ?? '—'}</div>
 					</td>
-					<td>{strtoupper($message->source)}</td>
 					<td>
 						{$message->outcome->getLabel()}
 						<details n:if="$message->outcome === DuckTracking\Model\Email\Inbound\DeliveryOutcome::NeedsReview">
@@ -28,6 +29,7 @@
 			</tbody>
 		</table>
 	</div>
+	{/foreach}
 	<nav n:if="$pages->pageCount > 1" class="d-flex gap-3" aria-label="Stránky historie">
 		<a n:if="!$pages->first" n:href="history, page: $pages->page - 1">Novější zprávy</a>
 		<a n:if="!$pages->last" n:href="history, page: $pages->page + 1">Starší zprávy</a>
