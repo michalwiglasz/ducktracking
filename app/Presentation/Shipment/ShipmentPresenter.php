@@ -66,12 +66,9 @@ final class ShipmentPresenter extends BasePresenter
 
     public function actionImport(): void
     {
+        $this->requirePost();
         $this->template->importError = null;
-        $request = $this->getHttpRequest();
-        if (!$request->isMethod('POST')) {
-            return;
-        }
-        $file = $request->getFile('email');
+        $file = $this->getHttpRequest()->getFile('email');
         try {
             if (!$file || !$file->isOk() || $file->getSize() > EmailImport::MAX_BYTES
                 || strtolower(pathinfo($file->getUntrustedName(), PATHINFO_EXTENSION)) !== 'eml') {
