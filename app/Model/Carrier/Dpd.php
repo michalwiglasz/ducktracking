@@ -8,6 +8,6 @@ final class Dpd extends Carrier
 	public function __construct()
 	{
 		parent::__construct('dpd', 'DPD', ['www.dpd.com', 'tracking.dpd.de', 'my.dpd.cz'],
-			'https://tracking.dpd.de/status/cs_CZ/parcel/');
+			'https://www.dpdgroup.com/cz/mydpd/my-parcels/incoming?parcelNumber=');
 	}
 }
