@@ -27,4 +27,12 @@ final readonly class ShipmentEvent
 			$row->event_at, $row->estimated_delivery_at, $row->delivery_window_start_at, $row->delivery_window_end_at,
 			$row->pickup_until, $row->location);
 	}
+	public function sourceLabel(): string
+	{
+		return match ($this->source) {
+			'manual' => 'Ručně',
+			'tracking' => 'Web dopravce',
+			default => 'E-mail',
+		};
+	}
 }

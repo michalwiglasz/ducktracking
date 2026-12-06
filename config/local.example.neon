@@ -5,7 +5,9 @@ parameters:
 	dbPassword: ''
 	# Base64 zápis 32 náhodných bajtů.
 	secretKeyBase64: ''
-	# Token pro URL cron. Použijte alespoň 32 náhodných bajtů.
-	cronToken: ''
+	# Token pro URL /cron/imap. Použijte alespoň 32 náhodných bajtů.
+	imapCronToken: ''
+	# Samostatný token pro /cron/tracking.
+	trackingCronToken: ''
 	# tempDir: '/cesta/k/temp'
 	# logDir: '/cesta/k/log'

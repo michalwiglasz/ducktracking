@@ -22,6 +22,11 @@ final class ShipmentEventRepository
 		return (bool) $this->db->fetchField("SELECT id FROM shipment_events WHERE shipment_id = ? AND source = 'email' AND event_key = ?", $id, $key);
 	}
 
+	public function containsTracking(int $id, string $key): bool
+	{
+		return (bool) $this->db->fetchField("SELECT id FROM shipment_events WHERE shipment_id=? AND source='tracking' AND event_key=?", $id, $key);
+	}
+
 	public function record(array $fields): void
 	{
 		$this->db->query('INSERT INTO shipment_events ?', $fields);

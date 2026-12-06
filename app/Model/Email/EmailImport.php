@@ -5,7 +5,7 @@ namespace DuckTracking\Model\Email;
 
 use DateTimeImmutable;
 use DomainException;
-use DuckTracking\Model\Shipment\{PickupCredentialService, ShipmentEventService, ShipmentRepository, ShipmentStatus};
+use DuckTracking\Model\Shipment\{PickupCredentialService, ShipmentEventService, ShipmentObservationService, ShipmentRepository, ShipmentStatus};
 use Nette\Database\Connection;
 
 final class EmailImport
@@ -18,6 +18,7 @@ final class EmailImport
 		private PickupCredentialService $codes,
 		private ShipmentRepository $shipments,
 		private ShipmentEventService $events,
+		private ShipmentObservationService $observations,
 		private string $key,
 	) {}
 
@@ -81,18 +82,14 @@ final class EmailImport
 			$values['status'] = $status->value;
 			$values['last_notice_at'] = $at;
 			$values['status_at'] = $at;
-			$current = !$row || (($row->lastNoticeAt === null || $row->lastNoticeAt <= $at)
-				&& $previous->acceptsNotice($status) && ($notice->status !== null || $previous->showsDeliveryEstimate()));
+			$current = !$row || ($this->observations->accepts($row, $status, $at) && ($notice->status !== null || $previous->showsDeliveryEstimate()));
 			if (!$row) {
 				$id = $this->shipments->save($owner, null, $values + ['source' => 'email', 'user_id' => $owner,
 					'carrier' => $notice->carrier, 'tracking_number' => $number, 'tracking_key' => $number, 'order_reference' => $notice->orderReference]);
 			} else {
 				$id = (int) $row->id;
 				if ($current) {
-					if ($row->status === $status) {
-						unset($values['status_at']);
-					}
-					$this->shipments->save($owner, $id, $values);
+					$this->observations->apply($owner, $row, $status, $at, $values);
 				} elseif (($row->label ?? '') === '' && $notice->label !== null) {
 					$this->shipments->save($owner, $id, ['label' => $notice->label]);
 				}
@@ -100,9 +97,6 @@ final class EmailImport
 			$this->events->recordEmail($timing + ['shipment_id' => $id,
 				'event_kind' => $notice->eventKind, 'event_key' => $eventKey,
 				'occurred_at' => $notice->sentAt, 'status' => $notice->status?->value, 'location' => $address]);
-			if ($current && $notice->pickupUntil !== null) {
-				$this->codes->expireAt($owner, $id, $notice->pickupUntil);
-			}
 			if ($current && $notice->pickupCode !== null && $notice->status !== ShipmentStatus::Delivered) {
 				$this->codes->saveFromEmail($owner, $id, $notice->pickupCode, $at);
 			}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Shipment;
 
 use DomainException;
+use DuckTracking\Model\Tracking\{ShipmentTrackingCheckRepository, TrackingRegistry};
 use DuckTracking\Model\Carrier\CarrierRegistry;
 use DuckTracking\Model\Email\NoticeNeedsReview;
 use DuckTracking\Model\Security\UserRepository;
@@ -12,7 +13,7 @@ use Nette\Database\Row;
 
 final class ShipmentRepository
 {
-	public function __construct(private Connection $db, private CarrierRegistry $carriers, private UserRepository $users) {}
+	public function __construct(private Connection $db, private CarrierRegistry $carriers, private UserRepository $users, private ShipmentTrackingCheckRepository $checks, private TrackingRegistry $tracking) {}
 
 	private const ARCHIVE_CUTOFF = 'UTC_TIMESTAMP() - INTERVAL 3 DAY';
 
@@ -79,10 +80,17 @@ final class ShipmentRepository
 		$this->users->lock($owner);
 		if ($id === null) {
 			$this->db->query('INSERT INTO shipments ?', $values + ['user_id' => $owner, 'status_at' => new \DateTimeImmutable]);
-			return (int) $this->db->getInsertId();
+			$id = (int) $this->db->getInsertId();
+			$this->checks->reset($id, ($values['tracking_key'] ?? '') !== '' && in_array($values['carrier'], $this->tracking->carriers(), true));
+			return $id;
 		}
-		$this->owned($owner, $id);
+		$old = $this->owned($owner, $id);
 		$this->db->query('UPDATE shipments SET ? WHERE user_id = ? AND id = ?', $values, $owner, $id);
+		if (array_key_exists('tracking_number', $values) && ($old->trackingNumber !== $values['tracking_number'] || $old->carrier->code !== $values['carrier'])) {
+			$this->checks->reset($id, ($values['tracking_key'] ?? '') !== '' && in_array($values['carrier'], $this->tracking->carriers(), true));
+		} else {
+			$this->checks->changed($id);
+		}
 		return $id;
 	}
 
@@ -103,6 +111,7 @@ final class ShipmentRepository
 		$previous = ShipmentStatus::from($row->status_before_delivery);
 		$this->db->query('UPDATE shipments SET status = ?, status_before_delivery = NULL, status_at = UTC_TIMESTAMP()
 			WHERE user_id = ? AND id = ?', $previous->value, $owner, $id);
+		$this->checks->resume($id);
 		return $previous;
 	}
 

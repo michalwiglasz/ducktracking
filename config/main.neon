@@ -1,3 +1,7 @@
+parameters:
+	imapCronToken: ''
+	trackingCronToken: ''
+
 application:
 	catchExceptions: %development%
 	mapping: 'DuckTracking\Presentation\*\**Presenter'
@@ -34,7 +38,7 @@ services:
 	- DuckTracking\Model\Email\EmailImport(key: %secretKey%)
 	- DuckTracking\Model\Email\Inbound\AllowedForwarderService
 	- DuckTracking\Model\Email\Inbound\ImportedMessageService(key: %secretKey%)
-	- DuckTracking\Presentation\Cron\CronPresenter(cronToken: %cronToken%)
+	- DuckTracking\Presentation\Cron\CronPresenter(imapCronToken: %imapCronToken%, trackingCronToken: %trackingCronToken%)
 	- DuckTracking\Model\Email\Inbound\MailboxService(key: %secretKey%)
 	- DuckTracking\Model\Email\Inbound\ImapImportRunner
 	- DuckTracking\Model\Email\MimeDecoder
@@ -54,3 +58,16 @@ services:
 	- DuckTracking\Model\Shipment\ShipmentEventRepository
 	- DuckTracking\Model\Shipment\ShipmentEventService
 	- DuckTracking\Model\Security\LoginLimitService(key: %secretKey%)
+
+	- DuckTracking\Model\Shipment\ShipmentObservationService
+	- DuckTracking\Model\Tracking\TrackingHttpClient
+	- DuckTracking\Model\Carrier\ZasilkovnaTrackingFetcher
+	- DuckTracking\Model\Carrier\ZasilkovnaTrackingParser
+	- DuckTracking\Model\Carrier\BalikovnaTrackingFetcher
+	- DuckTracking\Model\Carrier\BalikovnaTrackingParser
+	- DuckTracking\Model\Carrier\PplTrackingFetcher
+	- DuckTracking\Model\Carrier\PplTrackingParser
+	- DuckTracking\Model\Tracking\TrackingRegistry(typed(DuckTracking\Model\Tracking\TrackingFetcher), typed(DuckTracking\Model\Tracking\TrackingParser))
+	- DuckTracking\Model\Tracking\ShipmentTrackingCheckRepository
+	- DuckTracking\Model\Tracking\ShipmentTrackingCheckService
+	- DuckTracking\Model\Tracking\TrackingRunner

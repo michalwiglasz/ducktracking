@@ -11,7 +11,7 @@ final class RouterFactory
 	{
 		$routes = new RouteList;
 		$routes->addRoute('', 'Shipment:default');
-		$routes->addRoute('cron/imap', 'Cron:imap');
+		$routes->addRoute('cron/<action>', 'Cron:default');
 		$routes->addRoute('mail[/<action>]', 'Mail:default');
 		$routes->addRoute('login', 'Sign:default');
 		$routes->addRoute('logout', 'Sign:out');
