@@ -58,7 +58,7 @@
 		}
 		ready = distance >= 80;
 		indicator.hidden = false;
-		indicator.textContent = ready ? 'Uvolněním obnovíte přehled' : 'Tažením dolů obnovíte přehled';
+		indicator.textContent = ready ? 'Uvolněním obnovíte' : 'Tažením dolů obnovíte';
 		indicator.style.setProperty('--pull', `${Math.min(distance / 2, indicator.offsetHeight)}px`);
 	}, { passive: true });
 
