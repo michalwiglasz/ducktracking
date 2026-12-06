@@ -1,9 +1,36 @@
-.card-footer p:last-child {
-	margin-bottom: 0;
+/* Bottom overscroll color (matches your footer) */
+body::after {
+	content: "";
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	height: 50vh;
+	z-index: -1;
+
+	/* .bg-body-tertiary */
+	--bs-bg-opacity: 1;
+	background-color: rgba(var(--bs-tertiary-bg-rgb), var(--bs-bg-opacity)) !important;
 }
 
 html:has(#pull-refresh) {
 	overscroll-behavior-y: contain;
+}
+
+#pull-refresh {
+	position: fixed;
+	top: 0;
+	right: 0;
+	left: 0;
+	z-index: 1030;
+	margin: 0;
+	padding: calc(env(safe-area-inset-top) + .75rem) 1rem .75rem;
+	background: var(--bs-body-bg);
+	transform: translateY(calc(var(--pull, 0px) - 100%));
+}
+
+.card-footer p:last-child {
+	margin-bottom: 0;
 }
 
 .qr-code-wrapper svg {
