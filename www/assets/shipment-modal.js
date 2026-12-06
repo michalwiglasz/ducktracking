@@ -46,10 +46,9 @@
 			if (!response.ok) throw new Error();
 			const {image, code} = await response.json();
 			if (controller.signal.aborted) return;
-			const qr = document.createElement('img');
-			qr.src = image;
-			qr.alt = 'QR kód pro vyzvednutí';
-			qr.className = 'img-fluid';
+			const qr = document.createElement('div');
+			qr.classList.add('qr-code-wrapper');
+			qr.innerHTML = image;
 			const pin = document.createElement('div');
 			pin.className = 'd-flex flex-wrap justify-content-center gap-1 font-monospace fw-semibold';
 			pin.style.letterSpacing = '0.3em';

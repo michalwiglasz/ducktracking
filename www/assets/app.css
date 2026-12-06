@@ -5,3 +5,7 @@
 html:has(#pull-refresh) {
 	overscroll-behavior-y: contain;
 }
+
+.qr-code-wrapper svg {
+	border-radius: 1rem;
+}

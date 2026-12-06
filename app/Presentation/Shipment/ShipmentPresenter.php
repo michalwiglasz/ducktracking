@@ -12,6 +12,7 @@ use DomainException;
 use DuckTracking\Model\Email\{EmailImport, ImportOutcome};
 use DuckTracking\Model\Carrier\CarrierRegistry;
 use DuckTracking\Model\Shipment\{PickupCredentialService, Shipment, ShipmentEventService, ShipmentRepository, ShipmentService, ShipmentStatus};
+use DuckTracking\Presentation\Accessory\QrRenderer;
 use DuckTracking\Presentation\BasePresenter;
 use Nette\Application\UI\Form;
 
@@ -26,6 +27,7 @@ final class ShipmentPresenter extends BasePresenter
 		private ShipmentService $service,
 		private PickupCredentialService $codes,
 		private EmailImport $emailImport,
+		private QrRenderer $qr,
 	) {}
 
 	protected function startup(): void
@@ -151,10 +153,9 @@ final class ShipmentPresenter extends BasePresenter
 			$this->error();
 		}
 
-		$writer = new Writer(new ImageRenderer(new RendererStyle(256), new SvgImageBackEnd));
 		$this->sendJson([
 			'code' => $code,
-			'image' => 'data:image/svg+xml;base64,' . base64_encode($writer->writeString($contents, 'UTF-8', ErrorCorrectionLevel::M())),
+			'image' => $this->qr->render($contents),
 		]);
 	}
 

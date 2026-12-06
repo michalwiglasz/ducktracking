@@ -71,3 +71,5 @@ services:
 	- DuckTracking\Model\Tracking\ShipmentTrackingCheckRepository
 	- DuckTracking\Model\Tracking\ShipmentTrackingCheckService
 	- DuckTracking\Model\Tracking\TrackingRunner
+
+	- DuckTracking\Presentation\Accessory\QrRenderer
