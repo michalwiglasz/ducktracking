@@ -3,7 +3,6 @@ parameters:
 	trackingCronToken: ''
 
 application:
-	catchExceptions: %development%
 	mapping: 'DuckTracking\Presentation\*\**Presenter'
 
 session:
