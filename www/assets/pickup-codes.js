@@ -2,17 +2,17 @@
 
 (function() {
 	const toggles = document.querySelectorAll('[data-action="toggle-codes"]');
-	const mainToggle = document.querySelector('[data-action="toggle-codes"]:not([data-dt-id])');
-	const codes = document.querySelectorAll('[data-pickup-code]');
-	const errorMessage = document.getElementById('codes-error');
+	const mainToggle = document.querySelector('[data-action="toggle-codes"]:not([data-shipment-id])');
+	const codes = document.querySelectorAll('[data-action="code-target"][data-shipment-id]');
 	let pending;
 
 	function showCodes(toggle, values) {
 		const visible = values !== null;
-		const shipmentId = toggle?.dataset?.dtId ?? null;
+		const shipmentId = toggle?.dataset?.shipmentId ?? null;
 		for (const element of codes) {
-			if (shipmentId === null || element.dataset.pickupCode === shipmentId) {
-				element.textContent = !visible ? element.dataset.mask : (values[element.dataset.pickupCode] ?? '');
+			if (shipmentId === null || element.dataset.shipmentId === shipmentId) {
+				element.textContent = !visible ? element.dataset.mask : (values[element.dataset.shipmentId] ?? '');
+				element.classList.remove('text-danger');
 			}
 		}
 
@@ -34,14 +34,13 @@
 	}
 
 	function toggleMainToggle() {
+		//if (!mainToggle) return;
 		let allHidden = Array.from(codes).every(c => c.textContent === c.dataset.mask);
 		toggleToggle(mainToggle, !allHidden);
 	}
 
 	for (const toggle of toggles) {
 		toggle.addEventListener('click', async () => {
-			errorMessage.textContent = '';
-			errorMessage.classList.add('d-none');
 			if (toggle.getAttribute('aria-pressed') === 'true') {
 				showCodes(toggle, null);
 				return;
@@ -59,8 +58,15 @@
 				showCodes(toggle, await response.json());
 			} catch (error) {
 				if (error.name !== 'AbortError') {
-					errorMessage.textContent = 'Chyba!';
-					errorMessage.classList.remove('d-none');
+					const errorPopover = new bootstrap.Popover(toggle, {
+						template: '<div class="popover popover-danger" role="tooltip"><div class="popover-arrow border-danger"></div><h3 class="popover-header"></h3><div class="popover-body"></div></div>',
+						content: 'Chyba při načítání kódu',
+						placement: 'bottom',
+						trigger: 'focus',
+					});
+					errorPopover.show();
+					toggle.addEventListener('hidden.bs.popover', () => errorPopover.dispose(), { once: true });
+					toggle.addEventListener('click', () => errorPopover.dispose(), { once: true });
 				}
 			} finally {
 				toggle.disabled = false;

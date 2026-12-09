@@ -1,7 +1,7 @@
 <div class="d-flex flex-column align-items-center gap-1">
-	<button type="button" n:class="btn, btn-outline-secondary, $compact? btn-sm" data-action="toggle-codes" data-dt-id="{$shipmentId}" aria-pressed="false"
+	<a tabindex="0" role="button" n:class="btn, btn-outline-secondary, $compact? btn-sm" data-action="toggle-codes" data-shipment-id="{$shipmentId}" aria-pressed="false"
 		data-url="{link codes, shipmentId: $shipmentId}">
 		<i class="bi bi-eye" aria-hidden="true"></i> <span n:class="$compact? visually-hidden">Zobrazit kódy</span>
-	</button>
+	</a>
 	<div id="codes-error" class="text-danger d-none" role="alert"></div>
 </div>

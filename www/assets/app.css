@@ -36,3 +36,8 @@ html:has(#pull-refresh) {
 .qr-code-wrapper svg {
 	border-radius: 1rem;
 }
+
+.popover-danger {
+	--bs-popover-bg: var(--bs-danger-bg-subtle);
+	--bs-popover-border-color: var(--bs-danger-border-subtle);
+}

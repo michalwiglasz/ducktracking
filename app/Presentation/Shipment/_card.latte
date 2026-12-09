@@ -31,7 +31,7 @@
 			<div class="col-auto d-flex flex-column align-items-end justify-content-between gap-1">
 				<div class="d-flex align-items-center gap-2">
 					<strong n:if="$row->codeMask !== null" class="font-monospace fs-5 text-break"><span class="visually-hidden">Výdejní kód </span>
-						<span data-pickup-code="{$row->id}" data-mask="{$row->codeMask}" style="white-space: pre-wrap">{$row->codeMask}</span>
+						<span data-action="code-target" data-shipment-id="{$row->id}" data-mask="{$row->codeMask}" style="white-space: pre-wrap">{$row->codeMask}</span>
 					</strong>
 
 					{var $modalAttributes = [
