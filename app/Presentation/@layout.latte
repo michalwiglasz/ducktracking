@@ -51,11 +51,13 @@
 		</div>
 	</nav>
 </header>
-<main class="container py-4 bg-body-tertiary">
-	<div class="row justify-content-center"><div class="col-12 col-lg-10 col-xl-8">
-		<p n:foreach="$flashes as $flash" class="alert alert-info" role="alert">{$flash->message}</p>
-		{include content}
-	</div></div>
-</main>
+<div class="bg-body-tertiary">
+	<main class="container py-4">
+		<div class="row justify-content-center"><div class="col-12 col-lg-10 col-xl-8">
+			<p n:foreach="$flashes as $flash" class="alert alert-info" role="alert">{$flash->message}</p>
+			{include content}
+		</div></div>
+	</main>
+</div>
 </body>
 </html>
