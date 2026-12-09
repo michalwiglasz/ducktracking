@@ -47,14 +47,37 @@ final class ShipmentPresenter extends BasePresenter
 		$today = $now->setTime(0, 0);
 		$this->template->now = $now;
 
-		$this->template->addFilter('pragueTime', static fn(\DateTimeInterface $utc): string =>
+		$this->template->addFilter('pragueDateTime', static fn(\DateTimeInterface $utc): string =>
 			\DateTimeImmutable::createFromInterface($utc)->setTimezone($tz)->format('j. n. Y H:i'));
+		$this->template->addFilter('pragueDate', static fn(\DateTimeInterface $utc): string =>
+			\DateTimeImmutable::createFromInterface($utc)->setTimezone($tz)->format('j. n. Y'));
+		$this->template->addFilter('pragueTime', static fn(\DateTimeInterface $utc): string =>
+			\DateTimeImmutable::createFromInterface($utc)->setTimezone($tz)->format('H:i'));
 		$this->template->addFilter('pragueDayUntil', static fn(\DateTimeInterface $utc): string =>
 			['do pondělí', 'do úterý', 'do středy', 'do čtvrtka', 'do pátku', 'do soboty', 'do neděle'][
 				(int) \DateTimeImmutable::createFromInterface($utc)->setTimezone($tz)->format('N') - 1
 			]);
 		$this->template->addFilter('pragueDaysRemaining', static fn(\DateTimeInterface $deadline): int =>
 			(int) $today->diff(\DateTimeImmutable::createFromInterface($deadline)->setTimezone($tz)->setTime(0, 0))->format('%r%a'));
+		$this->template->addFilter('pragueDaysRemainingString', static function(int|\DateTimeInterface $deadline) use ($today, $tz): string {
+			$days = is_int($deadline)
+				? $deadline
+				: (int) $today->diff(\DateTimeImmutable::createFromInterface($deadline)->setTimezone($tz)->setTime(0, 0))->format('%r%a');
+			if ($days < -2) {
+				return "před $days dny";
+			} elseif ($days === -2) {
+				return 'předevčírem';
+			} elseif ($days === -1) {
+				return 'včera';
+			} elseif ($days === 0) {
+				return 'dnes';
+			} elseif ($days === 1) {
+				return 'zítra';
+			} elseif ($days <= 4) {
+				return "za $days dny";
+			}
+			return (string) $days;
+		});
 	}
 
 	public function renderDefault(): void

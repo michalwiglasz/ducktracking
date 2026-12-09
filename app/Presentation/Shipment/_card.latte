@@ -69,15 +69,29 @@
 		<div class="row">
 			<div class="col text-break">
 				<p class="small text-body-secondary mb-0">
-					{if $missed}Lhůta pro vyzvednutí uplynula {$row->pickupUntil|pragueTime}{else}{$status->label()}{/if}
-					{if $daysRemaining !== null}
-						{$row->pickupUntil|pragueDayUntil} {$row->pickupUntil|pragueTime}
-						{if $daysRemaining === 0}
-							<b>(dnes)</b>
-						{elseif $daysRemaining === 1}
-							<b>(zítra)</b>
-						{elseif $daysRemaining <= 4}
-							<b>({$daysRemaining} dny)</b>
+					{if $missed}
+						Lhůta pro vyzvednutí uplynula {$row->pickupUntil|pragueDateTime}
+					{else}
+						{if $status->showsDeliveryEstimate() && ($row->estimatedDeliveryAt || $row->deliveryWindowStart)}
+							{if $row->estimatedDeliveryAt}
+								{$status->label()}, očekává se {$row->estimatedDeliveryAt|pragueDateTime} <b>({$row->estimatedDeliveryAt|pragueDaysRemainingString})</b>
+							{else}
+								{$status->label()}, očekává se
+								{$row->deliveryWindowStart|pragueDate} <b>({$row->deliveryWindowStart|pragueDaysRemainingString})</b>
+								{if $row->deliveryWindowEnd}
+									{if $row->deliveryWindowStart->format('d.m.Y') === $row->deliveryWindowEnd->format('d.m.Y')}
+										mezi {$row->deliveryWindowStart|pragueTime} a {$row->deliveryWindowEnd|pragueTime}
+									{else}
+										a {$row->deliveryWindowEnd|pragueDate} <b>({$row->deliveryWindowEnd|pragueDaysRemainingString})</b>
+									{/if}
+								{/if}
+							{/if}
+						{else}
+							{$status->label()}
+						{/if}
+						{if $daysRemaining !== null}
+							{$row->pickupUntil|pragueDayUntil} {$row->pickupUntil|pragueDateTime}
+							<b>({$daysRemaining|pragueDaysRemainingString})</b>
 						{/if}
 					{/if}
 				</p>
