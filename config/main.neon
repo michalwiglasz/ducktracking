@@ -27,6 +27,7 @@ services:
 	- DuckTracking\Model\Shipment\ShipmentRepository
 	- DuckTracking\Model\Shipment\PickupCredentialService(key: %secretKey%)
 	- DuckTracking\Model\Shipment\ShipmentService
+	- DuckTracking\Model\Carrier\InStorePickup
 	- DuckTracking\Model\Carrier\Alza
 	- DuckTracking\Model\Carrier\Balikovna
 	- DuckTracking\Model\Carrier\Dpd

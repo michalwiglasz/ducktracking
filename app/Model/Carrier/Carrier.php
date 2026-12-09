@@ -17,6 +17,11 @@ abstract class Carrier
 		private readonly ?string $trackingPrefix = null,
 	) {}
 
+	public function beforeCreate(array $fields): array
+	{
+		return $fields;
+	}
+
 	public function trackingUrl(?string $provided, ?string $number, ?string $orderReference = null): ?string
 	{
 		if ($provided !== null && $provided !== '') {

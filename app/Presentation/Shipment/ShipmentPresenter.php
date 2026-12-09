@@ -3,11 +3,6 @@ declare(strict_types=1);
 
 namespace DuckTracking\Presentation\Shipment;
 
-use BaconQrCode\Common\ErrorCorrectionLevel;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 use DomainException;
 use DuckTracking\Model\Email\{EmailImport, ImportOutcome};
 use DuckTracking\Model\Carrier\CarrierRegistry;
@@ -250,6 +245,10 @@ final class ShipmentPresenter extends BasePresenter
 		$this->addSubmitButton($form, $this->editId ? 'Uložit změny' : 'Přidat zásilku', $this->editId ? 'floppy' : 'plus-lg');
 		$form->onSuccess[] = function (Form $form, array $values): void {
 			try {
+				if (!$this->editId) {
+					$carrier = $this->carriers->get($values['carrier']);
+					$values = $carrier->beforeCreate($values);
+				}
 				$id = $this->service->save((int) $this->getUser()->getId(), $this->editId, $values);
 			} catch (DomainException $e) {
 				$form->addError($e->getMessage());

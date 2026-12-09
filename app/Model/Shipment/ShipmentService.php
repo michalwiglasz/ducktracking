@@ -45,6 +45,9 @@ final class ShipmentService
 				if ($fields['pin'] !== '') {
 					$this->codes->save($owner, $saved, $fields['pin']);
 				}
+				if ($fields['status'] !== null) {
+					$this->shipments->save($owner, $saved, ['status' => $fields['status']]);
+				}
 				return $saved;
 			});
 		} catch (UniqueConstraintViolationException $e) {
