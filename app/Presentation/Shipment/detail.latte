@@ -10,4 +10,5 @@
 <span class="d-block text-body-secondary small" n:if="$event->pickupUntil">K vyzvednutí do {$event->pickupUntil|pragueDateTime}</span>
 <span class="d-block text-body-secondary small" n:if="$event->location">{$event->location}</span></li>
 </ol>
+{include '_emailUpload.latte', overview: true}
 {include '_shipmentModal.latte'}
