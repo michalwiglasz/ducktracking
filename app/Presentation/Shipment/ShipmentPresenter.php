@@ -94,9 +94,6 @@ final class ShipmentPresenter extends BasePresenter
 	public function actionImport(): void
 	{
 		$this->template->importError = null;
-		if ($this->getHttpRequest()->isMethod('GET')) {
-			return;
-		}
 		$this->requirePost();
 		$file = $this->getHttpRequest()->getFile('email');
 		try {
@@ -120,7 +117,11 @@ final class ShipmentPresenter extends BasePresenter
 			ImportOutcome::Updated => "Zásilka $shipment byla aktualizována.",
 			ImportOutcome::AlreadyImported => "Toto avízo už je u zásilky $shipment uložené.",
 		});
-		$this->redirect('default');
+		if ($result->shipmentId) {
+			$this->redirect('detail', $result->shipmentId);
+		} else {
+			$this->redirect('default');
+		}
 	}
 
 	public function renderArchive(): void
