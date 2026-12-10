@@ -52,6 +52,7 @@ services:
 	- DuckTracking\Model\Email\Inbound\AllowedForwarderRepository
 	- DuckTracking\Model\Email\Inbound\ImportedMessageRepository
 	- DuckTracking\Model\Email\Inbound\MailboxRepository
+	- DuckTracking\Model\Email\UrlCleaner
 	- DuckTracking\Model\Security\LoginLimitRepository
 	- DuckTracking\Model\Security\UserRepository
 	- DuckTracking\Model\Shipment\PickupCredentialRepository

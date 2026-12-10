@@ -6,7 +6,12 @@ namespace DuckTracking\Model\Email;
 final class EmailParser
 {
 	/** @param list<CarrierEmailParser> $parsers */
-	public function __construct(private EmailDecoder $decoder, private array $parsers) {}
+	public function __construct(
+		private EmailDecoder $decoder,
+		private UrlCleaner $urlCleaner,
+		private array $parsers,
+	) {
+	}
 
 	public function parse(string $eml): ?ShipmentNotice
 	{
@@ -14,6 +19,7 @@ final class EmailParser
 		if (!$message) {
 			return null;
 		}
+		$message = $this->urlCleaner->cleanMessage($message);
 		foreach ($this->parsers as $parser) {
 			if (($notice = $parser->parse($message)) !== null) {
 				return $notice;
