@@ -64,7 +64,7 @@ final readonly class Shipment
 	public function getDescription(): string
 	{
 		if ($this->sender && $this->label) {
-			return "$this->label ($this->sender)";
+			return "$this->sender: $this->label";
 		}
 		return $this->sender ?: $this->label ?: $this->carrier->label;
 	}
