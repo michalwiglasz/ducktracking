@@ -59,6 +59,7 @@ final class ShipmentPresenter extends BasePresenter
 				? $deadline
 				: (int) $today->diff(\DateTimeImmutable::createFromInterface($deadline)->setTimezone($tz)->setTime(0, 0))->format('%r%a');
 			if ($days < -2) {
+				$days = abs($days);
 				return "před $days dny";
 			} elseif ($days === -2) {
 				return 'předevčírem';
