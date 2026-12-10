@@ -31,6 +31,7 @@ services:
 	- DuckTracking\Model\Carrier\Balikovna
 	- DuckTracking\Model\Carrier\Dpd
 	- DuckTracking\Model\Carrier\Gls
+	- DuckTracking\Model\Carrier\Martinus
 	- DuckTracking\Model\Carrier\Ppl
 	- DuckTracking\Model\Carrier\Zasilkovna
 	- DuckTracking\Model\Carrier\CarrierRegistry(typed(DuckTracking\Model\Carrier\Carrier))
@@ -47,6 +48,7 @@ services:
 	- DuckTracking\Model\Carrier\BalikovnaEmailParser
 	- DuckTracking\Model\Carrier\DpdEmailParser
 	- DuckTracking\Model\Carrier\GlsEmailParser
+	- DuckTracking\Model\Carrier\MartinusEmailParser
 	- DuckTracking\Model\Carrier\ZasilkovnaEmailParser
 	- DuckTracking\Model\Email\EmailParser(parsers: typed(DuckTracking\Model\Email\CarrierEmailParser))
 	- DuckTracking\Model\Email\Inbound\AllowedForwarderRepository

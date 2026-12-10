@@ -1,1 +1,0 @@
-ALTER TABLE shipments MODIFY carrier ENUM('ppl','dpd','gls','balikovna','zasilkovna','alza','in_store_pickup') NOT NULL;
