@@ -48,6 +48,7 @@ final class MimeDecoder implements EmailDecoder
 			}
 		}
 		$text = preg_replace('~<(?:x-msg://|#m_)[^<>\s]*>~iu', ' ', $text);
+		$text = str_replace('&nbsp;', ' ', $text);
 		$subject = trim($message->getHeaderValue('Subject') ?? '');
 		if ((new Forward\EmailForwardParser)->parseSubject($subject) !== null) {
 			return InlineForward::decode(str_replace(["\r\n", "\r"], "\n", $text), $subject, $links);
