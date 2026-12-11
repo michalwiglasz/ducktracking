@@ -34,7 +34,8 @@ final class ShipmentTrackingCheckRepository
 
 	public function resume(int $id): void
 	{
-		$this->db->query('UPDATE shipment_tracking_checks SET next_check_at=UTC_TIMESTAMP(), revision=revision+1, snapshot_hash=NULL WHERE shipment_id=?', $id);
+		$this->db->query('INSERT INTO shipment_tracking_checks (shipment_id,next_check_at) VALUES (?, UTC_TIMESTAMP())
+			ON DUPLICATE KEY UPDATE next_check_at=UTC_TIMESTAMP(), revision=revision+1, snapshot_hash=NULL', $id);
 	}
 
 	public function next(array $carriers): ?ShipmentTrackingCheck

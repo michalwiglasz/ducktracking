@@ -41,7 +41,18 @@ final class PplTrackingParser implements TrackingParser
 		}
 		usort($history, static fn($a, $b) => $a->occurredAt <=> $b->occurredAt);
 		$box = $status === ShipmentStatus::ReadyForPickup ? $data['accessPoint'] ?? [] : [];
+		if (!is_array($box)) {
+			throw new TrackingFailure('invalid_detail');
+		}
+		foreach (['name', 'street', 'city', 'zipCode'] as $field) {
+			if (isset($box[$field]) && (!is_string($box[$field]) || mb_strlen($box[$field]) > 255)) {
+				throw new TrackingFailure('invalid_detail');
+			}
+		}
 		$address = implode(', ', array_filter([$box['street'] ?? '', trim(($box['zipCode'] ?? '') . ' ' . ($box['city'] ?? ''))]));
+		if (mb_strlen($address) > 255) {
+			throw new TrackingFailure('invalid_detail');
+		}
 		$estimate = ($data['showDeliveryDate'] ?? false) === true && $status->showsDeliveryEstimate() && isset($data['expectedDeliveryDate'])
 			? $this->date($data['expectedDeliveryDate']) : null;
 		$history[] = new TrackingObservation($status, $code, $at, place: $box['name'] ?? null, address: $address ?: null, estimate: $estimate);
