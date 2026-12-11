@@ -51,7 +51,7 @@ Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte s
 
 ## Vyzkoušení e-mailového parseru
 
-Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výchozí výstup uvádí dopravce, druh události a stav. Pro lokální kontrolu dalších polí lze přidat `--details`. Podrobný výstup může obsahovat osobní údaje, výdejní kód je vynechán.
+Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výchozí výstup uvádí dopravce, druh události a stav. Pro lokální kontrolu dalších polí lze přidat `--details`. Podrobný výstup může obsahovat osobní údaje, u výdejního kódu uvádí pouze to, zda jej parser načetl.
 
 ```sh
 docker compose exec -T web php bin/inspect-email.php < zprava.eml

@@ -3,6 +3,8 @@ parameters:
 	trackingCronToken: ''
 
 application:
+	catchExceptions: true
+	errorPresenter: Nette:Error
 	mapping: 'DuckTracking\Presentation\*\**Presenter'
 
 session:
@@ -21,9 +23,6 @@ database:
 		PDO::ATTR_EMULATE_PREPARES: false
 
 services:
-	application.application:
-		setup:
-			- $error4xxPresenter = Nette:Error
 	router: DuckTracking\Routing\RouterFactory::create()
 	- DuckTracking\Model\Security\UserService
 	- DuckTracking\Model\Shipment\ShipmentRepository

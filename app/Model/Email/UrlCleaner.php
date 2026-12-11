@@ -74,7 +74,7 @@ final class UrlCleaner
 	{
 		if ($url->getHost() === 'safelinks.protection.outlook.com' || str_ends_with($url->getHost(), '.safelinks.protection.outlook.com')) {
 			$originalUrl = $url->getQueryParameter('url');
-			if (is_string($originalUrl) && str_starts_with($originalUrl, 'https://')) {
+			if (is_string($originalUrl) && preg_match('~^https?://~i', $originalUrl)) {
 				return new Url($originalUrl);
 			}
 		}

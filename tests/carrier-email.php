@@ -20,6 +20,13 @@ function verify(bool $ok, string $name): void
 	}
 }
 
+$cleaner = new DuckTracking\Model\Email\UrlCleaner;
+foreach (['http', 'https'] as $scheme) {
+	$target = "$scheme://example.org/parcel?id=42";
+	$wrapped = 'https://eur.safelinks.protection.outlook.com/?url=' . rawurlencode($target . '&utm_source=email');
+	verify($cleaner->cleanUrl($wrapped) === $target, "Rozbalení Outlook odkazu pro $scheme");
+}
+
 $dpd = 'noreply@dpd.cz';
 $gls = 'noreply@gls-czech.com';
 $balikovna = 'balikovna@balikovna.cz';

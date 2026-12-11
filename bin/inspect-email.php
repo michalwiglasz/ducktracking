@@ -13,6 +13,6 @@ if (!$notice) {
 printf("%s | %s | %s\n", $notice->carrier, $notice->eventKind, $notice->status?->label() ?? 'Beze změny fáze');
 if (in_array('--details', $argv, true)) {
 	$fields = get_object_vars($notice);
-	unset($fields['pickupCode']);
+	$fields['pickupCode'] = $notice->pickupCode !== null && $notice->pickupCode !== '' ? 'načten' : 'nenačten';
 	print_r($fields);
 }
