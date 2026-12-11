@@ -97,3 +97,19 @@ foreach ([
 	verify($notice !== null && $notice->pickupCode === $expected, 'AlzaBox – přiřazení výdejního kódu.');
 }
 echo "OK: 21 šablon, identity, termíny, PINy a odmítnutí nesprávných nebo nejednoznačných zpráv.\n";
+
+$shop = 'objednavky@martinus.cz';
+$subject = 'Potvrzení objednávky č. 000042';
+$confirmation = 'Číslo vaší objednávky: 000042 Způsob doručení: Osobní odběr Objednané zboží: Kniha 250 Kč Místo odběru: Test Telefonní kontakt';
+$notice = $parser->parse(message($shop, $subject, $confirmation));
+verify($notice?->orderReference === '000042' && $notice->label === 'Kniha' && $notice->pickupName === 'Test', 'Objednávka Martinusu na prodejnu');
+verify($parser->parse(message($shop, $subject, str_replace('Osobní odběr','Kurýr', $confirmation))) === null, 'Objednávka s doručením domů');
+verify($parser->parse(message($shop, $subject, str_replace('000042','000043', $confirmation))) === null, 'Rozpor identit objednávky');
+$ready = 'Objednavku c. 000042 mate pripraveny v prodejne (Test / tel. 123).';
+$notice = $parser->parse(message($shop, 'Zpráva k Vaší objednávce č. 000042', $ready));
+verify($notice?->status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup && $notice->pickupUntil === null, 'Nevymýšlet chybějící lhůtu.');
+$notice = $parser->parse(message($shop, 'Zpráva k Vaší objednávce č. 000042', "$ready Muzete ji prevzit do 3 kalendarnich dni."));
+verify($notice?->pickupUntil?->format('Y-m-d H:i:s') === '2027-01-04 22:59:59', 'Kalendářní lhůta podle data v Praze.');
+$dpdBox = $parser->parse(message($dpd, 'Dnes vám přivezeme balíček do boxu', "Váš balíček č. $number doručíme na adresu Test 1 mezi 13:47–14:47."));
+verify($dpdBox?->deliveryAddress === 'Test 1' && $dpdBox->deliveryWindowEnd?->format('H:i') === '13:47', 'Rozvoz DPD do boxu.');
+echo "OK: potvrzení Martinusu, osobní odběr, identita objednávky, úložní doba a rozvoz DPD.\n";

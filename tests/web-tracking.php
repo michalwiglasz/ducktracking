@@ -90,9 +90,8 @@ $c = Bootstrap::boot();
 check($c->getParameter('debugMode'), 'Requires development DB.');
 $db = $c->getByType(Connection::class);
 foreach (['users', 'shipments', 'shipment_events', 'shipment_tracking_checks', 'shipment_pickup_credentials'] as $table) {
-	$create = $db->getPdo()->query("SHOW CREATE TABLE $table")->fetchColumn(1);
-	$create = preg_replace('/,\n  CONSTRAINT [^\n]+FOREIGN KEY[^\n]+/', '', $create);
-	$db->query(str_replace('CREATE TABLE', 'CREATE TEMPORARY TABLE', $create));
+	$db->query("CREATE TEMPORARY TABLE template_$table LIKE $table");
+	$db->query("CREATE TEMPORARY TABLE $table LIKE template_$table");
 }
 $shipments = $c->getByType(ShipmentService::class);
 $checks = $c->getByType(ShipmentTrackingCheckRepository::class);
@@ -108,14 +107,16 @@ function due(Connection $db, int $id, ShipmentTrackingCheckRepository $checks): 
 	$db->query('UPDATE shipment_tracking_checks SET next_check_at=IF(shipment_id=?, UTC_TIMESTAMP(), NULL)', $id);
 	return $checks->next(['zasilkovna','ppl']);
 }
-foreach (['2027-03-28', '2027-03-28', '2027-03-29', '2027-03-28'] as $until) {
+$deadline = (new DateTimeImmutable('+3 days', new DateTimeZone('Europe/Prague')))->setTime(23, 59, 59);
+$untilDay = $deadline->format('Y-m-d');
+foreach ([$untilDay, $untilDay, $deadline->modify('+1 day')->format('Y-m-d'), $untilDay] as $until) {
 	$check = due($db, $id, $checks);
 	$doc = packeta($until);
 	check($service->apply($check, $doc, $pack->parse($doc, 'Z0123')), 'Apply snapshot.');
 }
 check($db->fetchField("SELECT COUNT(*) FROM shipment_events WHERE source='tracking'") === 3, 'Repeated snapshot, extension and shortening.');
 check($db->fetchField('SELECT status FROM shipments WHERE id=?', $ids[2]) === 'registered', 'Isolate owner.');
-check($db->fetchField('SELECT expires_at FROM shipment_pickup_credentials WHERE shipment_id=?', $id)->format('Y-m-d H:i:s') === '2027-03-28 21:59:59', 'Update PIN expiry.');
+check($db->fetchField('SELECT expires_at FROM shipment_pickup_credentials WHERE shipment_id=?', $id)->format('Y-m-d H:i:s') === $deadline->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), 'Update PIN expiry.');
 $check = due($db, $id, $checks);
 $shipments->receive(1, $id);
 check(!$service->apply($check, $doc, $obs), 'Concurrent manual delivery wins.');
@@ -126,7 +127,7 @@ $import = $c->getByType(EmailImport::class);
 $message = "From: support@ppl.cz\r\nDate: Tue, 1 Dec 2026 10:00:00 +0000\r\nSubject: Převzali jsme vaši zásilku\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nČíslo zásilky: 0012";
 $pplId = $import->import(1, $message)->shipmentId;
 $check = due($db, $pplId, $checks);
-$import->import(1, str_replace(['1 Dec', 'Převzali jsme vaši zásilku'], ['2 Dec', 'Vaši zásilku budeme dnes doručovat'], $message));
+$import->import(1, str_replace(['Tue, 1 Dec', 'Převzali jsme vaši zásilku'], ['Wed, 2 Dec', 'Vaši zásilku budeme dnes doručovat'], $message));
 check(!$service->apply($check, $parcel, $ppl->parse($parcel, '0012')), 'Concurrent email wins; retry with fresh identity.');
 $registry = $c->getByType(TrackingRegistry::class);
 $registry = new TrackingRegistry([$fetch, $registry->fetcher('zasilkovna'), $registry->fetcher('balikovna')], [$ppl, $pack, $bal]);
@@ -138,7 +139,22 @@ due($db, $pplId, $checks);
 check($runner->run()['failed'] === 0, 'Carrier cooldown survives repeated invocation.');
 $http->rateLimited = false;
 $runner = new TrackingRunner($registry, $checks, $service, new MemoryStorage);
-check($runner->run()['checked'] === 1 && $db->fetchField('SELECT status FROM shipments WHERE id=?', $pplId) === 'delivered', 'Successful cron batch.');
-$import->import(1, str_replace('1 Dec', '2 Dec', $message));
+$result = $runner->run();
+check($result['checked'] === 1 && $db->fetchField('SELECT status FROM shipments WHERE id=?', $pplId) === 'delivered', 'Successful cron batch: ' . json_encode($result) . ' ' . $db->fetchField('SELECT last_error FROM shipment_tracking_checks WHERE shipment_id=?', $pplId));
+$import->import(1, str_replace('Tue, 1 Dec', 'Wed, 2 Dec', $message));
 check($db->fetchField('SELECT status FROM shipments WHERE id=?', $pplId) === 'delivered', 'Late email preserves tracking delivery.');
 echo "OK: HTTP contracts, three parsers, idempotency, owner isolation, IMAP concurrency and carrier cooldown.\n";
+
+$eml = "From: objednavky@martinus.cz\r\nDate: Fri, 11 Dec 2026 10:30:00 +0100\r\nSubject: Zpráva k Vaší objednávce č. 000123\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nObjednavku c. 000123 mate pripraveny v prodejne (Test / tel. 123).";
+$id = $import->import(1, $eml)->shipmentId;
+check($import->import(1, $eml)->outcome === DuckTracking\Model\Email\ImportOutcome::AlreadyImported, 'Repeated Martinus notice.');
+$row = $db->fetch('SELECT * FROM shipments WHERE id=?', $id);
+check($row->pickup_until === null && $row->last_notice_at->format('H:i:s') === '09:30:00', 'Ready notice without deadline stores its timestamp in UTC.');
+
+$invoice = str_replace(['Zpráva k Vaší objednávce č. 000123', 'Fri, 11 Dec'], ['Faktura, která šetří přírodu', 'Sat, 12 Dec'], $eml);
+try {
+	$import->import(2, $invoice);
+	throw new RuntimeException('Unexpected import of invoice without matching order.');
+} catch (DuckTracking\Model\Email\NoticeNeedsReview) {
+}
+check($import->import(1, $invoice)->shipmentId === $id && $db->fetchField('SELECT status FROM shipments WHERE id=?', $id) === 'delivered', 'Invoice closes the matching order.');

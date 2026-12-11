@@ -41,7 +41,11 @@ final class UrlCleaner
 	{
 		$cleanedLinks = [];
 		foreach ($message->links as $url => $caption) {
-			$cleanedLinks[$this->cleanUrl($url)] = $caption;
+			try {
+				$cleanedLinks[$this->cleanUrl((string) $url)] = $caption;
+			} catch (\Nette\InvalidArgumentException) {
+				continue;
+			}
 		}
 		return new EmailMessage(
 			$message->from,
@@ -68,9 +72,9 @@ final class UrlCleaner
 	 */
 	private function stripOutlookProtection(Url $url): Url
 	{
-		if (str_ends_with($url->getHost(), 'safelinks.protection.outlook.com')) {
+		if ($url->getHost() === 'safelinks.protection.outlook.com' || str_ends_with($url->getHost(), '.safelinks.protection.outlook.com')) {
 			$originalUrl = $url->getQueryParameter('url');
-			if ($originalUrl) {
+			if (is_string($originalUrl) && str_starts_with($originalUrl, 'https://')) {
 				return new Url($originalUrl);
 			}
 		}

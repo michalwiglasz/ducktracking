@@ -7,7 +7,7 @@ final class Dpd extends Carrier
 {
 	public function __construct()
 	{
-		parent::__construct('dpd', 'DPD', ['www.dpd.com', 'tracking.dpd.de', 'my.dpd.cz'],
+		parent::__construct('dpd', 'DPD', ['www.dpdgroup.com', 'www.dpd.com', 'tracking.dpd.de', 'my.dpd.cz'],
 			'https://www.dpdgroup.com/cz/mydpd/my-parcels/incoming?parcelNumber=');
 	}
 }

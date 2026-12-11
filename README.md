@@ -1,6 +1,6 @@
 # DuckTracking
 
-Soukromá evidence zásilek pro PHP 8.3+ a MariaDB 10.11. První milník zahrnuje přihlášení, ruční založení a úpravu zásilek, sledovací odkaz, šifrovaný výdejní kód a potvrzení převzetí. [Plán implementace](docs/implementace.md) popisuje také připravovaný import pošty.
+Soukromá evidence zásilek pro PHP 8.3+ a MariaDB 10.11. Zásilky lze přidat ručně, nahráním EML nebo importem z IMAP. Samostatný cron aktualizuje stav z webů podporovaných dopravců.
 
 ## Lokální spuštění
 
@@ -10,12 +10,12 @@ Nainstalujte závislosti příkazem `composer install`. Zkopírujte [config/loca
 | --- | --- | --- |
 | development | true | false |
 | dsn | mysql:host=db;dbname=ducktracking;charset=utf8mb4 | DSN s hostitelem a názvem databáze od hostingu |
-| db_user, db_password | duck, local-development | Přihlašovací údaje k MariaDB |
-| key | Vlastní klíč | Vlastní klíč |
+| dbUser, dbPassword | duck, local-development | Přihlašovací údaje k MariaDB |
+| secretKeyBase64 | Vlastní klíč | Vlastní klíč |
 
-Hodnotu pro `key` jednorázově vytvořte příkazem `php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'`. Uložte ji do konfiguračního souboru a ponechte ji stabilní kvůli šifrovaným kódům.
+Hodnotu pro `secretKeyBase64` jednorázově vytvořte příkazem `php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'`. Uložte ji do konfiguračního souboru a ponechte ji stabilní kvůli šifrovaným kódům.
 
-Lokálně spusťte `docker compose up -d --build`. Na hostingu při nové instalaci importujte [počáteční schéma](migrations/001_initial.sql).
+Lokálně spusťte `docker compose up -d --build`. Na hostingu při nové instalaci importujte soubory z [migrations](migrations) ve vzestupném číselném pořadí.
 
 ### Vytvoření účtu z terminálu
 
@@ -36,25 +36,31 @@ Na hostingu nastavte document root na www, HTTPS a podporu mod_rewrite pro www/.
 ## Testy
 
 ```sh
-docker compose exec -T web php tests/manual.php
+docker compose exec -T web sh -ec 'for test in tests/*.php; do php "$test"; done'
 ```
 
 Integrační test vytvoří vlastní dočasné účty, používá skutečnou MariaDB a přihlašuje se přes HTTP. Na konci odstraní vytvořené účty a jejich zásilky. Skutečné e-maily patří do lokální ignorované složky email-examples.
 
 ## Diagnostika
 
-Volba development zapíná lokální Tracy lištu. Produkční režim zapisuje do var/log mimo www. Cestu lze změnit položkou log_dir v config/local.neon. Adresář musí být zapisovatelný pro webové PHP.
+Volba development zapíná lokální Tracy lištu. Produkční režim zapisuje do var/log mimo www. Cestu lze změnit položkou `logDir` v config/local.neon. Adresář musí být zapisovatelný pro webové PHP.
 
 ## Ruční import avíza
 
-Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte soubor `.eml` exportovaný z poštovního klienta. Přetažením jednoho souboru na přehled nebo stránku importu spustíte import ihned. Podporována jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny a vlastní dopravy Alzy do 2 MB. Přeposlaná zpráva může obsahovat originál jako přílohu nebo v těle s oddělovačem, původním odesílatelem, datem a předmětem. U českého data bez časového pásma se používá čas v Praze. Import přiřadí zásilku podle čísla a dopravce k přihlášenému účtu a doplní její historii. Opakované nahrání stejného avíza nevytvoří další událost.
+Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte soubor `.eml` exportovaný z poštovního klienta. Přetažením jednoho souboru na přehled nebo stránku importu spustíte import ihned. Podporována jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny, vlastní dopravy Alzy a osobního odběru Martinusu do 2 MB. Přeposlaná zpráva může obsahovat originál jako přílohu nebo v těle s oddělovačem, původním odesílatelem, datem a předmětem. U českého data bez časového pásma se používá čas v Praze. Import přiřadí zásilku podle čísla a dopravce k přihlášenému účtu a doplní její historii. Opakované nahrání stejného avíza nevytvoří další událost.
 
 ## Vyzkoušení e-mailového parseru
 
-Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výstup uvádí dopravce, druh události a stav. Osobní údaje ani výdejní kód se nevypisují.
+Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výchozí výstup uvádí dopravce, druh události a stav. Pro lokální kontrolu dalších polí lze přidat `--details`. Podrobný výstup může obsahovat osobní údaje, výdejní kód je vynechán.
 
 ```sh
 docker compose exec -T web php bin/inspect-email.php < zprava.eml
 docker compose exec -T web php tests/ppl-email.php
 docker compose exec -T web php tests/carrier-email.php
 ```
+
+## Automatické kontroly dopravců
+
+Na hostingu zapněte PHP cURL a v neveřejném `config/local.neon` nastavte samostatné náhodné hodnoty `imapCronToken` a `trackingCronToken`. V plánovači jsou dva nezávislé HTTPS požadavky. Pro IMAP použijte `/cron/imap?token=…`. Pro PPL, Zásilkovnu a Balíkovnu volejte `/cron/tracking?token=…` každých 15 minut. Prázdný token příslušný vstup vypne. Úspěšný běh vrátí souhrn, souběžné volání stejného cronu HTTP 204.
+
+Při aktualizaci z v1.0.0 aplikujte před výměnou kódu migrace 002 a 003. Migrace 002 rozloží kontroly již evidovaných otevřených zásilek s číslem do prvních čtyř hodin. Nová objednávka Martinusu se aktualizuje e-mailem. Na instalaci s již aplikovanými migracemi je znovu nespouštějte.

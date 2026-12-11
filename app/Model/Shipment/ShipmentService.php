@@ -37,16 +37,16 @@ final class ShipmentService
 			'tracking_url' => $url ?: null,
 		];
 		try {
-			return $this->db->transaction(function () use ($owner, $id, $values, $fields) {
+			return $this->db->transaction(function () use ($owner, $id, $values, $fields, $carrier) {
+				if ($id === null) {
+					$values = $carrier->beforeCreate($values);
+				}
 				$saved = $this->shipments->save($owner, $id, $values);
 				if ($id === null) {
-					$this->events->recordManualEvent($saved, ShipmentStatus::Registered);
+					$this->events->recordManualEvent($saved, ShipmentStatus::from($values['status'] ?? ShipmentStatus::Registered->value));
 				}
 				if ($fields['pin'] !== '') {
 					$this->codes->save($owner, $saved, $fields['pin']);
-				}
-				if ($fields['status'] !== null) {
-					$this->shipments->save($owner, $saved, ['status' => $fields['status']]);
 				}
 				return $saved;
 			});

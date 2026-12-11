@@ -72,7 +72,7 @@ final class ShipmentPresenter extends BasePresenter
 			} elseif ($days <= 4) {
 				return "za $days dny";
 			}
-			return (string) $days;
+			return "za $days dní";
 		});
 	}
 
@@ -95,6 +95,9 @@ final class ShipmentPresenter extends BasePresenter
 	public function actionImport(): void
 	{
 		$this->template->importError = null;
+		if ($this->getHttpRequest()->isMethod('GET')) {
+			return;
+		}
 		$this->requirePost();
 		$file = $this->getHttpRequest()->getFile('email');
 		try {
@@ -238,8 +241,8 @@ final class ShipmentPresenter extends BasePresenter
 		}
 		$form = $this->form();
 		$form->addSelect('carrier', 'Dopravce', $this->carriers->labels())->setRequired()->setOption('description', 'Povinné');
-		$form->addText('tracking_number', 'Číslo zásilky')->setMaxLength(100)->setOption('description', 'Povinné všude kromě Alzy');
-		$form->addText('order_reference', 'Číslo objednávky')->setMaxLength(100)->setOption('description', 'U Alzy lze zadat místo čísla zásilky');
+		$form->addText('tracking_number', 'Číslo zásilky')->setMaxLength(100)->setOption('description', 'Povinné kromě objednávek Alzy a Martinusu');
+		$form->addText('order_reference', 'Číslo objednávky')->setMaxLength(100)->setOption('description', 'U Alzy a Martinusu lze zadat místo čísla zásilky');
 		$form->addText('sender', 'Odesílatel')->setMaxLength(255);
 		$form->addText('label', 'Vlastní popisek')->setMaxLength(255);
 		$form->addText('pin', 'Výdejní kód')->setMaxLength(128);
@@ -247,10 +250,6 @@ final class ShipmentPresenter extends BasePresenter
 		$this->addSubmitButton($form, $this->editId ? 'Uložit změny' : 'Přidat zásilku', $this->editId ? 'floppy' : 'plus-lg');
 		$form->onSuccess[] = function (Form $form, array $values): void {
 			try {
-				if (!$this->editId) {
-					$carrier = $this->carriers->get($values['carrier']);
-					$values = $carrier->beforeCreate($values);
-				}
 				$id = $this->service->save((int) $this->getUser()->getId(), $this->editId, $values);
 			} catch (DomainException $e) {
 				$form->addError($e->getMessage());

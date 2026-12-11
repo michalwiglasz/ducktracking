@@ -6,7 +6,6 @@ namespace DuckTracking\Model\Carrier;
 use DateTimeImmutable;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
-use Nette\Utils\Strings;
 
 final class MartinusEmailParser implements CarrierEmailParser
 {
@@ -18,28 +17,28 @@ final class MartinusEmailParser implements CarrierEmailParser
 			return null;
 		}
 		$kind = match (true) {
-			(bool) preg_match('/^potvrzení objednávky č.\s*\d+$/iuD', $message->subject, $shop) => 'confirmation',
-			(bool) preg_match('/^zpráva k vaší objednávce č.\s*\d+$/iuD', $message->subject, $shop) => 'message',
-			(bool) preg_match('/^faktura, která šetří přírodu/iuD', $message->subject, $shop) => 'invoice',
+			(bool) preg_match('/^potvrzení objednávky č\.\s*(\d+)$/iuD', $message->subject, $subjectMatch) => 'confirmation',
+			(bool) preg_match('/^zpráva k vaší objednávce č\.\s*(\d+)$/iuD', $message->subject, $subjectMatch) => 'message',
+			(bool) preg_match('/^faktura, která šetří přírodu/iuD', $message->subject, $subjectMatch) => 'invoice',
 			default => null,
 		};
 		if (!$kind) {
 			return null;
 		}
 
-		$number = $message->field('/(?:objednávku č.|objednavku c.|číslo vaší objednávky:)\s*(\d+)\b/iu');
-		if (!$number) {
+		$number = $message->field('/(?:objednávku č\.|objednavku c\.|číslo vaší objednávky:)\s*(\d+)\b/iu');
+		if (!$number || (isset($subjectMatch[1]) && $subjectMatch[1] !== $number)) {
 			return null;
 		}
 
-		$sender = Strings::firstUpper(Strings::after($message->from, '@'));
+		$sender = 'Martinus.cz';
 
 		if ($kind === 'confirmation') {
 			if (!preg_match('/Způsob doručení: ?Osobní odběr/iu', $message->text)) {
 				return null;
 			}
 
-			$product = $message->field('/objednané zboží: ?(.+?) \d+ kč/iu');
+			$product = $message->field('/objednané zboží: ?(.{1,255}?) \d+(?:[,.]\d{2})? kč/iu');
 			$pickupName = $message->field('/místo odběru: ?(.{1,255}?) telefonní/iu');
 
 			return new ShipmentNotice(
@@ -47,7 +46,7 @@ final class MartinusEmailParser implements CarrierEmailParser
 				trackingNumber: null,
 				status: ShipmentStatus::Preparing,
 				eventKind: $kind,
-				sentAt: $message->sentAt,
+				sentAt: $message->utcDate(),
 				sender: $sender,
 				pickupName: $pickupName,
 				trackingUrl: $this->orderUrl($message),
@@ -58,20 +57,20 @@ final class MartinusEmailParser implements CarrierEmailParser
 		}
 
 		if ($kind === 'message') {
-			if (!str_contains($message->text, 'pripraveny v prodejne')) {
+			if (!preg_match('/připraven[ýy] v prodejně|pripraveny v prodejne/iu', $message->text)) {
 				return null;
 			}
 
-			$pickupUntilDays = (int) $message->field('/prevzit do (\d+) kalendarnich dni/iu');
-			$pickupDate = $message->sentAt?->modify("+$pickupUntilDays days");
-			$pickupName = $message->field('/v prodejne \((.{1,255}?) \/ tel\./iu');
+			$pickupUntilDays = $message->field('/(?:převzít|prevzit) do (\d{1,3}) (?:kalendářních dní|kalendarnich dni)/iu');
+			$pickupDate = $pickupUntilDays === null ? null : $message->sentAt?->setTimezone(new \DateTimeZone('Europe/Prague'))->modify("+$pickupUntilDays days");
+			$pickupName = $message->field('/v prodejn[ěe] \((.{1,255}?) \/ tel\./iu');
 
 			return new ShipmentNotice(
 				carrier: $this->carrier->code,
 				trackingNumber: null,
 				status: ShipmentStatus::ReadyForPickup,
 				eventKind: $kind,
-				sentAt: $message->sentAt,
+				sentAt: $message->utcDate(),
 				sender: $sender,
 				pickupName: $pickupName,
 				pickupUntil: NoticeDate::local($pickupDate, $message->sentAt),
@@ -85,9 +84,10 @@ final class MartinusEmailParser implements CarrierEmailParser
 				trackingNumber: null,
 				status: ShipmentStatus::Delivered,
 				eventKind: $kind,
-				sentAt: $message->sentAt,
+				sentAt: $message->utcDate(),
 				sender: $sender,
 				orderReference: $number,
+				requiresExistingShipment: true,
 			);
 		}
 

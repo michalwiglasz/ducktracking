@@ -31,20 +31,13 @@ final class EmailImport
 		if (!$notice || strlen($notice->trackingNumber ?? '') > 100 || strlen($notice->pickupCode ?? '') > 128 || strlen($notice->orderReference ?? '') > 100) {
 			throw new NoticeNeedsReview('Zprávu se nepodařilo rozpoznat jako podporované avízo.');
 		}
-		// The MIME encoding and transport headers can change between exports of one notice.
-		$identity = get_object_vars($notice);
-		unset($identity['label']);
-		foreach (['orderReference', 'estimatedDeliveryAt'] as $optional) {
-			if ($identity[$optional] === null) {
-				unset($identity[$optional]);
-			}
-		}
-		// Inline forwards normally preserve the original date only to the minute.
-		$identity['sentAt'] = $notice->sentAt?->format('Y-m-d H:i');
-		$eventKey = hash_hmac('sha256', json_encode($identity, JSON_THROW_ON_ERROR), $this->key, true);
+		$eventKey = $notice->eventKey($this->key);
 		return $this->db->transaction(function () use ($owner, $notice, $eventKey): ImportResult {
 			$number = $notice->trackingNumber === null ? null : preg_replace('/\s+/u', '', $notice->trackingNumber);
 			$row = $this->shipments->findForImport($owner, $notice->carrier, $number, $notice->orderReference);
+			if (!$row && $notice->requiresExistingShipment) {
+				throw new NoticeNeedsReview('Avízo lze přiřadit pouze k již evidované objednávce.');
+			}
 			$reference = $number ?? $notice->orderReference;
 			if ($row && $this->events->containsEmail($row->id, $eventKey)) {
 				if (($row->label ?? '') === '' && $notice->label !== null) {

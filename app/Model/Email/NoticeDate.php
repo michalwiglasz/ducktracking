@@ -32,7 +32,7 @@ final class NoticeDate
 
 		if (is_string($date)) {
 			$date = preg_replace_callback('/' . self::monthsPattern() . '/iu', function ($matches) {
-				return self::$months[strtolower($matches[1])] . '.';
+				return self::$months[mb_strtolower($matches[1])] . '.';
 			}, $date);
 			if (!preg_match('/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})?(?:\s*(\d{1,2}:\d{2}))?$/D', $date, $m)) {
 				return null;

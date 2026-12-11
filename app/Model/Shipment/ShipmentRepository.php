@@ -103,7 +103,7 @@ final class ShipmentRepository
 
 	public function undoReceipt(int $owner, int $id): ?ShipmentStatus
 	{
-		$row = $this->db->fetch('SELECT status, status_before_delivery FROM shipments WHERE user_id = ? AND id = ? FOR UPDATE', $owner, $id)
+		$row = $this->db->fetch('SELECT status, status_before_delivery, carrier, tracking_key FROM shipments WHERE user_id = ? AND id = ? FOR UPDATE', $owner, $id)
 			?? throw new DomainException('Zásilka nebyla nalezena.');
 		if ($row->status !== ShipmentStatus::Delivered->value || $row->status_before_delivery === null) {
 			return null;
@@ -111,7 +111,9 @@ final class ShipmentRepository
 		$previous = ShipmentStatus::from($row->status_before_delivery);
 		$this->db->query('UPDATE shipments SET status = ?, status_before_delivery = NULL, status_at = UTC_TIMESTAMP()
 			WHERE user_id = ? AND id = ?', $previous->value, $owner, $id);
-		$this->checks->resume($id);
+		if ($row->tracking_key !== null && in_array($row->carrier, $this->tracking->carriers(), true)) {
+			$this->checks->resume($id);
+		}
 		return $previous;
 	}
 

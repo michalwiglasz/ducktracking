@@ -42,8 +42,10 @@ try {
 	[$a,$b] = $users;
 	$fields = ['carrier'=>'alza','tracking_number'=>'','order_reference'=>'TEST-01','sender'=>'Alza','label'=>'První objednávka','tracking_url'=>'https://www.alza.cz/','pin'=>'001234'];
 	$registry = $container->getByType(DuckTracking\Model\Carrier\CarrierRegistry::class);
-	$expectedCarriers = ['alza', 'balikovna', 'dpd', 'gls', 'ppl', 'zasilkovna'];
-	check(array_keys($registry->labels()) === $expectedCarriers, 'Registrace všech šesti dopravců.');
+	$expectedCarriers = ['in_store_pickup', 'alza', 'balikovna', 'dpd', 'gls', 'martinus', 'ppl', 'zasilkovna'];
+	check(array_keys($registry->labels()) === $expectedCarriers, 'Registrace dopravců a osobního odběru.');
+	$dpd = $registry->get('dpd');
+	$dpd->validateTrackingUrl($dpd->trackingUrl(null, '00042'));
 	$schema = $db->query("SHOW COLUMNS FROM shipments LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
 	preg_match_all("/'([^']+)'/", $schema['Type'], $states);
 	check($states[1] === array_column(DuckTracking\Model\Shipment\ShipmentStatus::cases(), 'value'), 'Stavy PHP a databáze se liší.');
@@ -52,6 +54,10 @@ try {
 		$normalized = $service->save($b, null, $sample);
 		$record = $shipments->owned($b, $normalized);
 		check($record->trackingNumber === '00A123' && $record->carrier === $registry->get($carrier), 'Normalizace pro ' . $carrier);
+		if ($carrier === 'in_store_pickup') {
+			check($record->status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup
+				&& $events->history($b, $normalized)[0]->status === $record->status, 'Osobní odběr je připraven i v historii.');
+		}
 		denied(fn() => $service->save($b, null, array_replace($sample, ['tracking_number'=>'00A123'])));
 	}
 	$id = $service->save($a,null,$fields);
@@ -101,9 +107,11 @@ try {
 	[$status, $page] = $request(null, '/login');
 	check(!str_contains($page, 'name="csrf"'), 'Přihlášení nevyžaduje token.');
 	[$status] = $request(['_do'=>'login-submit'], '/login', 'cross-site');
-	check(str_contains($status,'403'),'CSRF neodmítnuto.');
+	check(str_contains($status,'403'),'CSRF neodmítnuto: ' . $status);
 	[$status] = $request(['_do'=>'login-submit','username'=>$name,'password'=>$password,'submit'=>'Přihlásit'], '/login');
 	check(str_contains($status,'303'),'Přihlášení přes web selhalo.');
+	[$importStatus, $importPage] = $request(null, '/shipments/import');
+	check(str_contains($importStatus, '200') && str_contains($importPage, 'type="file"'), 'GET zobrazí formulář importu.');
 	[, $page] = $request();
 	check(str_contains($page,'Moje zásilky') && str_contains($page,'data-reference="TEST-01"'),'Přehled přes HTTP selhal.');
 	check(str_contains($page, 'pull-refresh.js') && str_contains($page, 'id="pull-refresh"') && str_contains($page, 'theme.js'), 'Načtení gesta a motivu na přehledu.');
@@ -113,7 +121,7 @@ try {
 	foreach (['form-label', 'form-select', 'form-control', 'btn btn-primary'] as $class) {
 		check(str_contains($addPage, $class), 'Bootstrap vykreslení formuláře: ' . $class);
 	}
-	check(str_contains($status, '200') && str_contains($addPage, 'Povinné všude kromě Alzy'), 'Označení povinných polí.');
+	check(str_contains($status, '200') && str_contains($addPage, 'Povinné kromě objednávek Alzy a Martinusu'), 'Označení povinných polí.');
 	[$status] = $request(array_replace($fields,[
 		'_do'=>'shipment-submit', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
 		'tracking_number'=>'001122', 'order_reference'=>'', 'tracking_url'=>'', 'label'=>'Balík z formuláře',
@@ -142,7 +150,7 @@ try {
 	foreach ([
 		[$now->modify('-2 days'), 'Zmeškané', 'Lhůta pro vyzvednutí uplynula'],
 		[$now->modify('tomorrow midnight'), 'K vyzvednutí', '(zítra)'],
-		[$now->modify('+3 days'), 'K vyzvednutí', '(3 dny)'],
+		[$now->modify('+3 days'), 'K vyzvednutí', '(za 3 dny)'],
 	] as [$deadline, $heading, $expected]) {
 		$setDeadline->execute([$deadline->setTimezone($utc)->format('Y-m-d H:i:s'), $active->id]);
 		[, $overview] = $request();
@@ -152,7 +160,7 @@ try {
 		$cards = $xpath->query("//section[h2='$heading']//article[.//button[@data-reference='001122']]");
 		check($cards->length === 1 && str_contains($cards->item(0)->textContent, $expected), 'Sekce a lhůta: ' . $heading);
 		if ($heading === 'Zmeškané') {
-			check(!str_contains($cards->item(0)->textContent, '(3 dny)') && str_contains($request(null, $detail)[1], $expected),
+			check(!str_contains($cards->item(0)->textContent, '(za 3 dny)') && str_contains($request(null, $detail)[1], $expected),
 				'Prošlá lhůta je vidět i na detailu.');
 			$shipment = $shipments->owned($a, $active->id);
 			$cutoff = DateTimeImmutable::createFromInterface($shipment->pickupUntil);

@@ -26,5 +26,21 @@ final readonly class ShipmentNotice
 		public ?string $orderReference = null,
 		public ?DateTimeImmutable $estimatedDeliveryAt = null,
 		public ?string $label = null,
+		public bool $requiresExistingShipment = false,
 	) {}
+
+	public function eventKey(#[\SensitiveParameter] string $key): string
+	{
+		// The MIME encoding and transport headers can change between exports of one notice.
+		$identity = get_object_vars($this);
+		unset($identity['label'], $identity['requiresExistingShipment']);
+		foreach (['orderReference', 'estimatedDeliveryAt'] as $optional) {
+			if ($identity[$optional] === null) {
+				unset($identity[$optional]);
+			}
+		}
+		// Inline forwards normally preserve the original date only to the minute.
+		$identity['sentAt'] = $identity['sentAt']?->format('Y-m-d H:i');
+		return hash_hmac('sha256', json_encode($identity, JSON_THROW_ON_ERROR), $key, true);
+	}
 }

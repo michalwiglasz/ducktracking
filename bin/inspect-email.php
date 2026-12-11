@@ -11,4 +11,8 @@ if (!$notice) {
 	exit(1);
 }
 printf("%s | %s | %s\n", $notice->carrier, $notice->eventKind, $notice->status?->label() ?? 'Beze změny fáze');
-dump($notice);
+if (in_array('--details', $argv, true)) {
+	$fields = get_object_vars($notice);
+	unset($fields['pickupCode']);
+	print_r($fields);
+}

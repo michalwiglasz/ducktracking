@@ -105,3 +105,7 @@ Přímý GET na `https://www.balikovna.cz/o/cpb/package/{číslo}` ze dne 5. 12.
 Nápis „DORUČENÝ“ z dřívější kontroly vykreslené stránky se liší od hodnoty „VYZVEDNUTÝ“ v přímo načteném JSON. Samotné vrácení dotazovaného čísla potvrzuje pouze shodu identifikátoru.
 
 V lokální kontrolní sondě jsme v kopii úspěšné odpovědi nahradili stav neznámou hodnotou, ponechali v historii událost 91 a ověřili výsledek „nezmapovaný stav“. Samostatně prošly případy cizího čísla, příznaku chyby a chybějící události 91. Syntetické HTML při HTTP 200 bylo odmítnuto i s nesprávně deklarovaným typem JSON. Živý chybový vzorek měl podobu JSON. Sonda ověřuje rozhodovací pravidla návrhu, implementovaný aplikační parser bude mít vlastní regresní testy.
+
+### Martinus – osobní odběr
+
+Lokálně ověřeny čtyři soukromé vzory: dvě potvrzení objednávky s osobním odběrem, jedna výzva na prodejnu a jedna faktura. Potvrzení doplní název zboží, prodejnu a odhad, výzva nastaví připravenost a doloženou lhůtu v místním čase. Faktura uzavírá již evidovanou objednávku Martinusu podle dosavadního pravidla této integrace. Samotná faktura nedokládá zvolený způsob dopravy. Číslo v předmětu musí souhlasit s tělem zprávy, pokud je v předmětu uvedeno. Syntetické případy jsou v tests/carrier-email.php. Opakovaný import a přiřazení faktury k objednávce ověřuje tests/web-tracking.php.
