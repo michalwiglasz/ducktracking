@@ -43,7 +43,7 @@ Integrační test vytvoří vlastní dočasné účty, používá skutečnou Mar
 
 ## Diagnostika
 
-Volba development zapíná lokální Tracy lištu. Produkční režim zapisuje do var/log mimo www. Cestu lze změnit položkou `logDir` v config/local.neon. Adresář musí být zapisovatelný pro webové PHP.
+Při `development: true` zobrazí Tracy u chyby 500 detail výjimky. V produkci uživatel uvidí obecnou chybovou stránku a aplikace zapíše chybu do `var/log` mimo `www`. Cestu lze změnit položkou `logDir` v `config/local.neon`. Adresář musí být zapisovatelný pro webové PHP. Chyby 4xx v obou režimech zobrazuje error presenter Nette.
 
 ## Ruční import avíza
 
