@@ -1,25 +1,56 @@
 # DuckTracking
 
-Soukromá evidence zásilek pro PHP 8.3+ a MariaDB 10.11. Zásilky lze přidat ručně, nahráním EML nebo importem z IMAP. Samostatný cron aktualizuje stav z webů podporovaných dopravců.
+Soukromý přehled příchozích zásilek pro PHP 8.3+ a MariaDB 10.11. Zásilky lze zadávat ručně, importovat ze souboru EML nebo automaticky načítat z pošty přes IMAP. Volitelná kontrola webů dopravců doplňuje stav i bez dalšího e-mailu.
 
-## Lokální spuštění
+## Zprovoznění
 
-Nainstalujte závislosti příkazem `composer install`. Zkopírujte [config/local.example.neon](config/local.example.neon) do `config/local.neon` a vyplňte sekci `parameters`. Tento soubor používá web i CLI a Git ho ignoruje.
+Potřebujete PHP s rozšířeními cURL, DOM, mbstring, PDO MySQL, Sodium a XMLWriter, databázi MariaDB a závislosti z Composeru. Pro příjem pošty musí webové PHP umět odchozí spojení přes TLS na portu 993. Aplikace se připojuje přes OpenSSL a síťové streamy.
 
-| Nastavení | Lokální Docker | Webhosting |
-| --- | --- | --- |
-| development | true | false |
-| dsn | mysql:host=db;dbname=ducktracking;charset=utf8mb4 | DSN s hostitelem a názvem databáze od hostingu |
-| dbUser, dbPassword | duck, local-development | Přihlašovací údaje k MariaDB |
-| secretKeyBase64 | Vlastní klíč | Vlastní klíč |
+### Lokálně v Dockeru
 
-Hodnotu pro `secretKeyBase64` jednorázově vytvořte příkazem `php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'`. Uložte ji do konfiguračního souboru a ponechte ji stabilní kvůli šifrovaným kódům.
+Projekt připravíte těmito příkazy z jeho kořene.
 
-Lokálně spusťte `docker compose up -d --build`. Na hostingu při nové instalaci importujte soubory z [migrations](migrations) ve vzestupném číselném pořadí.
+```sh
+composer install
+cp config/local.example.neon config/local.neon
+php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
+```
 
-### Vytvoření účtu z terminálu
+Výsledek posledního příkazu vložte do `secretKeyBase64` v `config/local.neon`. Ostatní parametry pro Docker převezměte z tohoto příkladu.
 
-MariaDB při prvním spuštění prázdného datového svazku načte SQL z adresáře migrations. Následující příkazy zadejte **do svého běžného terminálu (zsh) v kořeni projektu**. Příkaz `docker compose exec -T web` spustí PHP uvnitř již běžící služby `web`, kde je dostupný klíč i databáze. Heslo o délce 12 až 72 bajtů se při psaní nezobrazí.
+```neon
+parameters:
+	development: true
+	dsn: 'mysql:host=db;dbname=ducktracking;charset=utf8mb4'
+	dbUser: 'duck'
+	dbPassword: 'local-development'
+	secretKeyBase64: 'SEM_VLOŽTE_VYGENEROVANÝ_KLÍČ'
+	imapCronToken: ''
+	trackingCronToken: ''
+```
+
+```sh
+docker compose up -d --build
+```
+
+Compose při prvním spuštění s prázdným datovým svazkem načte všechny SQL soubory z [migrations](migrations). Pokud svazek už máte, použijte postup v části [Aktualizace](#aktualizace).
+
+Vytvořte účet podle návodu níže a přihlaste se na [http://127.0.0.1:8083/](http://127.0.0.1:8083/). Z mobilu na stejné Wi-Fi otevřete `http://<IPv4 adresa počítače>:8083/`. Vývojový web je dostupný na všech IPv4 rozhraních počítače. Spouštějte ho v důvěryhodné síti.
+
+### Na sdíleném hostingu
+
+1. Připravte MariaDB a v prázdné databázi importujte soubory z [migrations](migrations) ve vzestupném pořadí od `001_initial.sql` po `005_vase_krmivo.sql`, například přes phpMyAdmin.
+2. Sestavte závislosti příkazem `composer install --no-dev --optimize-autoloader`. Pokud na hostingu nemáte Composer, spusťte jej lokálně a nahrajte aplikaci včetně adresáře `vendor/`. Použijte závislosti z `composer.lock`.
+3. Nastavte veřejný kořen webu na `www/` a zapněte HTTPS. Na Apache je potřeba `mod_rewrite` a povolení pravidel z `www/.htaccess`, aby fungovaly například cesty `/mail` a `/shipments/import`.
+4. Vytvořte `config/local.neon` podle [vzoru](config/local.example.neon). Nastavte `development: false`, vyplňte DSN, databázového uživatele a heslo podle údajů hostingu a vygenerujte si `secretKeyBase64` stejným příkazem jako výše. Pro příjem EML nastavte limit PHP pro nahrávání alespoň na 2 MiB a limit velikosti POST o něco výš.
+5. Ověřte, že PHP může zapisovat do pracovního adresáře a do `var/log`. Vlastní cesty lze nastavit v `config/local.neon` pomocí `tempDir` a `logDir`. Uložte je mimo veřejný adresář stejně jako aplikační kód a konfiguraci.
+6. Vytvořte účet a podle potřeby nastavte [příjem pošty](#automatický-import-přes-imap) a [URL cron](#plánování-přes-url-cron).
+
+Web i CLI čtou konfiguraci z `config/local.neon`. Git tento soubor ignoruje. Bezpečně zálohujte databázi i původní `secretKeyBase64`. Po výměně klíče aplikace nepřečte dříve uložené výdejní kódy a nastavení IMAP schránek.
+
+### Vytvoření účtu
+
+Skript přijímá uživatelské jméno jako argument a heslo o délce 12 až 72 bajtů ze standardního vstupu. Účet v Dockeru vytvoříte z kořene projektu těmito příkazy pro zsh.
 
 ```zsh
 read -rs 'duck_password?Heslo nového uživatele: '
@@ -27,48 +58,106 @@ printf '%s' "$duck_password" | docker compose exec -T web php bin/create-user.ph
 unset duck_password
 ```
 
-Přímé spuštění hostitelským PHP vyžaduje databázi dostupnou z daného terminálu. Název služby db funguje uvnitř sítě Compose.
+Při spuštění přímo na hostingu nebo stroji s přístupem k databázi použijte místo příkazu s `docker compose exec` samotné `php bin/create-user.php spravce`. PHP CLI musí mít přístup ke stejné databázi a ke stejnému konfiguračnímu souboru jako web. Hostitel `db` z příkladu funguje uvnitř sítě Compose. Hláška **Nastavte 32bajtový klíč aplikace** znamená, že `secretKeyBase64` není platný Base64 zápis 32 bajtů.
 
-Na počítači otevřete [lokální přehled](http://127.0.0.1:8083/). Z mobilu na stejné Wi-Fi otevřete `http://<IPv4 adresa počítače>:8083/`. Docker publikuje web na všech IPv4 rozhraních počítače, proto toto vývojové nastavení používejte v důvěryhodné síti.
+### Aktualizace
 
-Na hostingu nastavte document root na www, HTTPS a podporu mod_rewrite pro www/.htaccess.
+Zálohujte databázi a konfiguraci, použijte dosud neprovedené migrace ve vzestupném pořadí a poté nasaďte kód a odpovídající závislosti. SQL soubory, které už v databázi proběhly, znovu nespouštějte. Platí to i pro existující databázový svazek Dockeru.
 
-## Testy
+| Stav databáze | Migrace do schématu v1.2.0 |
+| --- | --- |
+| Prázdná databáze | 001–005 |
+| Instalace podle tagu v1.0.0 | 002–005 |
+| Instalace podle tagu v1.1.0 | 004–005 |
+| Už provedená migrace 004 | 005 |
+| Instalace podle tagu v1.2.0 | Schéma je aktuální |
 
-Nette Tester se nainstaluje přes `composer install` s vývojovými závislostmi.
-Testy v `tests/Unit` lze spustit přímo na PHP 8.3+ bez databáze a bez lokální konfigurace.
+Migrace `002_carrier_tracking.sql` zařadí i stávající otevřené zásilky PPL, Zásilkovny a Balíkovny s číslem a rozloží jejich první kontroly do čtyř hodin. Pokud v plánovači ještě používáte původní cestu `/cron/import`, nahraďte ji cestou `/cron/imap`.
+
+## Používání
+
+1. V menu zvolte **Přidat zásilku** a vyberte dopravce nebo **Osobní odběr**. Zadejte číslo zásilky. U Alzy, IKEA, Martinusu a Vaše-krmivo.cz může místo něj stačit číslo objednávky. Podle potřeby doplňte odesílatele, vlastní popisek, výdejní kód a odkaz na sledování. Kde to dopravce umožňuje, aplikace odkaz sestaví z reference.
+2. V přehledu najdete sekce **K vyzvednutí**, **Ve zpracování**, **Zmeškané** a **Nedávno doručené**. Doručené a zmeškané zásilky zůstávají v přehledu tři dny od doručení nebo od konce lhůty k vyzvednutí. Starší najdete v **Archivu zásilek**. Na mobilu se detail otevře klepnutím na kartu a přehled lze obnovit tahem dolů.
+3. Detail ukazuje historii a podle dostupných údajů také místo výdeje, odhad doručení, časové okno nebo konec úložní doby. Z nabídky na kartě můžete zásilku upravit, otevřít sledování v nové kartě nebo potvrdit doručení. Potvrzení lze zrušit.
+4. Výdejní kódy jsou ve výchozím stavu skryté. V přehledu je lze odkrýt hromadně nebo u jednotlivé zásilky. Kód aplikace načte po vyžádání. U Zásilkovny lze otevřít také výdejní QR kód s čitelným kódem pod ním.
+
+### Ruční import e-mailu
+
+V menu zvolte **Importovat email** a vyberte jeden soubor `.eml` do 2 MiB. Soubor můžete přetáhnout na formulář nebo přímo na přehled. Import po úspěchu ukáže, která zásilka vznikla nebo se aktualizovala. Opakované nahrání stejného avíza nevytváří další událost.
+
+Použijte původní avízo nebo přeposlanou zprávu, ve které zůstalo původní avízo jako příloha EML nebo v těle s původními hlavičkami. Aplikace umí zpracovat i vnořené přeposlání. České časy bez uvedeného pásma vykládá v časovém pásmu Prahy.
+
+### Podporovaná avíza
+
+| Služba | Co lze importovat z e-mailu | Automatická kontrola webu |
+| --- | --- | --- |
+| PPL | Přeprava, rozvoz, neúspěšný pokus, výdej a připomínky | Ano |
+| Zásilkovna | Převzetí, uložení a připomínky | Ano |
+| Balíkovna | Převzetí, rozvoz, uložení a doručení | Ano |
+| DPD | Přeprava, rozvoz a uložení | |
+| GLS | Převzetí, uložení a doručení | |
+| Alza | Vlastní dodání Alzy do AlzaBoxu | |
+| IKEA | Osobní odběr v obchodě nebo vlastním výdejním místě IKEA | |
+| Martinus, Vaše-krmivo.cz | Osobní odběr na prodejně | |
+
+Zásilka externího dopravce uložená v AlzaBoxu se importuje z avíza daného dopravce. IKEA přeplánování bez čísla objednávky aplikace neumí přiřadit. Konkrétní podporované šablony popisuje [přehled avíz](docs/tracking.md).
+
+Aktuální seznam původních adres dopravců a obchodů najdete v **Příjmu pošty → Podporovaní odesílatelé avíz**. Pro vytvoření poštovního pravidla použijte **Kopírovat adresy**, které připraví jednu adresu na řádek, nebo **Stáhnout vizitku**, která uloží jeden kontakt se všemi adresami do souboru VCF.
+
+## Automatický import přes IMAP
+
+Pro Seznam Email Profi si na své doméně založte samostatnou importní schránku, například `aviza@example.cz`. Vyhrazené schránce stačí složka `INBOX`. Pokud schránku používáte i k jiné poště, lze v nastavení DuckTrackingu zvolit vyhrazenou složku pro avíza. Každý účet v aplikaci si spravuje vlastní schránky a vlastní seznam povolených přeposílatelů.
+
+### Přeposílání ve vaší poště
+
+V hlavní schránce, kam dostáváte avíza, nastavte pravidlo, které je podle původního odesílatele přepošle do importní schránky. Adresy pro filtr vezměte ze seznamu **Podporovaní odesílatelé avíz**. Při prvním testu stačí přeposlat jedno podporované avízo ručně.
+
+Na stránce **Příjem pošty → Povolení přeposílatelé** přidejte adresu své hlavní schránky, například `ja@example.cz`. Kterou adresu DuckTracking kontroluje, určuje vnější hlavička doručené zprávy.
+
+| Vnější hlavičky přijatého e-mailu | Adresa, kterou má vlastník povolit |
+| --- | --- |
+| **Komu** obsahuje adresu připojené IMAP schránky, například při ručním přeposlání na `aviza@example.cz` | Jediná adresa v poli **Od**, v tomto případě `ja@example.cz`. |
+| **Komu** stále obsahuje původní adresu, například při automatickém přeposlání s ponechaným příjemcem `ja@example.cz` | Jediná adresa v poli **Komu**, v tomto případě `ja@example.cz`. |
+
+Pokud z hlaviček nelze vybrat jednu adresu, automatický import zprávu odmítne. Prázdný seznam nepovolí žádného přeposílatele. Původní adresu dopravce ověřuje až parser avíza.
+
+### Připojení schránky a první kontrola
+
+1. Otevřete **Příjem pošty → Přidat schránku IMAP**. U Seznam Email Profi vyplňte celou adresu importní schránky, server `imap.seznam.cz`, heslo pro přístup poštovní aplikace a složku `INBOX`. Aplikace používá TLS na portu 993 a autentizaci IMAP `PLAIN` uvnitř TLS. Nastavení včetně hesla ukládá zašifrovaně.
+2. Doručte do schránky zkušební avízo a u zapnuté schránky klikněte na **Zkontrolovat**. Při první kontrole začne aplikace u nejstarších zpráv ve zvolené složce. Jedna dávka zpracuje nejvýše 20 zpráv. Další kontrola naváže tam, kde předchozí skončila. IMAP import zprávy jen čte, příznak přečtení se nemění.
+3. Otevřete **Historii příjmu**. Podle schránky uvidíte doručení, čas zpracování, předmět, vnější adresy Od a Komu a výsledek. Pokud se zpráva přiřadila k zásilce, je u ní odkaz na detail. Při hlášce **Přeposílatel není povolen** zkontrolujte hlavičky a seznam povolených adres, pak zkušební zprávu přepošlete znovu. **Zpráva vyžaduje ruční kontrolu** znamená, že import avízo nedokázal jednoznačně zpracovat. Ve schránce vyhledejte původní zprávu a zkuste ji nahrát jako EML nebo zadejte zásilku ručně.
+4. Po ověření nastavte [URL cron](#plánování-přes-url-cron). **Vypnout příjem** schránku pozastaví a uchová pozici importu. **Zapnout příjem** ji obnoví. **Smazat** po potvrzení odstraní uložené připojení a pozici. Při změně hesla znovu uložte shodný server, adresu a složku, aby zůstala zachována pozice importu.
+
+Při chybě připojení ověřte, že webové PHP na hostingu dosáhne na IMAP server přes TLS a že schránku lze otevřít se stejnými údaji. Pro Seznam je k dispozici [samostatný test IMAP](tools/imap-test.md).
+
+## Plánování přes URL cron
+
+Do `config/local.neon` nastavte samostatné tokeny `imapCronToken` a `trackingCronToken` pro úlohy, které chcete zapnout. Pro každý token spusťte samostatně `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Prázdný token příslušnou URL vypne. S tokeny zacházejte jako s hesly.
+
+Ve webovém plánovači hostingu nastavte pro každou zapnutou úlohu vlastní HTTPS požadavek **GET**.
+
+| Úloha | URL | Interval |
+| --- | --- | --- |
+| Příjem pošty z povolených IMAP schránek | `https://<vaše-doména>/cron/imap?token=<imapCronToken>` | Například každých 5–15 minut podle možností hostingu |
+| Kontrola veřejného sledování PPL, Zásilkovny a Balíkovny | `https://<vaše-doména>/cron/tracking?token=<trackingCronToken>` | Každých 15 minut |
+
+Stačí plánovač, který umí zavolat URL. Úspěšný běh vypíše souhrn, HTTP 204 znamená souběžný běh stejné úlohy a HTTP 503 chybu dávky. U IMAPu ověřte výsledek v **Příjmu pošty** a **Historii příjmu**. Webový tracking bere jen zásilky, u kterých je naplánovaná další kontrola. Při chybách opakuje pokus s odstupem. Web dopravce se může změnit, takže avíza a ruční potvrzení zůstávají důležitými zdroji stavu. PPL využívá konfiguraci veřejného widgetu a nevyžaduje vlastní API klíč.
+
+## Diagnostika a vývoj
+
+Chyba 500 ve vývojovém režimu zobrazí detail v Tracy. V produkci se zobrazí obecná chybová stránka a chyba se zapíše do `var/log` nebo do nastaveného `logDir`. Chyby 4xx obsluhuje chybová stránka Nette.
+
+Parser lze vyzkoušet na jedné zprávě bez zápisu zásilky. Výchozí výstup uvádí dopravce, událost a stav. Volba `--details` může zobrazit osobní údaje. U výdejního kódu ukáže pouze to, zda byl načten.
+
+```sh
+docker compose exec -T web php bin/inspect-email.php --details < zprava.eml
+```
+
+Jednotkové testy vyžadují vývojové závislosti, tedy `composer install` bez `--no-dev`. Integrační a HTTP testy očekávají běžící vývojový Docker s aktuálním databázovým schématem.
 
 ```sh
 composer test:unit
-vendor/bin/tester -C tests/Unit/IkeaEmailParser.phpt
-```
-
-Celou sadu spusťte po inicializaci vývojové databáze v běžícím Dockeru.
-
-```sh
 composer test
 ```
 
-`tests/Integration` ověřují služby nad MariaDB, `tests/Http` volají aplikaci přes HTTP uvnitř kontejneru. Testy vyžadují vývojový režim. Používají dočasné tabulky nebo vlastní účty, které po skončení odstraní. Pomocné funkce a testovací data jsou v `tests/Support`. Skutečné e-maily patří do lokální ignorované složky `email-examples`.
-
-## Diagnostika
-
-Při `development: true` zobrazí Tracy u chyby 500 detail výjimky. V produkci uživatel uvidí obecnou chybovou stránku a aplikace zapíše chybu do `var/log` mimo `www`. Cestu lze změnit položkou `logDir` v `config/local.neon`. Adresář musí být zapisovatelný pro webové PHP. Chyby 4xx v obou režimech zobrazuje error presenter Nette.
-
-## Ruční import avíza
-
-Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte soubor `.eml` exportovaný z poštovního klienta. Přetažením jednoho souboru na přehled nebo stránku importu spustíte import ihned. Podporována jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny, vlastní dopravy Alzy a osobního odběru IKEA, Martinusu a Vaše-krmivo.cz do 2 MB. Přeposlaná zpráva může obsahovat originál jako přílohu nebo v těle s oddělovačem, původním odesílatelem, datem a předmětem. U českého data bez časového pásma se používá čas v Praze. Import přiřadí zásilku podle čísla a dopravce k přihlášenému účtu a doplní její historii. Opakované nahrání stejného avíza nevytvoří další událost.
-
-## Vyzkoušení e-mailového parseru
-
-Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výchozí výstup uvádí dopravce, druh události a stav. Pro lokální kontrolu dalších polí lze přidat `--details`. Podrobný výstup může obsahovat osobní údaje, u výdejního kódu uvádí pouze to, zda jej parser načetl.
-
-```sh
-docker compose exec -T web php bin/inspect-email.php < zprava.eml
-```
-
-## Automatické kontroly dopravců
-
-Na hostingu zapněte PHP cURL a v neveřejném `config/local.neon` nastavte samostatné náhodné hodnoty `imapCronToken` a `trackingCronToken`. V plánovači jsou dva nezávislé HTTPS požadavky. Pro IMAP použijte `/cron/imap?token=…`. Pro PPL, Zásilkovnu a Balíkovnu volejte `/cron/tracking?token=…` každých 15 minut. Prázdný token příslušný vstup vypne. Úspěšný běh vrátí souhrn, souběžné volání stejného cronu HTTP 204.
-
-Při aktualizaci z v1.0.0 aplikujte před výměnou kódu migrace 002 až 005. Migrace 002 rozloží kontroly již evidovaných otevřených zásilek s číslem do prvních čtyř hodin. Na instalaci s migracemi 001 až 004 stačí pro Vaše-krmivo.cz aplikovat `005_vase_krmivo.sql`. Na instalaci s již aplikovanými migracemi je znovu nespouštějte.
+Soukromé originály avíz patří do lokální složky `email-examples/`, kterou Git ignoruje. Další podrobnosti najdete v [architektuře](docs/architektura.md), [datovém modelu](docs/databaze.md), [stavovém modelu](docs/stavy.md) a [návrhu webového trackingu](docs/web-tracking.md).
