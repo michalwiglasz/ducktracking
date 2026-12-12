@@ -81,7 +81,7 @@ final class ShipmentPresenter extends BasePresenter
 		$this->template->hasCodes = false;
 		$sections = ['K vyzvednutí' => [], 'Ve zpracování' => [], 'Zmeškané' => [], 'Nedávno doručené' => []];
 		foreach ($this->shipments->overview((int) $this->getUser()->getId()) as $row) {
-			$this->template->hasCodes = $this->template->hasCodes || $row->codeMask !== null;
+			$this->template->hasCodes = $this->template->hasCodes || $row->hasCode();
 			$section = match ($row->status) {
 				ShipmentStatus::ReadyForPickup => $row->hasMissedPickup($this->template->now) ? 'Zmeškané' : 'K vyzvednutí',
 				ShipmentStatus::Delivered => 'Nedávno doručené',
@@ -163,23 +163,27 @@ final class ShipmentPresenter extends BasePresenter
 	{
 		$this->requirePost();
 		$shipment = $this->owned($id);
-		if (!$shipment->carrier::SupportsPickupQrCode || $shipment->codeMask === null) {
-			$this->error();
+		if (!$shipment->carrier->pickupQrCodeAvailable($shipment)) {
+			$this->error("code not available");
 		}
 
-		try {
-			$code = $this->codes->reveal((int) $this->getUser()->getId(), $id);
-		} catch (DomainException) {
-			$this->error();
+		if ($shipment->carrier::PickupQrCodeNeedsPickupCode) {
+			try {
+				$code = $this->codes->reveal((int) $this->getUser()->getId(), $id);
+			} catch (DomainException) {
+				$this->error("code not revealed");
+			}
+		} else {
+			$code = null;
 		}
-		$contents = $shipment->carrier->pickupQrCodeContents($code);
+		$contents = $shipment->carrier->pickupQrCodeContents($shipment, $code);
 		if ($contents === null || $contents === '') {
-			$this->error();
+			$this->error("qr not returned");
 		}
 
 		$this->sendJson([
 			'code' => $code,
-			'image' => $this->qr->render($contents),
+			'image' => $this->qr->render($contents, $shipment->carrier::PickupQrCodeErrorCorrectionLevel),
 		]);
 	}
 

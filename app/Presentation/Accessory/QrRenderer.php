@@ -20,11 +20,14 @@ class QrRenderer
 		?ErrorCorrectionLevel $errorCorrectionLevel = null,
 	) {
 		$this->style = $style ?? new RendererStyle(size: 256, margin: 2);
-		$this->errorCorrectionLevel = $errorCorrectionLevel ?? ErrorCorrectionLevel::M();
+		$this->errorCorrectionLevel = $errorCorrectionLevel ?? ErrorCorrectionLevel::L();
 	}
 
-	public function render(string $contents, ?ErrorCorrectionLevel $errorCorrectionLevel = null): string
+	public function render(string $contents, ErrorCorrectionLevel|QrErrorCorrectionLevel|null $errorCorrectionLevel = null): string
 	{
+		if ($errorCorrectionLevel instanceof QrErrorCorrectionLevel) {
+			$errorCorrectionLevel = ErrorCorrectionLevel::valueOf($errorCorrectionLevel->value);
+		}
 		return $this->getWriter()->writeString($contents, 'UTF-8', $errorCorrectionLevel ?? $this->errorCorrectionLevel);
 	}
 

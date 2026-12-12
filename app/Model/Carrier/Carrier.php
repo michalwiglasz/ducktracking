@@ -4,10 +4,15 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Carrier;
 
 use DomainException;
+use DuckTracking\Model\Shipment\Shipment;
+use DuckTracking\Model\Shipment\ShipmentStatus;
+use DuckTracking\Presentation\Accessory\QrErrorCorrectionLevel;
 
 abstract class Carrier
 {
 	public const SupportsPickupQrCode = false;
+	public const PickupQrCodeNeedsPickupCode = true;
+	public const PickupQrCodeErrorCorrectionLevel = QrErrorCorrectionLevel::L;
 	public const UsesPickupWindow = false;
 	public const UsesOrderReference = false;
 
@@ -35,9 +40,22 @@ abstract class Carrier
 		return $this->trackingPrefix . rawurlencode($number);
 	}
 
-	public function pickupQrCodeContents(?string $pickupCode): ?string
+	final public function pickupQrCodeContents(Shipment $shipment, ?string $pickupCode): ?string
 	{
-		return null;
+		return $this->pickupQrCodeAvailable($shipment)
+			? $this->getPickupQrCodeContents($shipment, $pickupCode)
+			: null;
+	}
+
+	protected function getPickupQrCodeContents(Shipment $shipment, ?string $pickupCode): ?string
+	{
+		return $pickupCode;
+	}
+
+	public function pickupQrCodeAvailable(Shipment $shipment): bool
+	{
+		return static::SupportsPickupQrCode && $shipment->status === ShipmentStatus::ReadyForPickup
+			&& (!static::PickupQrCodeNeedsPickupCode || $shipment->hasCode());
 	}
 
 	public function validateReference(string $number, string $order): void

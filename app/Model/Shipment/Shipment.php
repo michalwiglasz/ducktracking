@@ -87,4 +87,9 @@ final readonly class Shipment
 		}
 		return $this->carrier->manualReferenceField();
 	}
+
+	public function hasCode(): bool
+	{
+		return $this->codeMask !== null && $this->codeMask !== '';
+	}
 }
