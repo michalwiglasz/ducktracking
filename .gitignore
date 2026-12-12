@@ -21,3 +21,4 @@
 /config.local.php
 /config/local.neon
 /.env
+/tests/**/output/

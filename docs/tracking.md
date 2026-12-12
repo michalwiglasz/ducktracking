@@ -108,7 +108,7 @@ V lokální kontrolní sondě jsme v kopii úspěšné odpovědi nahradili stav 
 
 ### Martinus – osobní odběr
 
-Lokálně ověřeny čtyři soukromé vzory: dvě potvrzení objednávky s osobním odběrem, jedna výzva na prodejnu a jedna faktura. Potvrzení doplní název zboží, prodejnu a odhad, výzva nastaví připravenost a doloženou lhůtu v místním čase. Faktura uzavírá již evidovanou objednávku Martinusu podle dosavadního pravidla této integrace. Samotná faktura nedokládá zvolený způsob dopravy. Číslo v předmětu musí souhlasit s tělem zprávy, pokud je v předmětu uvedeno. Syntetické případy jsou v tests/carrier-email.php. Opakovaný import a přiřazení faktury k objednávce ověřuje tests/web-tracking.php.
+Lokálně ověřeny čtyři soukromé vzory: dvě potvrzení objednávky s osobním odběrem, jedna výzva na prodejnu a jedna faktura. Potvrzení doplní název zboží, prodejnu a odhad, výzva nastaví připravenost a doloženou lhůtu v místním čase. Faktura uzavírá již evidovanou objednávku Martinusu podle dosavadního pravidla této integrace. Samotná faktura nedokládá zvolený způsob dopravy. Číslo v předmětu musí souhlasit s tělem zprávy, pokud je v předmětu uvedeno. Syntetické případy jsou v `tests/Unit/MartinusEmailParser.phpt`. Opakovaný import a přiřazení faktury k objednávce ověřuje `tests/Integration/EmailImport.Martinus.phpt`.
 
 ### IKEA – osobní odběr
 

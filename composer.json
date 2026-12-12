@@ -23,5 +23,12 @@
         "zbateson/mail-mime-parser": "^3.0"
     },
     "autoload": {"psr-4": {"DuckTracking\\": "app/"}},
-    "config": {"platform": {"php": "8.3.0"}, "sort-packages": true}
+    "config": {"platform": {"php": "8.3.0"}, "sort-packages": true},
+    "scripts": {
+        "test": "docker compose exec -T web php vendor/bin/tester -C -s tests",
+        "test:unit": "@php vendor/bin/tester -C -s tests/Unit"
+    },
+    "require-dev": {
+        "nette/tester": "^2.6"
+    }
 }

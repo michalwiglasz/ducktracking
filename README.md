@@ -35,11 +35,21 @@ Na hostingu nastavte document root na www, HTTPS a podporu mod_rewrite pro www/.
 
 ## Testy
 
+Nette Tester se nainstaluje přes `composer install` s vývojovými závislostmi.
+Testy v `tests/Unit` lze spustit přímo na PHP 8.3+ bez databáze a bez lokální konfigurace.
+
 ```sh
-docker compose exec -T web sh -ec 'for test in tests/*.php; do php "$test"; done'
+composer test:unit
+vendor/bin/tester -C tests/Unit/IkeaEmailParser.phpt
 ```
 
-Integrační test vytvoří vlastní dočasné účty, používá skutečnou MariaDB a přihlašuje se přes HTTP. Na konci odstraní vytvořené účty a jejich zásilky. Skutečné e-maily patří do lokální ignorované složky email-examples.
+Celou sadu spusťte po inicializaci vývojové databáze v běžícím Dockeru.
+
+```sh
+composer test
+```
+
+`tests/Integration` ověřují služby nad MariaDB, `tests/Http` volají aplikaci přes HTTP uvnitř kontejneru. Testy vyžadují vývojový režim. Používají dočasné tabulky nebo vlastní účty, které po skončení odstraní. Pomocné funkce a testovací data jsou v `tests/Support`. Skutečné e-maily patří do lokální ignorované složky `email-examples`.
 
 ## Diagnostika
 
@@ -55,8 +65,6 @@ Obsah jedné .eml zprávy předejte příkazu na standardním vstupu. Výchozí 
 
 ```sh
 docker compose exec -T web php bin/inspect-email.php < zprava.eml
-docker compose exec -T web php tests/ppl-email.php
-docker compose exec -T web php tests/carrier-email.php
 ```
 
 ## Automatické kontroly dopravců
