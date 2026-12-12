@@ -39,10 +39,17 @@ final class EmailImport
 				throw new NoticeNeedsReview('Avízo lze přiřadit pouze k již evidované objednávce.');
 			}
 			$reference = $number ?? $notice->orderReference;
+			$missingDetails = [];
+			if (($row->label ?? '') === '' && $notice->label !== null) {
+				$missingDetails['label'] = $notice->label;
+			}
+			if (($row->sender ?? '') === '' && in_array($notice->carrier, ['alza', 'ikea'], true) && $notice->sender !== null) {
+				$missingDetails['sender'] = $notice->sender;
+			}
 			if ($row && $this->events->containsEmail($row->id, $eventKey)) {
-				if (($row->label ?? '') === '' && $notice->label !== null) {
-					$this->shipments->save($owner, $row->id, ['label' => $notice->label]);
-					return new ImportResult(ImportOutcome::Updated, $row->id, $notice->carrier, $reference, $row->sender);
+				if ($missingDetails) {
+					$this->shipments->save($owner, $row->id, $missingDetails);
+					return new ImportResult(ImportOutcome::Updated, $row->id, $notice->carrier, $reference, $missingDetails['sender'] ?? $row->sender);
 				}
 				return new ImportResult(ImportOutcome::AlreadyImported, $row->id, $notice->carrier, $reference, $row->sender);
 			}
@@ -83,8 +90,8 @@ final class EmailImport
 				$id = (int) $row->id;
 				if ($current) {
 					$this->observations->apply($owner, $row, $status, $at, $values);
-				} elseif (($row->label ?? '') === '' && $notice->label !== null) {
-					$this->shipments->save($owner, $id, ['label' => $notice->label]);
+				} elseif ($missingDetails) {
+					$this->shipments->save($owner, $id, $missingDetails);
 				}
 			}
 			$this->events->recordEmail($timing + ['shipment_id' => $id,
@@ -98,7 +105,7 @@ final class EmailImport
 				$id,
 				$notice->carrier,
 				$reference,
-				$current ? ($values['sender'] ?? null) : $row->sender,
+				$current ? ($values['sender'] ?? null) : ($missingDetails['sender'] ?? $row->sender),
 			);
 		});
 	}

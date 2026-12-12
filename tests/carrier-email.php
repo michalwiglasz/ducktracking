@@ -47,9 +47,9 @@ $cases = [
 	[$balikovna, 'Vezeme Vám balík DR000042E', 'Číslo balíku: DR000042E', 'out_for_delivery', ['trackingNumber' => 'DR000042E']],
 	[$balikovna, 'Balík DR000042E už na Vás čeká', 'Kód pro vyzvednutí: 00aX Číslo balíku: DR000042E Balík uložen: do 2. 1. 2027 Adresa pro vyzvednutí: Test 1 Zjistěte více', 'ready_for_pickup', ['pickupCode' => '00aX', 'pickupAddress' => 'Test 1']],
 	[$balikovna, 'Potvrzení o převzetí balíku DR000042E', 'Číslo balíku: DR000042E', 'delivered', ['trackingNumber' => 'DR000042E']],
-	[$alza, 'Už to chystáme. / Obj. č. 000042', 'Vaši objednávku 000042 začínáme zpracovávat. Předpokládaný termín doručení Pátek 1.1. do 13:00 Doprava - AlzaBox', 'preparing', ['trackingNumber' => null, 'orderReference' => '000042', 'estimatedDeliveryAt' => '2027-01-01 12:00']],
-	[$alza, 'Informace o zpoždění objednávky č. 000042', 'Objednávka 000042 Předpokládaný termín doručení je nejpozději 2.1. 15:00 Doprava - AlzaBox', 'delay_notice', ['status' => null, 'estimatedDeliveryAt' => '2027-01-02 14:00']],
-	[$alza, 'Připraveno v AlzaBoxu / Obj. č. 000042', 'Vaše objednávka 000042 právě dorazila do AlzaBoxu - Test na adrese Test 1 . ( mapa/navigace ) Kód pro vyzvednutí Částka k úhradě K vyzvednutí do 000 123 0 Kč Sobota 2.1. 20:00', 'ready_for_pickup', ['pickupCode' => '000123', 'pickupAddress' => 'Test 1', 'pickupUntil' => '2027-01-02 19:00']],
+	[$alza, 'Už to chystáme. / Obj. č. 000042', 'Vaši objednávku 000042 začínáme zpracovávat. Předpokládaný termín doručení Pátek 1.1. do 13:00 Doprava - AlzaBox', 'preparing', ['sender' => 'Alza.cz', 'trackingNumber' => null, 'orderReference' => '000042', 'estimatedDeliveryAt' => '2027-01-01 12:00']],
+	[$alza, 'Informace o zpoždění objednávky č. 000042', 'Objednávka 000042 Předpokládaný termín doručení je nejpozději 2.1. 15:00 Doprava - AlzaBox', 'delay_notice', ['sender' => 'Alza.cz', 'status' => null, 'estimatedDeliveryAt' => '2027-01-02 14:00']],
+	[$alza, 'Připraveno v AlzaBoxu / Obj. č. 000042', 'Vaše objednávka 000042 právě dorazila do AlzaBoxu - Test na adrese Test 1 . ( mapa/navigace ) Kód pro vyzvednutí Částka k úhradě K vyzvednutí do 000 123 0 Kč Sobota 2.1. 20:00', 'ready_for_pickup', ['sender' => 'Alza.cz', 'pickupCode' => '000123', 'pickupAddress' => 'Test 1', 'pickupUntil' => '2027-01-02 19:00']],
 ];
 $old = 'vaše zásilka číslo Z 000 0000 042 od odesilatele Test je pro vás připravena. Heslo pro vydání zásilky je 0AB12 . Adresa: Test 2 Zobrazit na mapě';
 $new = 'Číslo zásilky Z 000 0000 042 vaše zásilka od Test právě dorazila do Z-BOXu. Zásilku vyzvednete pomocí mobilní aplikace nebo kódu: 0 0 1 2 3 4 K vyzvednutí do 2.1.2027 12:00';
@@ -125,7 +125,7 @@ $ikea = 'do-not-reply@ikea.com';
 $confirm = 'Číslo objednávky 0000000042 Klikni a vyzvedni Datum vyzvednutí: Pátek, 1. ledna 2027 10:00 – 12:00 '
 	. 'Adresa výdejního místa (1 of 1) IKEA Výdejní sklad Testovací 1 Test CZ Objednané položky Množství Mezisoučet [TEST] TEST police 90,00 Kč';
 $notice = $parser->parse(message($ikea, 'Potvrzení objednávky', $confirm));
-verify($notice?->orderReference === '0000000042' && $notice->label === 'TEST police' && $notice->status->value === 'preparing'
+verify($notice?->sender === 'IKEA' && $notice->orderReference === '0000000042' && $notice->label === 'TEST police' && $notice->status->value === 'preparing'
 	&& $notice->pickupAddress === 'IKEA Výdejní sklad Testovací 1 Test' && $notice->deliveryWindowEnd?->format('H:i') === '11:00', 'IKEA potvrzení osobního odběru');
 foreach (['PPL Parcelshop', 'AlzaBox', 'DPD Pickup', 'Cizí výdejna', 'IKEA Test;PPL Parcelshop'] as $external) {
 	verify($parser->parse(message($ikea, 'Potvrzení objednávky', str_replace('IKEA Výdejní sklad', $external, $confirm))) === null, 'IKEA externí výdejna');
@@ -138,13 +138,21 @@ $ready = 'Klikni a vyzvedni 0000000042 je připravena k vyzvednutí v obchodním
 	. 'Váš zvolený časový slot: pátek 1. ledna 2027 od 10:00 do12:00 Vaše objednávka je připravena k vyzvednutí v obchodním domě IKEA: IKEA Test, Testovací 1 CZ Číslo objednávky: 0000000042';
 $notifier = 'information@cm.order.email.ikea.com';
 $notice = $parser->parse(message($notifier, $readySubject, $ready));
-verify($notice?->status->value === 'ready_for_pickup' && $notice->pickupUntil?->format('Y-m-d H:i:s') === '2027-01-03 22:59:59'
+verify($notice?->sender === 'IKEA' && $notice->status->value === 'ready_for_pickup' && $notice->pickupUntil?->format('Y-m-d H:i:s') === '2027-01-03 22:59:59'
 	&& $notice->deliveryWindowStart?->format('H:i') === '09:00' && $notice->pickupCode === null, 'IKEA výdejní okno, lhůta a číslo objednávky');
 verify($parser->parse(message($notifier, str_replace('42', '43', $readySubject), $ready)) === null, 'IKEA nesouhlasí číslo v předmětu');
 verify($parser->parse(message('example@example.org', $readySubject, $ready)) === null, 'IKEA neznámý odesílatel');
 $collected = 'Vaše objednávka 0000000042 byla vyzvednuta dne pátek, 1.ledna 2027 v 11:15. Výdejní místo - obchodní dům - 123 Stav dopravy: Vyzvednuto Zákazníkem';
 $notice = $parser->parse(message($ikea, 'Užíváte si své pohodlí?', $collected));
-verify($notice?->status->value === 'delivered' && $notice->sentAt?->format('Y-m-d H:i') === '2027-01-01 10:15', 'IKEA skutečné převzetí');
+verify($notice?->sender === 'IKEA' && $notice->status->value === 'delivered' && $notice->sentAt?->format('Y-m-d H:i') === '2027-01-01 10:15', 'IKEA skutečné převzetí');
 verify($parser->parse(message($ikea, 'Užíváte si své pohodlí?', str_replace('Výdejní místo - obchodní dům', 'Výdejní box', $collected))) === null, 'IKEA převzetí v externím boxu');
 verify($parser->parse(message($notifier, 'Potvrzení přeplánování', 'Klikni a vyzvedni - obchodní dům Nové datum a čas: 1. 1. 2027 10:00 - 12:00')) === null, 'IKEA přeplánování bez čísla');
 echo "OK: IKEA osobní odběr, smluvené okno, převzetí a odmítnutí externí dopravy.\n";
+
+foreach ([
+	[$alza, 'Už to chystáme. / Obj. č. 000042', 'Objednávka 000042 Doprava - AlzaBox', 'cf8bbd550fa1cb2253aa2290581e78490c207460a1734424d3a170285354db3a'],
+	[$ikea, 'Potvrzení objednávky', 'Číslo objednávky 0000000042 Klikni a vyzvedni Adresa výdejního místa (1 of 1) IKEA Test CZ', 'bdd956235a2f92388cb57662828ff93768e9a41c5bcde6c3c41bc74062ac45cc'],
+] as [$from, $subject, $body, $previousKey]) {
+	$notice = $parser->parse(message($from, $subject, $body));
+	verify(bin2hex($notice->eventKey('test')) === $previousKey, 'Doplnění odesílatele zachová identitu již importovaného avíza.');
+}

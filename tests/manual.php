@@ -356,14 +356,15 @@ try {
 	$orderLookup->execute([$a, '000456']);
 	$orderId = (int) $orderLookup->fetchColumn();
 	$order = $shipments->owned($a, $orderId);
-	check($order->sender === null && $order->label === 'Testovací výrobek' && $order->trackingNumber === null, 'První položka jako popisek Alzy.');
+	check($order->sender === 'Alza.cz' && $order->label === 'Testovací výrobek' && $order->trackingNumber === null, 'První položka jako popisek Alzy.');
+	$db->prepare('UPDATE shipments SET sender=NULL WHERE user_id=? AND id=?')->execute([$a, $orderId]);
 	$upload($newOrder);
-	check(count($events->history($a, $orderId)) === 1, 'Opakovaná objednávka.');
-	$service->save($a, $orderId, array_replace($fields, ['order_reference'=>'000456', 'label'=>'Moje poznámka', 'sender'=>'', 'pin'=>'']));
+	check(count($events->history($a, $orderId)) === 1 && $shipments->owned($a, $orderId)->sender === 'Alza.cz', 'Opakované avízo doplní odesílatele bez další události.');
+	$service->save($a, $orderId, array_replace($fields, ['order_reference'=>'000456', 'label'=>'Moje poznámka', 'sender'=>'Vlastní název', 'pin'=>'']));
 	$delay = $orderMail('Informace o zpoždění objednávky č. 000456', "Předpokládaný termín doručení je nejpozději 3.1. 18:00 $products", 2);
 	$upload($delay);
 	$order = $shipments->owned($a, $orderId);
-	check($order->label === 'Moje poznámka' && $order->status->value === 'preparing' && $order->estimatedDeliveryAt->format('H:i') === '17:00', 'Zpoždění zachová popisek a fázi.');
+	check($order->sender === 'Vlastní název' && $order->label === 'Moje poznámka' && $order->status->value === 'preparing' && $order->estimatedDeliveryAt->format('H:i') === '17:00', 'Zpoždění zachová popisek a fázi.');
 	$readyOrder = $orderMail('Připraveno v AlzaBoxu / Obj. č. 000456',
 		'<p>Kód pro vyzvednutí:</p><b>001&nbsp;234</b><p>K vyzvednutí do: 3. 1. 2099 18:00</p>', 3);
 	check(str_contains($upload($readyOrder)[0], '303') && $codes->reveal($a, $orderId) === '001234'

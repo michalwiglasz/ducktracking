@@ -30,7 +30,7 @@ final class AlzaEmailParser implements CarrierEmailParser
 		$code = $status === ShipmentStatus::ReadyForPickup ? $this->pickupCode($message) : null;
 		$until = $message->field('/K vyzvednutí do\s*:?\s*(?:\d{3} ?\d{3} (?:[\d ,.]+ Kč )?)?(?:\p{L}+ )?(\d{1,2}\.\s*\d{1,2}\.\s*(?:\d{4}\s+)?\d{1,2}:\d{2})/iu');
 		return new ShipmentNotice('alza', null, $status, $status?->value ?? 'delay_notice', $message->utcDate(),
-			pickupCode: $code,
+			sender: 'Alza.cz', pickupCode: $code,
 			pickupName: $message->field('/dorazila do AlzaBoxu - (.{1,245}?) na adrese/iu'),
 			pickupAddress: $message->field('/dorazila do AlzaBoxu .{1,255}? na adrese (.{1,255}?)\s*\. \( mapa/iu'),
 			pickupUntil: NoticeDate::local($until, $message->sentAt), trackingUrl: $this->orderUrl($message),

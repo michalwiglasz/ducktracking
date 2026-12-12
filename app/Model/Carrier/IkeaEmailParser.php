@@ -38,7 +38,7 @@ final class IkeaEmailParser implements CarrierEmailParser
 		}
 		[$start, $end] = $this->slot($message);
 		$product = $message->field('/položky Množství Mezisoučet \[[^\]]+\] (.{1,255}?) (?=\d[\d ]*,\d{2} Kč)/iu');
-		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null, orderReference: $order,
+		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null, sender: $this->carrier->label, orderReference: $order,
 			status: ShipmentStatus::Preparing, eventKind: 'pickup_confirmation', sentAt: $message->utcDate(),
 			pickupAddress: $place, deliveryWindowStart: $start, deliveryWindowEnd: $end, label: $product,
 			trackingUrl: $this->carrier->trackingUrl(null, null, $order));
@@ -56,7 +56,7 @@ final class IkeaEmailParser implements CarrierEmailParser
 			? $message->sentAt?->setTimezone(new DateTimeZone('Europe/Prague'))->modify('+2 days')
 			: null;
 		$product = $message->field('/Výrobky k vyzvednutí v obchodním domě IKEA: \[Image of [^\]]*\] (.{1,255}?) (?=\d[\d ]* Kč)/iu');
-		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null, orderReference: $order,
+		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null, sender: $this->carrier->label, orderReference: $order,
 			status: ShipmentStatus::ReadyForPickup, eventKind: 'pickup_ready', sentAt: $message->utcDate(),
 			pickupAddress: $place, deliveryWindowStart: $start, deliveryWindowEnd: $end, label: $product,
 			pickupUntil: NoticeDate::local($until, $message->sentAt), trackingUrl: $this->carrier->trackingUrl(null, null, $order));
@@ -71,7 +71,7 @@ final class IkeaEmailParser implements CarrierEmailParser
 		}
 		$date = $message->field('/byla vyzvednuta dne \p{L}+, (\d{1,2}\.\s*\p{L}+ \d{4} v \d{1,2}:\d{2})/iu');
 		$at = $date === null ? null : NoticeDate::local(str_replace(' v ', ' ', $date), $message->sentAt);
-		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null, orderReference: $order,
+		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null, sender: $this->carrier->label, orderReference: $order,
 			status: ShipmentStatus::Delivered, eventKind: 'pickup_collected', sentAt: $at ?? $message->utcDate(),
 			trackingUrl: $this->carrier->trackingUrl(null, null, $order));
 	}

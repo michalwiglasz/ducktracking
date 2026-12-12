@@ -34,6 +34,10 @@ final readonly class ShipmentNotice
 		// The MIME encoding and transport headers can change between exports of one notice.
 		$identity = get_object_vars($this);
 		unset($identity['label'], $identity['requiresExistingShipment']);
+		// Store-operated pickup used a null sender in the original event keys.
+		if (in_array($this->carrier, ['alza', 'ikea'], true)) {
+			$identity['sender'] = null;
+		}
 		foreach (['orderReference', 'estimatedDeliveryAt'] as $optional) {
 			if ($identity[$optional] === null) {
 				unset($identity[$optional]);
