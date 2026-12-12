@@ -9,6 +9,13 @@ application:
 		5xx: Nette:Error
 	mapping: 'DuckTracking\Presentation\*\**Presenter'
 
+assets:
+	mapping:
+		default: assets
+		carriers:
+			path: carriers
+			extension: [svg, png, jpg]
+
 session:
 	expiration: 14 days
 

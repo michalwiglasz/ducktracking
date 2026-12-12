@@ -23,9 +23,18 @@
 		modal.querySelector('[data-description]').textContent = description;
 		modal.querySelector('[data-reference]').textContent = reference;
 		const icon = modal.querySelector('[data-carrier-icon]');
-		icon.src = carrierIcon;
-		icon.alt = carrierLabel;
-		icon.title = carrierLabel;
+		const fallback = modal.querySelector('[data-carrier-fallback]');
+		icon.hidden = !carrierIcon;
+		fallback.hidden = Boolean(carrierIcon);
+		if (carrierIcon) {
+			icon.src = carrierIcon;
+			icon.alt = carrierLabel;
+			icon.title = carrierLabel;
+		} else {
+			icon.removeAttribute('src');
+			fallback.setAttribute('aria-label', carrierLabel);
+			fallback.title = carrierLabel;
+		}
 		if (action !== 'qr') {
 			form.action = url;
 			const button = form.querySelector('[data-confirm="' + action + '"]');

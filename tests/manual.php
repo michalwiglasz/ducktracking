@@ -396,9 +396,11 @@ try {
 		$xpath = new DOMXPath($document);
 		$buttons = $xpath->query('//button[@data-bs-target="#shipment-modal" and @data-reference="QR-TEST"]');
 		check($buttons->length === 3, 'QR, převzetí i smazání předávají číslo vybrané zásilky.');
+		$logo = $xpath->evaluate('string(//article[.//button[@data-reference="QR-TEST"]]//img/@src)');
+		check(parse_url($logo, PHP_URL_PATH) === '/carriers/zasilkovna.svg' && preg_match('/[?&]v=\d+/', $logo), 'Verzované logo přes Nette Assets.');
 		foreach ($buttons as $button) {
 			check($button->getAttribute('data-description') === $shipments->owned($a, $qrId)->getDescription()
-				&& str_ends_with($button->getAttribute('data-carrier-icon'), '/carriers/zasilkovna-sq.svg'),
+				&& $button->getAttribute('data-carrier-icon') === $logo,
 				'Popis a logo vybrané zásilky v modalu.');
 		}
 	}

@@ -1,3 +1,4 @@
+{var $carrierIcon = tryAsset(['carriers', $row->carrier->code])?->url}
 {var $status = $row->status}
 {var $readyForPickup = $status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup}
 {var $missed = $row->hasMissedPickup($now)}
@@ -24,7 +25,11 @@
 					</h3>
 				{/if}
 				<p n:if="$number" class="small text-body-secondary mb-1 d-inline-flex align-items-center">
-					<img class="object-fit-contain me-1" style="height: 1.1em" src="{$basePath}/carriers/{$row->carrier->code}-sq.svg" alt="{$row->carrier->label}" title="{$row->carrier->label}">
+					{if $carrierIcon}
+						<img class="object-fit-contain me-1" style="height: 1.1em" src="{$carrierIcon}" alt="{$row->carrier->label}" title="{$row->carrier->label}">
+					{else}
+						<i class="bi bi-box-seam me-1" role="img" aria-label="{$row->carrier->label}" title="{$row->carrier->label}"></i>
+					{/if}
 					{$number}
 				</p>
 			</div>
@@ -39,7 +44,7 @@
 						'data-bs-target' => '#shipment-modal',
 						'data-description' => $row->getDescription(),
 						'data-reference' => $row->getReference(),
-						'data-carrier-icon' => "$basePath/carriers/{$row->carrier->code}-sq.svg",
+						'data-carrier-icon' => $carrierIcon,
 						'data-carrier-label' => $row->carrier->label,
 					]}
 					{if $row->codeMask !== null}
