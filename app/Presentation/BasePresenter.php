@@ -5,6 +5,7 @@ namespace DuckTracking\Presentation;
 
 use Nette\Application\UI\Form;
 use Nette\Application\UI\Presenter;
+use Nette\Forms\Controls\Checkbox;
 use Nette\Http\FetchSite;
 use Nette\Utils\Html;
 
@@ -48,7 +49,7 @@ abstract class BasePresenter extends Presenter
 					$control->getControlPrototype()->addClass('form-control');
 
 				} elseif (in_array($type, ['checkbox', 'radio'], true)) {
-					if ($control instanceof Nette\Forms\Controls\Checkbox) {
+				if ($control instanceof Checkbox) {
 						$control->getLabelPrototype()->addClass('form-check-label');
 					} else {
 						$control->getItemLabelPrototype()->addClass('form-check-label');

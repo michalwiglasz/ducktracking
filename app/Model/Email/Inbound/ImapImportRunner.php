@@ -4,9 +4,12 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Email\Inbound;
 
 use DomainException;
+use DuckTracking\Model\Notification\NotificationDeliveryService;
 use DuckTracking\Model\Shipment\PickupCredentialService;
 use RuntimeException;
 use Throwable;
+use Tracy\Debugger;
+use Tracy\ILogger;
 
 final class ImapImportRunner
 {
@@ -15,6 +18,7 @@ final class ImapImportRunner
 		private PickupCredentialService $codes,
 		private ImportedMessageService $import,
 		private MailboxService $settings,
+		private NotificationDeliveryService $notifications,
 	) {}
 
 
@@ -39,6 +43,7 @@ final class ImapImportRunner
 
 		$count = 0;
 		$failed = false;
+		$notificationIds = [];
 		try {
 			if ($owner === null) {
 				$this->codes->purgeExpired();
@@ -53,7 +58,7 @@ final class ImapImportRunner
 				}
 				$this->mailboxes->attempted($box);
 				try {
-					$this->poll($box, $count, $deadline);
+					$this->poll($box, $count, $deadline, $notificationIds);
 					$this->mailboxes->succeeded($box);
 				} catch (Throwable) {
 					$failed = true;
@@ -63,14 +68,22 @@ final class ImapImportRunner
 			if ($failed) {
 				throw new RuntimeException('imap_import_failed');
 			}
-			return $count;
 		} finally {
 			$this->mailboxes->unlock();
 		}
+		if ($notificationIds && microtime(true) < $deadline) {
+			try {
+				$this->notifications->dispatch($notificationIds, $deadline);
+			} catch (Throwable) {
+				Debugger::log('Immediate notification delivery failed.', ILogger::ERROR);
+			}
+		}
+		return $count;
 	}
 
 
-	private function poll(Mailbox $box, int &$count, float $deadline): void
+	/** @param list<int> $notificationIds */
+	private function poll(Mailbox $box, int &$count, float $deadline, array &$notificationIds): void
 	{
 		$profile = $this->settings->decrypt($box);
 		$client = new ImapClient($deadline);
@@ -93,6 +106,7 @@ final class ImapImportRunner
 				if (!$processed) {
 					break;
 				}
+				array_push($notificationIds, ...$processed->notificationIds);
 				$count++;
 			}
 		} finally {

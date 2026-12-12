@@ -44,6 +44,19 @@ final class Browser
 	}
 
 
+	/** @return array{int, string} Stavový kód a tělo JSON odpovědi. */
+	public function requestJson(array $data, string $url): array
+	{
+		[$response, $body] = $this->send($url, [
+			'Content-Type: application/json',
+			'Accept: application/json',
+			'Origin: http://127.0.0.1',
+			'Sec-Fetch-Site: same-origin',
+		], json_encode($data, JSON_THROW_ON_ERROR));
+		return [(int) explode(' ', $response[0])[1], $body];
+	}
+
+
 	/** @return array{int, string} Stav importu a stránka po přesměrování. */
 	public function upload(string $contents, string $filename = 'zprava.eml', string $site = 'same-origin'): array
 	{

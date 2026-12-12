@@ -32,7 +32,7 @@ final class ImportedMessageServiceTest extends Tester\TestCase
 		$receivedAt = new DateTimeImmutable('2027-03-24 23:30:00 UTC');
 		$message = IncomingEmail::fromImap($owner, 'pickup-deadline', 'test@example.org', $notice, $receivedAt);
 
-		Assert::same(DeliveryOutcome::Created, $import->receive($message));
+		Assert::same(DeliveryOutcome::Created, $import->receive($message)->outcome);
 		$shipmentId = $import->getHistory($owner, 1, 0)[0]->shipmentId;
 		Assert::same('2027-04-05 21:59:59', $db->fetchField('SELECT pickup_until FROM shipments WHERE id=?', $shipmentId)?->format('Y-m-d H:i:s'));
 		Assert::same('2027-04-05 21:59:59', $db->fetchField('SELECT pickup_until FROM shipment_events WHERE shipment_id=?', $shipmentId)?->format('Y-m-d H:i:s'));
@@ -93,7 +93,7 @@ final class ImportedMessageServiceTest extends Tester\TestCase
 			if ($expected === DeliveryOutcome::Updated) {
 				$notice = str_replace('Převzali jsme vaši zásilku', 'Vaši zásilku budeme dnes doručovat', $notice);
 			}
-			Assert::same($expected, $import->receive(IncomingEmail::fromImap($firstOwner, $expected->value, $mailbox, $notice)));
+			Assert::same($expected, $import->receive(IncomingEmail::fromImap($firstOwner, $expected->value, $mailbox, $notice))->outcome);
 		}
 		$id = $db->fetchField('SELECT id FROM shipments WHERE user_id=? AND tracking_key=?', $firstOwner, '0004567');
 		$linked = array_filter($import->getHistory($firstOwner, 25, 0), static fn($entry) => $entry->shipmentId !== null);

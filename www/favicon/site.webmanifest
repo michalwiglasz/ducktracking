@@ -1,15 +1,17 @@
 {
   "name": "DuckTracking",
   "short_name": "DuckTracking",
+  "start_url": "../",
+  "scope": "../",
   "icons": [
     {
-      "src": "/web-app-manifest-192x192.png?v=20261205",
+      "src": "web-app-manifest-192x192.png?v=20261205",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/web-app-manifest-512x512.png?v=20261205",
+      "src": "web-app-manifest-512x512.png?v=20261205",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

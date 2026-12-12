@@ -29,6 +29,13 @@ final class ShipmentPresenter extends BasePresenter
 	{
 		parent::startup();
 		if (!$this->getUser()->isLoggedIn()) {
+			$id = $this->getParameter('id');
+			if ($this->getAction() === 'detail' && $this->getHttpRequest()->isMethod('GET')
+				&& is_numeric($id) && (int) $id > 0) {
+				$returnTo = $this->getSession('DuckTracking.ShipmentLoginReturn');
+				$returnTo->set('shipmentId', (int) $id);
+				$returnTo->setExpiration('+10 minutes', 'shipmentId');
+			}
 			$this->redirect('Sign:default');
 		}
 	}

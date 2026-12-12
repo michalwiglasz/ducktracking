@@ -35,8 +35,8 @@ test('Opakovaný import respektuje oprávnění každého vlastníka', function 
 	foreach ([$firstOwner, $secondOwner] as $owner) {
 		$message = IncomingEmail::fromImap($owner, 'sample', $mailbox, $eml);
 		$outcome = $owner === $firstOwner && $expected === $allowed ? DeliveryOutcome::NeedsReview : DeliveryOutcome::SenderDenied;
-		Assert::same($outcome, $import->receive($message));
-		Assert::same($outcome, $import->receive($message), 'Opakované doručení');
+		Assert::same($outcome, $import->receive($message)->outcome);
+		Assert::same($outcome, $import->receive($message)->outcome, 'Opakované doručení');
 	}
 	Assert::same(1, $import->countMessages($firstOwner));
 	Assert::same(1, $import->countMessages($secondOwner));

@@ -66,15 +66,16 @@ Zálohujte databázi a konfiguraci, použijte dosud neprovedené migrace ve vzes
 
 | Stav databáze | Migrace do aktuálního schématu |
 | --- | --- |
-| Prázdná databáze | 001–006 |
-| Instalace podle tagu v1.0.0 | 002–006 |
-| Instalace podle tagu v1.1.0 | 004–006 |
-| Už provedená migrace 004 | 005–006 |
-| Instalace podle tagu v1.2.0 | 006 |
+| Prázdná databáze | 001–007 |
+| Instalace podle tagu v1.0.0 | 002–007 |
+| Instalace podle tagu v1.1.0 | 004–007 |
+| Už provedená migrace 004 | 005–007 |
+| Instalace podle tagu v1.2.0 | 006–007 |
+| Instalace podle tagu 1.3.0 | 007 |
 
 Migrace `002_carrier_tracking.sql` zařadí i stávající otevřené zásilky PPL, Zásilkovny a Balíkovny s číslem a rozloží jejich první kontroly do čtyř hodin. Pokud v plánovači ještě používáte původní cestu `/cron/import`, nahraďte ji cestou `/cron/imap`.
 
-Pokud jste ve vývojové databázi už spustili rozpracovanou migraci 006 pro Luxor a Penerini, spusťte její aktuální podobu znovu. Doplní DATART a stav **Stornováno**.
+Migrace `007_notifications.sql` přidává nastavení a frontu oznámení. Stávající zásilky a účty zachovává. Oznámení začnou vznikat pro nové události až po zapnutí na serveru a v nastavení uživatele.
 
 ## Používání
 
@@ -137,7 +138,7 @@ Při chybě připojení ověřte, že webové PHP na hostingu dosáhne na IMAP s
 
 ## Plánování přes URL cron
 
-Do `config-local.neon` nastavte samostatné tokeny `imapCronToken` a `trackingCronToken` pro úlohy, které chcete zapnout. Pro každý token spusťte samostatně `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Prázdný token příslušnou URL vypne. S tokeny zacházejte jako s hesly.
+Do `config-local.neon` nastavte samostatné tokeny `imapCronToken`, `trackingCronToken` a `notificationsCronToken` pro úlohy, které chcete zapnout. Pro každý token spusťte samostatně `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Prázdný token příslušnou URL vypne. S tokeny zacházejte jako s hesly.
 
 Ve webovém plánovači hostingu nastavte pro každou zapnutou úlohu vlastní HTTPS požadavek **GET**.
 
@@ -145,8 +146,18 @@ Ve webovém plánovači hostingu nastavte pro každou zapnutou úlohu vlastní H
 | --- | --- | --- |
 | Příjem pošty z povolených IMAP schránek | `https://<vaše-doména>/cron/imap?token=<imapCronToken>` | Například každých 5–15 minut podle možností hostingu |
 | Kontrola veřejného sledování PPL, Zásilkovny a Balíkovny | `https://<vaše-doména>/cron/tracking?token=<trackingCronToken>` | Každých 15 minut |
+| Odeslání oznámení a opakování dočasných chyb | `https://<vaše-doména>/cron/notifications?token=<notificationsCronToken>` | Každých pět minut nezávisle na IMAP |
 
 Stačí plánovač, který umí zavolat URL. Úspěšný běh vypíše souhrn, HTTP 204 znamená souběžný běh stejné úlohy a HTTP 503 chybu dávky. U IMAPu ověřte výsledek v **Příjmu pošty** a **Historii příjmu**. Webový tracking bere jen zásilky, u kterých je naplánovaná další kontrola. Při chybách opakuje pokus s odstupem. Web dopravce se může změnit, takže avíza a ruční potvrzení zůstávají důležitými zdroji stavu. PPL využívá konfiguraci veřejného widgetu a nevyžaduje vlastní API klíč.
+
+## Oznámení na mobilu a desktopu
+
+1. Proveďte migraci `007_notifications.sql` a nainstalujte závislosti z `composer.lock`. Webové PHP 8.3+ musí mít aktivní cURL, mbstring a OpenSSL s podporou P-256. Aplikaci zpřístupněte přes HTTPS.
+2. V místním terminálu spusťte z kořene projektu `php -r 'require "vendor/autoload.php"; foreach (Minishlink\WebPush\VAPID::createVapidKeys() as $name => $key) { echo $name, " ", $key, PHP_EOL; }'`. Výstup s privátním klíčem uchovejte v soukromí. Klíče uložte do `webPushVapidPublicKey` a `webPushVapidPrivateKey` v `config-local.neon` mimo veřejný adresář a Git. Pár bezpečně zálohujte. Po jeho výměně může být potřeba obnovit odběry.
+3. Nastavte `notificationsBaseUrl` na HTTPS adresu DuckTrackingu včetně případného podadresáře, `webPushVapidSubject` na kontaktní adresu ve tvaru `mailto:kontakt@vase-domena.cz` a doplňte vlastní `notificationsCronToken` podle předchozí kapitoly. Nastavte `notificationsEnabled: true` a nezávislý cron po pěti minutách. Před zapnutím v provozu ověřte, že z webového PHP lze navázat odchozí HTTPS spojení s push službami podporovaných prohlížečů.
+4. V aplikaci otevřete **Nastavení oznámení**, vyberte **Nová zásilka** a/nebo **Zásilka je k vyzvednutí** a povolte oznámení v aktuálním prohlížeči. Na iPhonu nebo iPadu otevřete aplikaci z ikony přidané přes Safari na plochu. Na Androidu i desktopu stačí povolení v běžné kartě. Nastavení typu platí pro celý účet, povolení zařízení a jeho odpojení jsou samostatná.
+
+Po dokončení importu z IMAP aplikace zkusí oznámení krátce odesílat. Zbytek fronty a oznámení z webového trackingu zpracuje samostatný cron. Přijetí push službou nemusí znamenat zobrazení na zařízení. Při ověřování zkontrolujte souhrn cronu, systémové povolení a na iOS spuštění z plochy. Při hlášení chyby vynechte klíče, adresy odběrů a token cronu. Pro dočasné vypnutí použijte `notificationsEnabled: false`. [Podpora prohlížečů](docs/ios-notifikace.md)
 
 ## Diagnostika a vývoj
 

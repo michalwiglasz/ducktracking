@@ -6,6 +6,7 @@ namespace DuckTracking\Model\Email;
 use DateTimeImmutable;
 use DomainException;
 use DuckTracking\Model\Calendar\CzechWorkingDays;
+use DuckTracking\Model\Notification\NotificationDeliveryService;
 use DuckTracking\Model\Shipment\{PickupCredentialService, ShipmentEventService, ShipmentObservationService, ShipmentRepository, ShipmentStatus};
 use Nette\Database\Connection;
 use ZBateson\MailMimeParser\Header\ReceivedHeader;
@@ -22,10 +23,16 @@ final class EmailImport
 		private ShipmentRepository $shipments,
 		private ShipmentEventService $events,
 		private ShipmentObservationService $observations,
+		private NotificationDeliveryService $notifications,
 		private string $key,
 	) {}
 
-	public function import(int $owner, #[\SensitiveParameter] string $eml, ?DateTimeImmutable $receivedAt = null): ImportResult
+	public function import(
+		int $owner,
+		#[\SensitiveParameter] string $eml,
+		?DateTimeImmutable $receivedAt = null,
+		EmailImportSource $source = EmailImportSource::Manual,
+	): ImportResult
 	{
 		if (strlen($eml) > self::MAX_BYTES) {
 			throw new DomainException('Soubor může mít nejvýše 2 MB.');
@@ -42,7 +49,7 @@ final class EmailImport
 				$pickupUntil = NoticeDate::local(CzechWorkingDays::addWorkingDays($receivedAt, $notice->pickupWorkingDays), null);
 			}
 		}
-		return $this->db->transaction(function () use ($owner, $notice, $eventKey, $pickupUntil): ImportResult {
+		return $this->db->transaction(function () use ($owner, $notice, $eventKey, $pickupUntil, $source): ImportResult {
 			$number = $notice->trackingNumber === null ? null : preg_replace('/\s+/u', '', $notice->trackingNumber);
 			$row = $this->shipments->findForImport($owner, $notice->carrier, $number, $notice->orderReference);
 			if (!$row && $notice->requiresExistingShipment) {
@@ -107,12 +114,16 @@ final class EmailImport
 			if ($current && $notice->pickupCode !== null && !$status->isClosed()) {
 				$this->codes->saveFromEmail($owner, $id, $notice->pickupCode, $at);
 			}
+			$notificationIds = $current && $source === EmailImportSource::Imap
+				? $this->notifications->enqueue($owner, $id, $row?->status, $status, $pickupUntil ?? $row?->pickupUntil)
+				: [];
 			return new ImportResult(
 				$row ? ImportOutcome::Updated : ImportOutcome::Created,
 				$id,
 				$notice->carrier,
 				$reference,
 				$current ? ($values['sender'] ?? null) : $row->sender,
+				$notificationIds,
 			);
 		});
 	}

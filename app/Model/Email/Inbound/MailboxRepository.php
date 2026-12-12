@@ -72,15 +72,16 @@ final class MailboxRepository
 		$this->db->query('UPDATE mailboxes SET uidvalidity=?, last_uid=0 WHERE enabled=1 AND id=? AND user_id=?', $validity, $box->id, $box->owner);
 	}
 
-	public function processUid(Mailbox $box, int $uid, callable $receive): bool
+	/** @param callable(): ProcessedMessage $receive */
+	public function processUid(Mailbox $box, int $uid, callable $receive): ?ProcessedMessage
 	{
-		return $this->db->transaction(function () use ($box, $uid, $receive): bool {
+		return $this->db->transaction(function () use ($box, $uid, $receive): ?ProcessedMessage {
 			if (!$this->db->fetchField('SELECT id FROM mailboxes WHERE enabled=1 AND id=? AND user_id=? FOR UPDATE', $box->id, $box->owner)) {
-				return false;
+				return null;
 			}
-			$receive();
+			$result = $receive();
 			$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=? AND user_id=?', $uid, $box->id, $box->owner);
-			return true;
+			return $result;
 		});
 	}
 }

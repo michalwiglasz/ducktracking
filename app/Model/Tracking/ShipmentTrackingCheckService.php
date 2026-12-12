@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Tracking;
 
 use DateTimeImmutable;
+use DuckTracking\Model\Notification\NotificationDeliveryService;
 use DuckTracking\Model\Shipment\{ShipmentEventRepository, ShipmentObservationService, ShipmentRepository, ShipmentStatus};
 use Nette\Database\Connection;
 
@@ -15,6 +16,7 @@ final class ShipmentTrackingCheckService
 		private ShipmentRepository $shipments,
 		private ShipmentEventRepository $events,
 		private ShipmentObservationService $updates,
+		private NotificationDeliveryService $notifications,
 	) {}
 
 	public function apply(ShipmentTrackingCheck $check, TrackingDocument $document, array $observations): bool
@@ -52,6 +54,7 @@ final class ShipmentTrackingCheckService
 					$fields['delivery_window_start_at'] = $fields['delivery_window_end_at'] = null;
 				}
 				$this->updates->apply($check->owner, $shipment, $status, $effective, $fields);
+				$this->notifications->enqueue($check->owner, $check->id, $shipment->status, $status, $until);
 			}
 			$now = new DateTimeImmutable;
 			$next = match (true) {

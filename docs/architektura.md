@@ -85,3 +85,11 @@ Repozitář převádí řádky MariaDB na typované objekty `Shipment` a `Shipme
 Na stránce **Příjem pošty** vlastník zadá veřejný server IMAP s IPv4, e-mailovou adresu schránky jako přihlašovací jméno, heslo a složku. Připojení používá TLS na portu 993. Pro samostatnou importní adresu stačí INBOX. Pro změnu hesla uloží stejné přihlašovací jméno, server a složku s novým heslem. Databázový kurzor zůstane zachován. Vypnutím příjmu se pozastaví ruční i plánovaný import. Zapnutí naváže od uloženého kurzoru. Samostatná akce po potvrzení smaže připojení včetně přihlašovacích údajů a kurzoru. V tabulce mailboxes je konfigurace šifrována pomocí XChaCha20-Poly1305 s náhodnou nonce a s vazbou na vlastníka a identitu schránky.
 
 IMAP používá vnější hlavičky zprávy. Pokud To obsahuje adresu importní schránky, kontroluje jediné From. Jinak kontroluje jedinou adresu v To. Při chybějící nebo nejednoznačné rozhodující adrese import zprávu odmítne. Toto pravidlo filtruje podle deklarovaných adres. Autenticitu odesílatele samo neprokazuje.
+
+## Web Push
+
+`EmailImport` a `ShipmentTrackingCheckService` předávají modelu oznámení přijatou změnu zásilky. `NotificationDeliveryService` vybere typ podle stavu a nastavení vlastníka a uloží položky pro jeho aktivní odběry. V IMAP se ID nových položek vracejí z transakce, která zároveň posunula kurzor schránky. Po uvolnění zámku IMAP proběhne v témže požadavku omezený pokus o odeslání.
+
+`/cron/notifications` používá vlastní token a obsluhuje zbývající frontu, tracking i opakované pokusy. Bezpečné převzetí práce a zápis výsledku zajišťuje rezervace v databázi. Před každým odesláním model ověří oprávnění vlastníka, odběr, preferenci a aktuální stav zásilky. Transport posílá pouze přes HTTPS na schválené push endpointy a odmítá přesměrování. Obsah oznámení tvoří obecný text a interní cíl detailu z nakonfigurované adresy aplikace.
+
+Moderní Safari může oznámení zobrazit deklarativně. Prohlížeče se standardním Web Push používají [service worker](../www/push-worker.js), který otevře detail i ze zavřené karty. Nette presenter spravuje přihlášení zařízení a volby uživatele. Registrace používá POST ze stejného původu a server vazbu zařízení ověřuje i při odpojení nebo odhlášení. [Plán oznámení](ios-notifikace.md)

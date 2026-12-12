@@ -124,7 +124,7 @@ final class MailTest extends HttpTestCase
 		$raw = str_replace('0004567', '0009876', $ready);
 		$delivery = fn(string $id, ?string $sender, string $body, string $source = 'fixture') =>
 			new DuckTracking\Model\Email\Inbound\IncomingEmail($this->owner, $source, $id, $sender, $body);
-		$receive = static fn(...$args) => $automatic->receive($delivery(...$args))->value;
+		$receive = static fn(...$args) => $automatic->receive($delivery(...$args))->outcome->value;
 		Assert::same('sender_denied', $receive('1', null, $raw));
 		Assert::same('sender_denied', $receive('2', 'other@example.org', $raw));
 		Assert::same('needs_review', $receive('3', $forwarder, 'unknown'), 'Neznámá šablona.');
@@ -145,7 +145,7 @@ final class MailTest extends HttpTestCase
 		$raw = str_replace('0004567', '0009876', $ready);
 		$delivery = fn(string $id, ?string $sender, string $body, string $source = 'fixture') =>
 			new DuckTracking\Model\Email\Inbound\IncomingEmail($this->owner, $source, $id, $sender, $body);
-		$receive = static fn(...$args) => $automatic->receive($delivery(...$args))->value;
+		$receive = static fn(...$args) => $automatic->receive($delivery(...$args))->outcome->value;
 		Assert::exception(function () use ($receive, $forwarder, $raw): void {
 			$this->connection->transaction(function () use ($receive, $forwarder, $raw): void {
 				Assert::same('created', $receive('5', $forwarder, $raw), 'První pokus před výpadkem.');

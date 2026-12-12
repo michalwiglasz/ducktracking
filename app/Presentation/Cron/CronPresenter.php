@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Presentation\Cron;
 
 use DuckTracking\Model\Email\Inbound\ImapImportRunner;
+use DuckTracking\Model\Notification\NotificationDeliveryService;
 use DuckTracking\Model\Tracking\TrackingRunner;
 use Nette\Application\Responses\TextResponse;
 use Nette\Application\UI\Presenter;
@@ -15,6 +16,9 @@ final class CronPresenter extends Presenter
 		private string $imapCronToken,
 		private TrackingRunner $tracking,
 		private string $trackingCronToken,
+		private NotificationDeliveryService $notifications,
+		private bool $notificationsEnabled,
+		#[\SensitiveParameter] private string $notificationsCronToken,
 	)
 	{
 	}
@@ -52,7 +56,26 @@ final class CronPresenter extends Presenter
 		$this->sendResponse(new TextResponse(sprintf("Zkontrolováno: %d, chyby: %d, přeskočeno: %d.\n", ...array_values($result))));
 	}
 
-	private function authorize(string $token, string $expected): void
+
+	public function actionNotifications(#[\SensitiveParameter] string $token = ''): void
+	{
+		$this->authorize($token, $this->notificationsEnabled ? $this->notificationsCronToken : '');
+		try {
+			$result = $this->notifications->dispatch();
+		} catch (\Throwable) {
+			$this->getHttpResponse()->setCode(503);
+			$this->sendResponse(new TextResponse("Odesílání selhalo.\n"));
+		}
+		$this->sendResponse(new TextResponse(sprintf(
+			"Odesláno: %d, chyby: %d, přeskočeno: %d.\n",
+			$result->sent,
+			$result->failed,
+			$result->skipped,
+		)));
+	}
+
+
+	private function authorize(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $expected): void
 	{
 		$this->getHttpResponse()->setHeader('Cache-Control', 'no-store');
 		$this->getHttpResponse()->setHeader('Content-Type', 'text/plain; charset=UTF-8');

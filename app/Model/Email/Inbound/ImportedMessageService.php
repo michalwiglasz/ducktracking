@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Email\Inbound;
 
 use DomainException;
 use DuckTracking\Model\Email\EmailImport;
+use DuckTracking\Model\Email\EmailImportSource;
 use DuckTracking\Model\Email\ImportOutcome;
 use DuckTracking\Model\Email\ImportResult;
 use DuckTracking\Model\Email\NoticeNeedsReview;
@@ -24,17 +25,17 @@ final class ImportedMessageService
 	}
 
 
-	public function receive(#[\SensitiveParameter] IncomingEmail $message): DeliveryOutcome
+	public function receive(#[\SensitiveParameter] IncomingEmail $message): ProcessedMessage
 	{
 		$key = hash_hmac('sha256', "delivery\0" . $message->source . "\0" . $message->deliveryId, $this->key, true);
-		return $this->db->transaction(function () use ($message, $key): DeliveryOutcome {
+		return $this->db->transaction(function () use ($message, $key): ProcessedMessage {
 			if (!$this->users->lock($message->owner)) {
 				throw new DomainException('Neznámý vlastník příjmu.');
 			}
 
 			$previous = $this->messages->previous($message->owner, $key);
 			if ($previous !== null) {
-				return $previous;
+				return new ProcessedMessage($previous);
 			}
 
 			$result = $this->process($message);
@@ -52,7 +53,7 @@ final class ImportedMessageService
 				'received_at' => $message->receivedAt?->setTimezone(new \DateTimeZone('UTC')),
 				'outcome' => $outcome->value,
 			] + $message->getHistoryHeaders());
-			return $outcome;
+			return new ProcessedMessage($outcome, $result instanceof ImportResult ? $result->notificationIds : []);
 		});
 	}
 
@@ -78,7 +79,8 @@ final class ImportedMessageService
 		}
 
 		try {
-			return $this->import->import($message->owner, $message->eml, $message->receivedAt);
+			$source = $message->source === 'imap' ? EmailImportSource::Imap : EmailImportSource::Manual;
+			return $this->import->import($message->owner, $message->eml, $message->receivedAt, $source);
 		} catch (NoticeNeedsReview) {
 			return DeliveryOutcome::NeedsReview;
 		}

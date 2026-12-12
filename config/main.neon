@@ -1,6 +1,12 @@
 parameters:
 	imapCronToken: ''
 	trackingCronToken: ''
+	notificationsEnabled: false
+	notificationsCronToken: ''
+	notificationsBaseUrl: ''
+	webPushVapidSubject: ''
+	webPushVapidPublicKey: ''
+	webPushVapidPrivateKey: ''
 
 application:
 	catchExceptions: true
@@ -20,7 +26,7 @@ session:
 	expiration: 14 days
 
 tracy:
-	keysToHide: [password, db_password, dbPassword, key, secretKey, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode]
+	keysToHide: [password, db_password, dbPassword, key, secretKey, pin, ciphertext, csrf, token, tracking_number, tracking_key, tracking_url, destination_postcode, notificationsCronToken, webPushVapidPrivateKey, vapidPrivateKey, privateKey, endpoint, p256dh, auth, browserToken, dt_push_browser]
 
 database:
 	debugger: false
@@ -55,7 +61,7 @@ services:
 	- DuckTracking\Model\Email\EmailImport(key: %secretKey%)
 	- DuckTracking\Model\Email\Inbound\AllowedForwarderService
 	- DuckTracking\Model\Email\Inbound\ImportedMessageService(key: %secretKey%)
-	- DuckTracking\Presentation\Cron\CronPresenter(imapCronToken: %imapCronToken%, trackingCronToken: %trackingCronToken%)
+	- DuckTracking\Presentation\Cron\CronPresenter(imapCronToken: %imapCronToken%, trackingCronToken: %trackingCronToken%, notificationsEnabled: %notificationsEnabled%, notificationsCronToken: %notificationsCronToken%)
 	- DuckTracking\Model\Email\Inbound\MailboxService(key: %secretKey%)
 	- DuckTracking\Model\Email\Inbound\ImapImportRunner
 	- DuckTracking\Model\Email\MimeDecoder
@@ -95,5 +101,17 @@ services:
 	- DuckTracking\Model\Tracking\ShipmentTrackingCheckRepository
 	- DuckTracking\Model\Tracking\ShipmentTrackingCheckService
 	- DuckTracking\Model\Tracking\TrackingRunner
+
+	- DuckTracking\Model\Notification\NotificationPreferenceRepository
+	- DuckTracking\Model\Notification\NotificationPreferenceService
+	- DuckTracking\Model\Notification\PushEndpointPolicy
+	- DuckTracking\Model\Notification\WebPushSubscriptionRepository
+	- DuckTracking\Model\Notification\WebPushSubscriptionService(key: %secretKey%)
+	- DuckTracking\Model\Notification\NotificationDeliveryRepository
+	- DuckTracking\Model\Notification\NotificationDeliveryService(enabled: %notificationsEnabled%)
+	- DuckTracking\Model\Notification\NotificationPayloadFactory(baseUrl: %notificationsBaseUrl%)
+	- DuckTracking\Model\Notification\MinishlinkWebPushTransport(vapidSubject: %webPushVapidSubject%, vapidPublicKey: %webPushVapidPublicKey%, vapidPrivateKey: %webPushVapidPrivateKey%)
+	- DuckTracking\Presentation\Notification\WebPushBrowserCookie
+	- DuckTracking\Presentation\Notification\NotificationPresenter(notificationsEnabled: %notificationsEnabled%, webPushVapidPublicKey: %webPushVapidPublicKey%)
 
 	- DuckTracking\Presentation\Accessory\QrRenderer
