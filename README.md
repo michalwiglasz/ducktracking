@@ -47,7 +47,7 @@ Při `development: true` zobrazí Tracy u chyby 500 detail výjimky. V produkci 
 
 ## Ruční import avíza
 
-Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte soubor `.eml` exportovaný z poštovního klienta. Přetažením jednoho souboru na přehled nebo stránku importu spustíte import ihned. Podporována jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny, vlastní dopravy Alzy a osobního odběru IKEA a Martinusu do 2 MB. Přeposlaná zpráva může obsahovat originál jako přílohu nebo v těle s oddělovačem, původním odesílatelem, datem a předmětem. U českého data bez časového pásma se používá čas v Praze. Import přiřadí zásilku podle čísla a dopravce k přihlášenému účtu a doplní její historii. Opakované nahrání stejného avíza nevytvoří další událost.
+Vedle tlačítka **Přidat zásilku** otevřete **Importovat email** a vyberte soubor `.eml` exportovaný z poštovního klienta. Přetažením jednoho souboru na přehled nebo stránku importu spustíte import ihned. Podporována jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny, vlastní dopravy Alzy a osobního odběru IKEA, Martinusu a Vaše-krmivo.cz do 2 MB. Přeposlaná zpráva může obsahovat originál jako přílohu nebo v těle s oddělovačem, původním odesílatelem, datem a předmětem. U českého data bez časového pásma se používá čas v Praze. Import přiřadí zásilku podle čísla a dopravce k přihlášenému účtu a doplní její historii. Opakované nahrání stejného avíza nevytvoří další událost.
 
 ## Vyzkoušení e-mailového parseru
 
@@ -63,4 +63,4 @@ docker compose exec -T web php tests/carrier-email.php
 
 Na hostingu zapněte PHP cURL a v neveřejném `config/local.neon` nastavte samostatné náhodné hodnoty `imapCronToken` a `trackingCronToken`. V plánovači jsou dva nezávislé HTTPS požadavky. Pro IMAP použijte `/cron/imap?token=…`. Pro PPL, Zásilkovnu a Balíkovnu volejte `/cron/tracking?token=…` každých 15 minut. Prázdný token příslušný vstup vypne. Úspěšný běh vrátí souhrn, souběžné volání stejného cronu HTTP 204.
 
-Při aktualizaci z v1.0.0 aplikujte před výměnou kódu migrace 002 až 004. Migrace 002 rozloží kontroly již evidovaných otevřených zásilek s číslem do prvních čtyř hodin. Na instalaci s migracemi 001 až 003 aplikujte před nasazením podpory IKEA pouze `004_ikea.sql`. Objednávky IKEA a Martinusu se aktualizují e-mailem. Na instalaci s již aplikovanými migracemi je znovu nespouštějte.
+Při aktualizaci z v1.0.0 aplikujte před výměnou kódu migrace 002 až 005. Migrace 002 rozloží kontroly již evidovaných otevřených zásilek s číslem do prvních čtyř hodin. Na instalaci s migracemi 001 až 004 stačí pro Vaše-krmivo.cz aplikovat `005_vase_krmivo.sql`. Na instalaci s již aplikovanými migracemi je znovu nespouštějte.

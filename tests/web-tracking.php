@@ -166,3 +166,19 @@ $ikeaCollected = str_replace(['Potvrzení objednávky', 'Číslo objednávky 000
 	['Užíváte si své pohodlí?', 'Objednávka 0000000042 byla vyzvednuta dne pátek, 11.prosince 2026 v 12:00. Výdejní místo - obchodní dům - 123 Stav dopravy: Vyzvednuto Zákazníkem'], $ikeaConfirmation);
 check($import->import(1, $ikeaCollected)->shipmentId === $ikeaId && $db->fetchField('SELECT status FROM shipments WHERE id=?', $ikeaId) === 'delivered', 'IKEA order reference links the collection event.');
 check($import->import(2, $ikeaConfirmation)->shipmentId !== $ikeaId, 'IKEA imports belong to the mailbox owner.');
+
+$shopMail = static fn(string $kind, string $body, int $day): string =>
+	"From: info@vase-krmivo.cz\r\nDate: $day Jan 2027 10:00:00 +0100\r\nSubject: $kind Vaší objednávky na www.vase-krmivo.cz, číslo: 000000042\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n$body";
+$confirm = $shopMail('Potvrzení', 'Číslo Vaší objednávky je 000000042. Zvolený způsob dopravy: Prodejna Test Zvolený způsob úhrady: Kartou.', 1);
+$paid = $shopMail('Stav', 'Právě jsme přijali platbu (potvrzení platby) k Vaší objednávce 000000042 . Objednávka bude předána expedici ke kompletaci.', 2);
+$ready = $shopMail('Stav', 'Vaše objednávka 000000042 je připravena k osobnímu odběru na naší prodejně Testovací 1, Test. Zboží si prosím vyzvedněte během 7 dní.', 3);
+$orderId = $import->import(1, $confirm)->shipmentId;
+try {
+	$import->import(2, $paid);
+	throw new RuntimeException('Unexpected import of payment without an owned pickup order.');
+} catch (DuckTracking\Model\Email\NoticeNeedsReview) {
+}
+check($import->import(1, $paid)->shipmentId === $orderId && $db->fetchField('SELECT status FROM shipments WHERE id=?', $orderId) === 'preparing', 'Payment starts order preparation.');
+check($import->import(1, $ready)->shipmentId === $orderId && $db->fetchField('SELECT status FROM shipments WHERE id=?', $orderId) === 'ready_for_pickup', 'Pickup notice advances the same order.');
+check($import->import(1, $ready)->outcome === DuckTracking\Model\Email\ImportOutcome::AlreadyImported
+	&& $db->fetchField('SELECT COUNT(*) FROM shipment_events WHERE shipment_id=?', $orderId) === 3, 'Duplicate pickup email preserves history.');

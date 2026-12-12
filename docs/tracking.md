@@ -119,3 +119,15 @@ V 17 lokálních EML jsou čtyři osobní odběry v obchodním domě nebo ve vý
 - **Užíváte si své pohodlí?** potvrzuje převzetí jen s údajem „Výdejní místo - obchodní dům“ a stavem „Vyzvednuto Zákazníkem“. Čas převzetí pochází z těla zprávy.
 
 Čtyři vzory pro externí odběr (včetně přeposlaného potvrzení) a jedno přeplánování bez čitelného čísla objednávky se nepřiřadí. Stejné pravidlo platí pro nejednoznačnou nebo rozdělenou objednávku bez identity jednotlivých částí. Import EML i IMAP používá stejný parser.
+
+### Vaše-krmivo.cz – osobní odběr
+
+Šest místních vzorků pokrývá dvě objednávky s odběrem na prodejně. Parser ověřuje adresu `info@vase-krmivo.cz` a shodu čísla objednávky v předmětu a těle. Číslo zůstává řetězcem včetně úvodních nul.
+
+| Avízo | Stav | Údaje z e-mailu |
+| --- | --- | --- |
+| Potvrzení objednávky | Evidováno | Zvolená prodejna, odesílatel Vaše-krmivo.cz a první výrobek z přehledu. |
+| Přijetí platby a předání ke kompletaci | Připravuje se | Aktualizuje pouze existující objednávku daného vlastníka. Způsob dopravy v této zprávě chybí. |
+| Připraveno k osobnímu odběru | K vyzvednutí | Adresa prodejny a lhůta podle výzvy. U formulace „během 7 dní“ počítáme do konce sedmého následujícího dne v Praze. |
+
+Výzva může založit objednávku i samostatně. Ve vzorcích není potvrzení fyzického převzetí, výdejní PIN ani veřejný tracking. Převzetí lze potvrdit v aplikaci ručně.

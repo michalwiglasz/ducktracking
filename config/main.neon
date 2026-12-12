@@ -38,6 +38,7 @@ services:
 	- DuckTracking\Model\Carrier\Ikea
 	- DuckTracking\Model\Carrier\Martinus
 	- DuckTracking\Model\Carrier\Ppl
+	- DuckTracking\Model\Carrier\VaseKrmivo
 	- DuckTracking\Model\Carrier\Zasilkovna
 	- DuckTracking\Model\Carrier\CarrierRegistry(typed(DuckTracking\Model\Carrier\Carrier))
 
@@ -55,6 +56,7 @@ services:
 	- DuckTracking\Model\Carrier\GlsEmailParser
 	- DuckTracking\Model\Carrier\IkeaEmailParser
 	- DuckTracking\Model\Carrier\MartinusEmailParser
+	- DuckTracking\Model\Carrier\VaseKrmivoEmailParser
 	- DuckTracking\Model\Carrier\ZasilkovnaEmailParser
 	- DuckTracking\Model\Email\EmailParser(parsers: typed(DuckTracking\Model\Email\CarrierEmailParser))
 	- DuckTracking\Model\Email\Inbound\AllowedForwarderRepository

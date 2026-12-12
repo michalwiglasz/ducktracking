@@ -42,7 +42,7 @@ try {
 	[$a,$b] = $users;
 	$fields = ['carrier'=>'alza','tracking_number'=>'','order_reference'=>'TEST-01','sender'=>'Alza','label'=>'První objednávka','tracking_url'=>'https://www.alza.cz/','pin'=>'001234'];
 	$registry = $container->getByType(DuckTracking\Model\Carrier\CarrierRegistry::class);
-	$expectedCarriers = ['in_store_pickup', 'alza', 'balikovna', 'dpd', 'gls', 'ikea', 'martinus', 'ppl', 'zasilkovna'];
+	$expectedCarriers = ['in_store_pickup', 'alza', 'balikovna', 'dpd', 'gls', 'ikea', 'martinus', 'ppl', 'vase-krmivo', 'zasilkovna'];
 	check(array_keys($registry->labels()) === $expectedCarriers, 'Registrace dopravců a osobního odběru.');
 	$dpd = $registry->get('dpd');
 	$dpd->validateTrackingUrl($dpd->trackingUrl(null, '00042'));
@@ -121,7 +121,7 @@ try {
 	foreach (['form-label', 'form-select', 'form-control', 'btn btn-primary'] as $class) {
 		check(str_contains($addPage, $class), 'Bootstrap vykreslení formuláře: ' . $class);
 	}
-	check(str_contains($status, '200') && str_contains($addPage, 'Povinné kromě objednávek Alzy, IKEA a Martinusu'), 'Označení povinných polí.');
+	check(str_contains($status, '200') && str_contains($addPage, 'Povinné kromě objednávek Alzy, IKEA, Martinusu a Vaše-krmivo.cz'), 'Označení povinných polí.');
 	[$status] = $request(array_replace($fields,[
 		'_do'=>'shipment-submit', 'submit'=>'Přidat zásilku', 'carrier'=>'ppl',
 		'tracking_number'=>'001122', 'order_reference'=>'', 'tracking_url'=>'', 'label'=>'Balík z formuláře',

@@ -156,3 +156,22 @@ foreach ([
 	$notice = $parser->parse(message($from, $subject, $body));
 	verify(bin2hex($notice->eventKey('test')) === $previousKey, 'Doplnění odesílatele zachová identitu již importovaného avíza.');
 }
+
+$shop = 'info@vase-krmivo.cz';
+$confirm = 'Potvrzení Vaší objednávky na www.vase-krmivo.cz, číslo: 000000042';
+$update = 'Stav Vaší objednávky na www.vase-krmivo.cz, číslo: 000000042';
+$body = 'Číslo Vaší objednávky je 000000042 . Zvolený způsob dopravy: Prodejna Test Zvolený způsob úhrady: Kartou. '
+	. 'Název Množství m/ks Cena bez DPH Cena s DPH Testovací krmivo (skladem) 1 50 Kč';
+$notice = $parser->parse(message($shop, $confirm, $body));
+verify($notice?->status->value === 'registered' && $notice->sender === 'Vaše-krmivo.cz' && $notice->pickupName === 'Prodejna Test'
+	&& $notice->orderReference === '000000042' && $notice->label === 'Testovací krmivo', 'Vaše-krmivo potvrzení na prodejnu');
+verify($parser->parse(message($shop, $confirm, str_replace('Prodejna Test', 'PPL', $body))) === null, 'Vaše-krmivo externí doprava');
+verify($parser->parse(message($shop, $confirm, $body . ' Číslo Vaší objednávky je 000000043')) === null, 'Vaše-krmivo nejednoznačné číslo');
+verify($parser->parse(message('info@example.org', $confirm, $body)) === null, 'Vaše-krmivo nesprávný odesílatel');
+$body = 'Vaše objednávka 000000042 je připravena k osobnímu odběru na naší prodejně Testovací 1, Test. Zboží si prosím vyzvedněte během 7 dní.';
+$notice = $parser->parse(message($shop, $update, $body));
+verify($notice?->status->value === 'ready_for_pickup' && $notice->pickupAddress === 'Testovací 1, Test'
+	&& $notice->pickupUntil?->format('Y-m-d H:i:s') === '2027-01-08 22:59:59', 'Vaše-krmivo sedmidenní lhůta od místního data');
+verify($parser->parse(message($shop, $update, str_replace('000000042', '000000043', $body))) === null, 'Vaše-krmivo rozpor v čísle objednávky');
+verify($parser->parse(message($shop, $update, 'Vaše objednávka 000000042 byla změněna.')) === null, 'Vaše-krmivo neznámý stav');
+echo "OK: Vaše-krmivo.cz, identita objednávky, prodejna, první položka a termín odběru.\n";
