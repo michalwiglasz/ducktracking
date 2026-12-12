@@ -42,7 +42,7 @@ final class PeneriniEmailParser extends CarrierEmailParser
 			$pickupDays = $message->field('~Zásilka bude uložena k vyzvednutí po dobu (\d{1,3}) pracovn(?:í|ích) (?:den|dny|dní|dnů)\b~iu');
 		}
 		return new ShipmentNotice($this->carrier->code, null, $ready ? ShipmentStatus::ReadyForPickup : ShipmentStatus::Preparing,
-			$ready ? 'pickup_ready' : 'order_confirmation', $message->utcDate(), sender: $this->carrier->label,
+			$ready ? 'pickup_ready' : 'order_confirmation', $message->utcDate(),
 			pickupName: 'Prodejna Penerini v Brně', pickupAddress: $address,
 			orderReference: $order, label: $this->productLabel($table[1]),
 			pickupWorkingDays: $pickupDays === null ? null : (int) $pickupDays);

@@ -24,7 +24,7 @@ final class DatartEmailParser extends CarrierEmailParser
 			$order = $message->field('~storno Vaší objednávky číslo (\d{1,100}) ze dne~iu');
 			return $order === null ? null : new ShipmentNotice(
 				$this->carrier->code, null, ShipmentStatus::Cancelled, 'order_cancelled', $message->utcDate(),
-				sender: $this->carrier->label, orderReference: $order, requiresExistingShipment: true,
+				orderReference: $order, requiresExistingShipment: true,
 			);
 		}
 
@@ -64,7 +64,7 @@ final class DatartEmailParser extends CarrierEmailParser
 
 		return new ShipmentNotice(
 			$this->carrier->code, null, $status, $kind, $message->utcDate(),
-			sender: $this->carrier->label, pickupCode: $pickupCode, pickupName: $shop, pickupAddress: $address,
+			pickupCode: $pickupCode, pickupName: $shop, pickupAddress: $address,
 			pickupUntil: NoticeDate::local($until, $message->sentAt), trackingUrl: $this->orderUrl($message),
 			orderReference: $order, estimatedDeliveryAt: NoticeDate::local($eta, $message->sentAt),
 			label: $this->productLabel($message->text), requiresExistingShipment: $status === ShipmentStatus::Delivered,

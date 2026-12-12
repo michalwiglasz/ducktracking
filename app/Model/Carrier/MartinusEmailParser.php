@@ -36,8 +36,6 @@ final class MartinusEmailParser extends CarrierEmailParser
 			return null;
 		}
 
-		$sender = 'Martinus.cz';
-
 		if ($kind === 'confirmation') {
 			if (!preg_match('/Způsob doručení: ?Osobní odběr/iu', $message->text)) {
 				return null;
@@ -59,7 +57,6 @@ final class MartinusEmailParser extends CarrierEmailParser
 				status: ShipmentStatus::Preparing,
 				eventKind: $kind,
 				sentAt: $message->utcDate(),
-				sender: $sender,
 				pickupName: $pickupName,
 				trackingUrl: $this->orderUrl($message),
 				orderReference: $number,
@@ -83,7 +80,6 @@ final class MartinusEmailParser extends CarrierEmailParser
 				status: ShipmentStatus::ReadyForPickup,
 				eventKind: $kind,
 				sentAt: $message->utcDate(),
-				sender: $sender,
 				pickupName: $pickupName,
 				pickupUntil: NoticeDate::local($pickupDate, $message->sentAt),
 				orderReference: $number,
@@ -97,7 +93,6 @@ final class MartinusEmailParser extends CarrierEmailParser
 				status: ShipmentStatus::Delivered,
 				eventKind: $kind,
 				sentAt: $message->utcDate(),
-				sender: $sender,
 				orderReference: $number,
 				requiresExistingShipment: true,
 			);

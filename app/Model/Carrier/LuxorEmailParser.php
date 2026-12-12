@@ -24,7 +24,7 @@ final class LuxorEmailParser extends CarrierEmailParser
 			$order = $message->field('~\bobjednávce (?:č\. )?(\d+)\b~iu');
 			return $order === $subject[1]
 				? new ShipmentNotice($this->carrier->code, null, ShipmentStatus::Delivered, 'pickup_collected', $message->utcDate(),
-					sender: $this->carrier->label, orderReference: $order, requiresExistingShipment: true)
+					orderReference: $order, requiresExistingShipment: true)
 				: null;
 		}
 
@@ -49,7 +49,7 @@ final class LuxorEmailParser extends CarrierEmailParser
 			}
 		}
 		return new ShipmentNotice($this->carrier->code, null, $ready ? ShipmentStatus::ReadyForPickup : ShipmentStatus::Preparing,
-			$ready ? 'pickup_ready' : 'order_confirmation', $message->utcDate(), sender: $this->carrier->label,
+			$ready ? 'pickup_ready' : 'order_confirmation', $message->utcDate(),
 			pickupName: $shop, estimatedDeliveryAt: NoticeDate::local($eta, $message->sentAt), orderReference: $order,
 			trackingUrl: count($links) === 1 ? $links[0] : null, label: $this->productLabel($items[1], $message->links),
 			pickupWorkingDays: $pickupDays === null ? null : (int) $pickupDays);

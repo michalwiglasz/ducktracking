@@ -45,7 +45,7 @@ final class VaseKrmivoEmailParser extends CarrierEmailParser
 				}
 			}
 			return new ShipmentNotice($this->carrier->code, null, ShipmentStatus::Registered, 'order_confirmation', $message->utcDate(),
-				sender: $this->carrier->label, pickupName: $place, orderReference: $order, label: $products->label());
+				pickupName: $place, orderReference: $order, label: $products->label());
 		}
 
 		$address = $message->field('/je připravena k osobnímu odběru na naší prodejně (.{1,255}?)\. Zboží si prosím vyzvedněte/iu');
@@ -53,13 +53,13 @@ final class VaseKrmivoEmailParser extends CarrierEmailParser
 			$days = $message->field('/vyzvedněte během (\d{1,3}) dn[íů]\b/iu');
 			$until = $days === null ? null : $message->sentAt?->setTimezone(new DateTimeZone('Europe/Prague'))->modify("+$days days");
 			return new ShipmentNotice($this->carrier->code, null, ShipmentStatus::ReadyForPickup, 'pickup_ready', $message->utcDate(),
-				sender: $this->carrier->label, pickupAddress: $address, pickupUntil: NoticeDate::local($until, $message->sentAt), orderReference: $order);
+				pickupAddress: $address, pickupUntil: NoticeDate::local($until, $message->sentAt), orderReference: $order);
 		}
 
 		if (str_contains($message->text, 'přijali platbu (potvrzení platby)') && str_contains($message->text, 'Objednávka bude předána expedici ke kompletaci.')) {
 			// Payment alone does not identify the delivery method.
 			return new ShipmentNotice($this->carrier->code, null, ShipmentStatus::Preparing, 'payment_received', $message->utcDate(),
-				sender: $this->carrier->label, orderReference: $order, requiresExistingShipment: true);
+				orderReference: $order, requiresExistingShipment: true);
 		}
 		return null;
 	}
