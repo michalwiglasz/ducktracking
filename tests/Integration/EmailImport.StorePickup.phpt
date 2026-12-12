@@ -30,8 +30,19 @@ final class StorePickupImportTest extends Tester\TestCase
 		$id = $this->import->import(1, $confirmation)->shipmentId;
 		Assert::same($id, $this->import->import(1, $ready)->shipmentId);
 		Assert::same('ready_for_pickup', $this->db->fetchField('SELECT status FROM shipments WHERE id=?', $id));
+		Assert::same('2027-01-08 22:59:59', $this->db->fetchField('SELECT pickup_until FROM shipments WHERE id=?', $id)?->format('Y-m-d H:i:s'));
 		Assert::same(ImportOutcome::AlreadyImported, $this->import->import(1, $ready)->outcome);
 		Assert::same(2, $this->db->fetchField('SELECT COUNT(*) FROM shipment_events WHERE shipment_id=?', $id));
+	}
+
+	public function testEmlReceiptDateAndDuplicate(): void
+	{
+		$ready = luxorPickupEmail(ready: true);
+		$first = "Received: from sender.example.org by mailbox.example.org; Thu, 7 Jan 2027 10:00:00 +0100\r\n" . $ready;
+		$second = "Received: from sender.example.org by mailbox.example.org; Mon, 11 Jan 2027 10:00:00 +0100\r\n" . $first;
+		$id = $this->import->import(1, $first)->shipmentId;
+		Assert::same(ImportOutcome::AlreadyImported, $this->import->import(1, $second)->outcome);
+		Assert::same('2027-01-14 22:59:59', $this->db->fetchField('SELECT pickup_until FROM shipments WHERE id=?', $id)?->format('Y-m-d H:i:s'));
 	}
 
 	public function testLuxorInvoiceClosesExistingOrder(): void

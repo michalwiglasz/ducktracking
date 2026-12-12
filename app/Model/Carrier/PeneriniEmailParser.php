@@ -32,18 +32,20 @@ final class PeneriniEmailParser extends CarrierEmailParser
 			return null;
 		}
 
-		$address = null;
+		$address = $pickupDays = null;
 		if ($ready) {
 			$readyOrder = $message->field('~vaše objednávka číslo (\d+) je nachystána k vyzvednutí~iu');
 			$address = $message->field('~k vyzvednutí na adrese:\s*Penerini coffee shop,\s*(.{1,230}?)\.\s*Vyzvednout~iu');
 			if ($readyOrder !== $order || $address === null) {
 				return null;
 			}
+			$pickupDays = $message->field('~Zásilka bude uložena k vyzvednutí po dobu (\d{1,3}) pracovn(?:í|ích) (?:den|dny|dní|dnů)\b~iu');
 		}
 		return new ShipmentNotice($this->carrier->code, null, $ready ? ShipmentStatus::ReadyForPickup : ShipmentStatus::Preparing,
 			$ready ? 'pickup_ready' : 'order_confirmation', $message->utcDate(), sender: $this->carrier->label,
 			pickupName: 'Prodejna Penerini v Brně', pickupAddress: $address,
-			orderReference: $order, label: $this->productLabel($table[1]));
+			orderReference: $order, label: $this->productLabel($table[1]),
+			pickupWorkingDays: $pickupDays === null ? null : (int) $pickupDays);
 	}
 
 	private function productLabel(string $table): ?string

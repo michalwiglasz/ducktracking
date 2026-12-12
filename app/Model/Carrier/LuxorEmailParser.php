@@ -41,6 +41,7 @@ final class LuxorEmailParser extends CarrierEmailParser
 
 		$ready = mb_strtolower($subject[2]) === 'je připravena na prodejně';
 		$eta = $ready ? null : $message->field('~Předpokládané doručení: (\d{1,2}\.\s*\d{1,2}\.\s*\d{4})\b~iu');
+		$pickupDays = $ready ? $message->field('~Objednávka na vás počká (\d{1,3}) pracovn(?:í|ích) (?:den|dny|dní|dnů)\b~iu') : null;
 		$links = [];
 		foreach ($message->links as $url => $caption) {
 			if ($caption === $order && preg_match('~^https://(?:www\.)?luxor\.cz/detail-objednavky/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$~iD', $url)) {
@@ -50,7 +51,8 @@ final class LuxorEmailParser extends CarrierEmailParser
 		return new ShipmentNotice($this->carrier->code, null, $ready ? ShipmentStatus::ReadyForPickup : ShipmentStatus::Preparing,
 			$ready ? 'pickup_ready' : 'order_confirmation', $message->utcDate(), sender: $this->carrier->label,
 			pickupName: $shop, estimatedDeliveryAt: NoticeDate::local($eta, $message->sentAt), orderReference: $order,
-			trackingUrl: count($links) === 1 ? $links[0] : null, label: $this->productLabel($items[1], $message->links));
+			trackingUrl: count($links) === 1 ? $links[0] : null, label: $this->productLabel($items[1], $message->links),
+			pickupWorkingDays: $pickupDays === null ? null : (int) $pickupDays);
 	}
 
 	private function productLabel(string $items, array $links): ?string

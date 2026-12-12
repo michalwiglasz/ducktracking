@@ -27,6 +27,7 @@ final readonly class ShipmentNotice
 		public ?DateTimeImmutable $estimatedDeliveryAt = null,
 		public ?string $label = null,
 		public bool $requiresExistingShipment = false,
+		public ?int $pickupWorkingDays = null,
 	) {}
 
 	public function eventKey(#[\SensitiveParameter] string $key): string
@@ -34,6 +35,8 @@ final readonly class ShipmentNotice
 		// The MIME encoding and transport headers can change between exports of one notice.
 		$identity = get_object_vars($this);
 		unset($identity['label'], $identity['requiresExistingShipment']);
+		// Keep the identity of notices already imported before working-day deadlines were supported.
+		unset($identity['pickupWorkingDays']);
 		// Store-operated pickup used a null sender in the original event keys.
 		if (in_array($this->carrier, ['alza', 'ikea'], true)) {
 			$identity['sender'] = null;

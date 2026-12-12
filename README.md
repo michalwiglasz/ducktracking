@@ -4,7 +4,7 @@ Soukromý přehled příchozích zásilek pro PHP 8.3+ a MariaDB 10.11. Zásilky
 
 ## Zprovoznění
 
-Potřebujete PHP s rozšířeními cURL, DOM, mbstring, PDO MySQL, Sodium a XMLWriter, databázi MariaDB a závislosti z Composeru. Pro příjem pošty musí webové PHP umět odchozí spojení přes TLS na portu 993. Aplikace se připojuje přes OpenSSL a síťové streamy.
+Potřebujete PHP s rozšířeními Calendar, cURL, DOM, mbstring, PDO MySQL, Sodium a XMLWriter, databázi MariaDB a závislosti z Composeru. Pro příjem pošty musí webové PHP umět odchozí spojení přes TLS na portu 993. Aplikace se připojuje přes OpenSSL a síťové streamy.
 
 ### Lokálně v Dockeru
 

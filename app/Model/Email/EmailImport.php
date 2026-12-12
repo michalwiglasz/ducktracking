@@ -5,8 +5,11 @@ namespace DuckTracking\Model\Email;
 
 use DateTimeImmutable;
 use DomainException;
+use DuckTracking\Model\Calendar\CzechWorkingDays;
 use DuckTracking\Model\Shipment\{PickupCredentialService, ShipmentEventService, ShipmentObservationService, ShipmentRepository, ShipmentStatus};
 use Nette\Database\Connection;
+use ZBateson\MailMimeParser\Header\ReceivedHeader;
+use ZBateson\MailMimeParser\MailMimeParser;
 
 final class EmailImport
 {
@@ -22,7 +25,7 @@ final class EmailImport
 		private string $key,
 	) {}
 
-	public function import(int $owner, #[\SensitiveParameter] string $eml): ImportResult
+	public function import(int $owner, #[\SensitiveParameter] string $eml, ?DateTimeImmutable $receivedAt = null): ImportResult
 	{
 		if (strlen($eml) > self::MAX_BYTES) {
 			throw new DomainException('Soubor může mít nejvýše 2 MB.');
@@ -32,7 +35,14 @@ final class EmailImport
 			throw new NoticeNeedsReview('Zprávu se nepodařilo rozpoznat jako podporované avízo.');
 		}
 		$eventKey = $notice->eventKey($this->key);
-		return $this->db->transaction(function () use ($owner, $notice, $eventKey): ImportResult {
+		$pickupUntil = $notice->pickupUntil;
+		if ($pickupUntil === null && $notice->pickupWorkingDays !== null) {
+			$receivedAt ??= $this->emlReceivedAt($eml) ?? $notice->sentAt;
+			if ($receivedAt !== null) {
+				$pickupUntil = NoticeDate::local(CzechWorkingDays::addWorkingDays($receivedAt, $notice->pickupWorkingDays), null);
+			}
+		}
+		return $this->db->transaction(function () use ($owner, $notice, $eventKey, $pickupUntil): ImportResult {
 			$number = $notice->trackingNumber === null ? null : preg_replace('/\s+/u', '', $notice->trackingNumber);
 			$row = $this->shipments->findForImport($owner, $notice->carrier, $number, $notice->orderReference);
 			if (!$row && $notice->requiresExistingShipment) {
@@ -58,7 +68,7 @@ final class EmailImport
 				'estimated_delivery_at' => $notice->estimatedDeliveryAt,
 				'delivery_window_start_at' => $notice->deliveryWindowStart,
 				'delivery_window_end_at' => $notice->deliveryWindowEnd,
-				'pickup_until' => $notice->pickupUntil,
+				'pickup_until' => $pickupUntil,
 			];
 			$address = $notice->pickupAddress ?? $notice->deliveryAddress;
 			$values = array_filter($timing + [
@@ -108,5 +118,18 @@ final class EmailImport
 				$current ? ($values['sender'] ?? null) : ($missingDetails['sender'] ?? $row->sender),
 			);
 		});
+	}
+
+	private function emlReceivedAt(#[\SensitiveParameter] string $eml): ?DateTimeImmutable
+	{
+		[$headers] = preg_split('/\r\n\r\n|\n\n|\r\r/', $eml, 2);
+		$message = (new MailMimeParser)->parse($headers . "\r\n\r\n", false);
+		foreach ($message->getAllHeadersByName('Received') as $header) {
+			if ($header instanceof ReceivedHeader && ($date = $header->getDateTime()) !== null) {
+				return DateTimeImmutable::createFromMutable($date);
+			}
+		}
+
+		return null;
 	}
 }

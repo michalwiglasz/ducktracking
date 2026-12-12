@@ -139,4 +139,6 @@ Výzva může založit objednávku i samostatně. Ve vzorcích není potvrzení 
 | Luxor | `info@luxor.cz` | Dvě potvrzení a dvě výzvy se skutečně zvoleným vyzvednutím v knihkupectví. Dva daňové doklady uzavírají pouze již evidovanou objednávku. Potvrzení s PPL a dva e-maily k digitálnímu nákupu se odmítají. |
 | Penerini | `eshop@penerini.cz` | Dvě potvrzení a dvě výzvy s osobním odběrem na prodejně v Brně. Potvrzení s výdejním místem Zásilkovny se odmítá. |
 
-Obě integrace ověřují číslo objednávky proti tělu zprávy a hledají potvrzení zvoleného osobního odběru v rekapitulaci objednávky. Luxor doplní pobočku, případný datumový odhad a odkaz na detail objednávky z avíza. Penerini ve výzvě doplní adresu prodejny. Číslo objednávky zůstává referencí pro vyzvednutí. Úložní doba uvedená pouze v pracovních dnech se neukládá jako pevné datum.
+Obě integrace ověřují číslo objednávky proti tělu zprávy a hledají potvrzení zvoleného osobního odběru v rekapitulaci objednávky. Luxor doplní pobočku, případný datumový odhad a odkaz na detail objednávky z avíza. Penerini ve výzvě doplní adresu prodejny. Číslo objednávky zůstává referencí pro vyzvednutí.
+
+Úložní doba v pracovních dnech se počítá od následujícího dne po přijetí avíza v časovém pásmu Prahy. Vynechává víkendy i české svátky. Lhůta končí poslední započtený den ve 23:59:59 místního času. IMAP předává datum přijetí ze schránky. U ručního importu se použije první čitelný čas z hlaviček `Received`, případně datum odeslání avíza.

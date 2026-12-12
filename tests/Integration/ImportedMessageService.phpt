@@ -13,9 +13,31 @@ use Tester\Assert;
 
 require __DIR__ . '/../bootstrap.php';
 require __DIR__ . '/../Support/database.php';
+require __DIR__ . '/../Support/email.php';
+require __DIR__ . '/../Support/store-pickups.php';
 
 final class ImportedMessageServiceTest extends Tester\TestCase
 {
+	public function testPickupDeadlineUsesImapReceiptDate(): void
+	{
+		$container = developmentContainer();
+		$db = $container->getByType(Connection::class);
+		$accounts = new TestAccounts($db);
+		$owner = $accounts->owner;
+		$allowed = 'sender@example.org';
+		$container->getByType(AllowedForwarderService::class)->add($owner, $allowed);
+		$import = $container->getByType(ImportedMessageService::class);
+		$notice = "To: $allowed\r\nReceived: from sender.example.org by mailbox.example.org; Thu, 7 Jan 2027 10:00:00 +0100\r\n"
+			. peneriniPickupEmail(ready: true);
+		$receivedAt = new DateTimeImmutable('2027-03-24 23:30:00 UTC');
+		$message = IncomingEmail::fromImap($owner, 'pickup-deadline', 'test@example.org', $notice, $receivedAt);
+
+		Assert::same(DeliveryOutcome::Created, $import->receive($message));
+		$shipmentId = $import->getHistory($owner, 1, 0)[0]->shipmentId;
+		Assert::same('2027-04-05 21:59:59', $db->fetchField('SELECT pickup_until FROM shipments WHERE id=?', $shipmentId)?->format('Y-m-d H:i:s'));
+		Assert::same('2027-04-05 21:59:59', $db->fetchField('SELECT pickup_until FROM shipment_events WHERE shipment_id=?', $shipmentId)?->format('Y-m-d H:i:s'));
+	}
+
 	public function testHistoryHeaders(): void
 	{
 		$container = developmentContainer();

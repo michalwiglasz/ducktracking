@@ -78,7 +78,7 @@ final class ImportedMessageService
 		}
 
 		try {
-			return $this->import->import($message->owner, $message->eml);
+			return $this->import->import($message->owner, $message->eml, $message->receivedAt);
 		} catch (NoticeNeedsReview) {
 			return DeliveryOutcome::NeedsReview;
 		}
