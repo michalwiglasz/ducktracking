@@ -1,4 +1,4 @@
-{if $status !== DuckTracking\Model\Shipment\ShipmentStatus::Delivered}
+{if !$status->isClosed()}
 <button type="button" class="{$inMenu ? 'dropdown-item' : 'btn btn-success btn-sm'}" n:attr="$modalAttributes" data-action="receive" data-url="{link receive $row->id}"><i class="bi bi-check-lg" aria-hidden="true"></i> Potvrdit doručení</button>
 {elseif $row->statusBeforeDelivery !== null}
 <form action="{link undo $row->id}" method="post">

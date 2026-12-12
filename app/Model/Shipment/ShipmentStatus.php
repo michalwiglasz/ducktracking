@@ -11,16 +11,24 @@ enum ShipmentStatus: string
 	case InTransit = 'in_transit';
 	case ReadyForPickup = 'ready_for_pickup';
 	case Delivered = 'delivered';
+	case Cancelled = 'cancelled';
+
+	public const ClosedValues = [self::Delivered->value, self::Cancelled->value];
+
+	public function isClosed(): bool
+	{
+		return in_array($this->value, self::ClosedValues, true);
+	}
 
 	public function showsDeliveryEstimate(): bool
 	{
-		return $this !== self::ReadyForPickup && $this !== self::Delivered;
+		return $this !== self::ReadyForPickup && !$this->isClosed();
 	}
 
 	public function acceptsNotice(self $next): bool
 	{
 		$phases = self::cases();
-		return $this !== self::Delivered && array_search($next, $phases, true) >= array_search($this, $phases, true);
+		return !$this->isClosed() && array_search($next, $phases, true) >= array_search($this, $phases, true);
 	}
 
 	public function label(): string
@@ -32,6 +40,7 @@ enum ShipmentStatus: string
 			self::InTransit => 'Na cestě',
 			self::ReadyForPickup => 'K vyzvednutí',
 			self::Delivered => 'Doručeno / vyzvednuto',
+			self::Cancelled => 'Stornováno',
 		};
 	}
 }

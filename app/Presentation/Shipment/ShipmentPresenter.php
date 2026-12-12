@@ -85,6 +85,7 @@ final class ShipmentPresenter extends BasePresenter
 			$section = match ($row->status) {
 				ShipmentStatus::ReadyForPickup => $row->hasMissedPickup($this->template->now) ? 'Zmeškané' : 'K vyzvednutí',
 				ShipmentStatus::Delivered => 'Nedávno doručené',
+				ShipmentStatus::Cancelled => 'Nedávno stornované',
 				default => 'Ve zpracování',
 			};
 			$sections[$section][] = $row;
@@ -241,7 +242,7 @@ final class ShipmentPresenter extends BasePresenter
 		}
 		$form = $this->form();
 		$form->addSelect('carrier', 'Dopravce', $this->carriers->labels())->setRequired()->setOption('description', 'Povinné');
-		$form->addText('tracking_number', 'Číslo zásilky')->setMaxLength(100)->setOption('description', 'Povinné kromě objednávek Alzy, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz');
+		$form->addText('tracking_number', 'Číslo zásilky')->setMaxLength(100)->setOption('description', 'Povinné kromě objednávek Alzy, DATARTu, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz');
 		$form->addText('order_reference', 'Číslo objednávky')->setMaxLength(100)->setOption('description', 'U těchto obchodů lze zadat číslo objednávky místo čísla zásilky.');
 		$form->addText('sender', 'Odesílatel')->setMaxLength(255);
 		$form->addText('label', 'Vlastní popisek')->setMaxLength(255);

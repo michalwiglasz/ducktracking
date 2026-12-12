@@ -40,6 +40,7 @@ services:
 	- DuckTracking\Model\Carrier\InStorePickup
 	- DuckTracking\Model\Carrier\Alza
 	- DuckTracking\Model\Carrier\Balikovna
+	- DuckTracking\Model\Carrier\Datart
 	- DuckTracking\Model\Carrier\Dpd
 	- DuckTracking\Model\Carrier\Gls
 	- DuckTracking\Model\Carrier\Ikea
@@ -61,6 +62,7 @@ services:
 	- DuckTracking\Model\Carrier\PplEmailParser
 	- DuckTracking\Model\Carrier\AlzaEmailParser
 	- DuckTracking\Model\Carrier\BalikovnaEmailParser
+	- DuckTracking\Model\Carrier\DatartEmailParser
 	- DuckTracking\Model\Carrier\DpdEmailParser
 	- DuckTracking\Model\Carrier\GlsEmailParser
 	- DuckTracking\Model\Carrier\IkeaEmailParser

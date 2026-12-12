@@ -22,17 +22,16 @@ final class ShipmentRepository
 		ORDER BY e.id DESC LIMIT 1) AS current_notice";
 
 	private const CODE_MASK = "(SELECT c.display_mask FROM shipment_pickup_credentials c WHERE c.shipment_id = s.id
-		AND s.status <> 'delivered' AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS code_mask";
+		AND s.status NOT IN ('delivered', 'cancelled') AND (c.expires_at IS NULL OR c.expires_at > UTC_TIMESTAMP())) AS code_mask";
 
 	/** @return list<Shipment> */
 	public function overview(int $owner): array
 	{
-		$open = array_filter(ShipmentStatus::cases(), static fn(ShipmentStatus $s) => !in_array($s,
-			[ShipmentStatus::Delivered, ShipmentStatus::ReadyForPickup], true));
+		$open = array_filter(ShipmentStatus::cases(), static fn(ShipmentStatus $s) => !$s->isClosed() && $s !== ShipmentStatus::ReadyForPickup);
 		$rows = $this->db->fetchAll('SELECT s.*, ' . self::CURRENT_NOTICE . ', ' . self::CODE_MASK . '
-			FROM shipments s WHERE s.user_id = ? AND (s.status IN (?) OR (s.status = ? AND s.status_at >= ' . self::ARCHIVE_CUTOFF . ')
+			FROM shipments s WHERE s.user_id = ? AND (s.status IN (?) OR (s.status IN (?) AND s.status_at >= ' . self::ARCHIVE_CUTOFF . ')
 			OR (s.status = ? AND (s.pickup_until IS NULL OR s.pickup_until >= ' . self::ARCHIVE_CUTOFF . ')))
-			ORDER BY s.status_at DESC, s.id DESC', $owner, array_column($open, 'value'), ShipmentStatus::Delivered->value, ShipmentStatus::ReadyForPickup->value);
+			ORDER BY s.status_at DESC, s.id DESC', $owner, array_column($open, 'value'), ShipmentStatus::ClosedValues, ShipmentStatus::ReadyForPickup->value);
 		return array_map($this->mapShipment(...), $rows);
 	}
 
@@ -40,8 +39,8 @@ final class ShipmentRepository
 	public function archive(int $owner): array
 	{
 		$rows = $this->db->fetchAll('SELECT s.* FROM shipments s WHERE s.user_id = ? AND
-			((s.status = ? AND s.status_at < ' . self::ARCHIVE_CUTOFF . ') OR (s.status = ? AND s.pickup_until < ' . self::ARCHIVE_CUTOFF . '))
-			ORDER BY s.status_at DESC, s.id DESC', $owner, ShipmentStatus::Delivered->value, ShipmentStatus::ReadyForPickup->value);
+			((s.status IN (?) AND s.status_at < ' . self::ARCHIVE_CUTOFF . ') OR (s.status = ? AND s.pickup_until < ' . self::ARCHIVE_CUTOFF . '))
+			ORDER BY s.status_at DESC, s.id DESC', $owner, ShipmentStatus::ClosedValues, ShipmentStatus::ReadyForPickup->value);
 		return array_map($this->mapShipment(...), $rows);
 	}
 
@@ -96,9 +95,11 @@ final class ShipmentRepository
 
 	public function markReceived(int $owner, int $id): bool
 	{
-		$this->owned($owner, $id);
+		if ($this->owned($owner, $id)->status === ShipmentStatus::Cancelled) {
+			throw new DomainException('Stornovanou zásilku nelze potvrdit jako převzatou.');
+		}
 		return (bool) $this->db->query("UPDATE shipments SET status_before_delivery = status, status = ?, status_at = UTC_TIMESTAMP()
-			WHERE user_id = ? AND id = ? AND status <> ?", ShipmentStatus::Delivered->value, $owner, $id, ShipmentStatus::Delivered->value)->getRowCount();
+			WHERE user_id = ? AND id = ? AND status NOT IN (?)", ShipmentStatus::Delivered->value, $owner, $id, ShipmentStatus::ClosedValues)->getRowCount();
 	}
 
 	public function undoReceipt(int $owner, int $id): ?ShipmentStatus

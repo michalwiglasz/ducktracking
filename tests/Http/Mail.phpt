@@ -18,6 +18,7 @@ final class MailTest extends HttpTestCase
 		$expected = [
 			['alza', 'sluzebnicek@alza.cz'],
 			['balikovna', 'balikovna@balikovna.cz'],
+			['datart', 'noreply@datart.cz'],
 			['dpd', 'noreply@dpd.cz'],
 			['gls', 'noreply@gls-czech.com'],
 			['ikea', 'do-not-reply@ikea.com'],

@@ -18,7 +18,7 @@ MariaDB s InnoDB, utf8mb4 a časy DATETIME v UTC. Cílová řada je 10.11, aktu�
 
 Migrace `004_ikea.sql` rozšiřuje výčet `shipments.carrier` o `ikea`. Osobní odběry IKEA se párují podle vlastníka a čísla objednávky. Rezervovaný termín odběru používá stávající dvojici sloupců pro časové okno.
 
-Migrace `006_store_pickups.sql` přidává do stejného výčtu `luxor` a `penerini`. Osobní odběry se párují podle vlastníka, obchodu a čísla objednávky.
+Migrace `006_store_pickups.sql` přidává do stejného výčtu `luxor`, `penerini` a `datart` a rozšiřuje `shipments.status` o `cancelled`. Osobní odběry se párují podle vlastníka, obchodu a čísla objednávky.
 
 ## Indexy používané aplikací
 

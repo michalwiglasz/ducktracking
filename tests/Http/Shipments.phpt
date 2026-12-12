@@ -62,7 +62,7 @@ final class ShipmentsTest extends HttpTestCase
 			Assert::contains($class, $addPage, 'Bootstrap vykreslení formuláře: ' . $class);
 		}
 		Assert::same(200, $status);
-		Assert::contains('Povinné kromě objednávek Alzy, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz', $addPage);
+		Assert::contains('Povinné kromě objednávek Alzy, DATARTu, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz', $addPage);
 	}
 
 

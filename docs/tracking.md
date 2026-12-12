@@ -142,3 +142,17 @@ Výzva může založit objednávku i samostatně. Ve vzorcích není potvrzení 
 Obě integrace ověřují číslo objednávky proti tělu zprávy a hledají potvrzení zvoleného osobního odběru v rekapitulaci objednávky. Luxor doplní pobočku, případný datumový odhad a odkaz na detail objednávky z avíza. Penerini ve výzvě doplní adresu prodejny. Číslo objednávky zůstává referencí pro vyzvednutí.
 
 Úložní doba v pracovních dnech se počítá od následujícího dne po přijetí avíza v časovém pásmu Prahy. Vynechává víkendy i české svátky. Lhůta končí poslední započtený den ve 23:59:59 místního času. IMAP předává datum přijetí ze schránky. U ručního importu se použije první čitelný čas z hlaviček `Received`, případně datum odeslání avíza.
+
+### DATART – osobní odběr
+
+Sedmnáct vzorů od `noreply@datart.cz` pokrývá osobní odběr a RYCHLART na prodejně. Parser ověřuje způsob doručení nebo výslovnou výzvu k odběru na prodejně DATART a shodu čísla objednávky s tělem zprávy.
+
+| Avízo | Stav a doplněné údaje |
+| --- | --- |
+| Potvrzení objednávky a přijetí platby | Připravuje se. Doplní pobočku, popisek z nejdražší položky, dostupný odhad a odkaz na detail objednávky. |
+| Cesta na prodejnu | Na cestě. Doplní cílovou pobočku. |
+| Výzva k vyzvednutí | K vyzvednutí. Doplní adresu, PIN a poslední den odběru. |
+| Faktura nebo daňový doklad | Vyzvednuto pouze u již evidovaného osobního odběru. |
+| Potvrzení storna | Stornováno pouze u již evidovaného osobního odběru. |
+
+Avíza k externí dopravě se nepřiřazují. Odkaz na detail objednávky se bere z e-mailu, protože jeho identifikátor se liší od čísla objednávky.

@@ -107,7 +107,7 @@ final class EmailImport
 			$this->events->recordEmail($timing + ['shipment_id' => $id,
 				'event_kind' => $notice->eventKind, 'event_key' => $eventKey,
 				'occurred_at' => $notice->sentAt, 'status' => $notice->status?->value, 'location' => $address]);
-			if ($current && $notice->pickupCode !== null && $notice->status !== ShipmentStatus::Delivered) {
+			if ($current && $notice->pickupCode !== null && !$status->isClosed()) {
 				$this->codes->saveFromEmail($owner, $id, $notice->pickupCode, $at);
 			}
 			return new ImportResult(

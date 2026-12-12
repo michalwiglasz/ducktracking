@@ -10,18 +10,20 @@ Stav popisuje poslední doloženou fázi jedné zásilky. Výchozí mapování v
 | in_transit | Na cestě | DPD oznamuje přepravu nebo cestu do boxu. Sem patří i avízo o dnešním rozvozu od PPL či Balíkovny. |
 | ready_for_pickup | K vyzvednutí | Výslovná výzva nebo připomínka dosud uložené zásilky od kterékoli ze šesti služeb. Zobrazit známé místo a lhůtu. |
 | delivered | Doručeno / vyzvednuto | Potvrzení převzetí příjemcem od GLS nebo Balíkovny, případně ruční potvrzení vlastníka. Konečný stav. |
+| cancelled | Stornováno | Potvrzení o stornu již evidované objednávky s osobním odběrem u DATARTu. Konečný stav. |
 
 ## Přechody
 
 | Výchozí stav | Povolené další stavy |
 | --- | --- |
 | Dosud bez záznamu | Libovolný přímo doložený stav. První zpráva může být až potvrzení o doručení. |
-| registered | preparing, shipped, in_transit, ready_for_pickup, delivered |
-| preparing | shipped, in_transit, ready_for_pickup, delivered |
-| shipped | in_transit, ready_for_pickup, delivered |
-| in_transit | ready_for_pickup, delivered |
-| ready_for_pickup | delivered |
+| registered | preparing, shipped, in_transit, ready_for_pickup, delivered, cancelled |
+| preparing | shipped, in_transit, ready_for_pickup, delivered, cancelled |
+| shipped | in_transit, ready_for_pickup, delivered, cancelled |
+| in_transit | ready_for_pickup, delivered, cancelled |
+| ready_for_pickup | delivered, cancelled |
 | delivered | Uzavřeno. Vlastník může zrušit své ruční potvrzení a vrátit zásilku do její předchozí fáze. Další avízo může doplnit historii. |
+| cancelled | Uzavřeno. Další avízo může doplnit historii. Výdejní kód se po stornu nezobrazuje. |
 
 Přeskok nevytváří domnělé mezikroky. Alza může přejít z přípravy přímo do boxu a zásilka doručovaná na adresu z přepravy přímo do doručení. Ruční „Označit jako převzaté“ vede ze všech otevřených stavů do delivered a zapíše zdroj manual.
 

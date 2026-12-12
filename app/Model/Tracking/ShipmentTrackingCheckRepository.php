@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Tracking;
 
+use DuckTracking\Model\Shipment\ShipmentStatus;
 use Nette\Database\Connection;
 
 final class ShipmentTrackingCheckRepository
@@ -45,9 +46,9 @@ final class ShipmentTrackingCheckRepository
 		}
 		$row = $this->db->fetch("SELECT c.*, s.user_id, s.carrier, s.tracking_key FROM shipment_tracking_checks c
 			JOIN shipments s ON s.id=c.shipment_id WHERE c.next_check_at <= UTC_TIMESTAMP()
-			AND s.status <> 'delivered' AND s.carrier IN (?) AND s.tracking_key IS NOT NULL
+			AND s.status NOT IN (?) AND s.carrier IN (?) AND s.tracking_key IS NOT NULL
 			AND (s.status <> 'ready_for_pickup' OR s.pickup_until IS NULL OR s.pickup_until >= UTC_TIMESTAMP() - INTERVAL 7 DAY)
-			ORDER BY c.next_check_at,c.shipment_id LIMIT 1", $carriers);
+			ORDER BY c.next_check_at,c.shipment_id LIMIT 1", ShipmentStatus::ClosedValues, $carriers);
 		return $row ? ShipmentTrackingCheck::fromRow($row) : null;
 	}
 

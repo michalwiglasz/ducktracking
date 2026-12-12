@@ -21,7 +21,7 @@ final class ShipmentTrackingCheckService
 	{
 		return $this->db->transaction(function () use ($check, $document, $observations) {
 			$shipment = $this->shipments->findForImport($check->owner, $check->carrier, $check->number, null);
-			if (!$shipment || $shipment->id !== $check->id || $shipment->status === ShipmentStatus::Delivered || !$this->checks->matches($check)) {
+			if (!$shipment || $shipment->id !== $check->id || $shipment->status->isClosed() || !$this->checks->matches($check)) {
 				return false;
 			}
 			$current = $observations[array_key_last($observations)];
@@ -55,7 +55,7 @@ final class ShipmentTrackingCheckService
 			}
 			$now = new DateTimeImmutable;
 			$next = match (true) {
-				$status === ShipmentStatus::Delivered => null,
+				$status->isClosed() => null,
 				$status === ShipmentStatus::ReadyForPickup && $until && $until < $now => $now->modify('+1 day'),
 				$status === ShipmentStatus::ReadyForPickup => $now->modify('+2 hours'),
 				default => $now->modify('+4 hours'),
