@@ -22,7 +22,7 @@ final class EmailImport
 		private string $key,
 	) {}
 
-	public function import(int $owner, #[\SensitiveParameter] string $eml): ImportResult
+	public function import(int $owner, #[\SensitiveParameter] string $eml, ?string $manualOrder = null): ImportResult
 	{
 		if (strlen($eml) > self::MAX_BYTES) {
 			throw new DomainException('Soubor může mít nejvýše 2 MB.');
@@ -31,14 +31,23 @@ final class EmailImport
 		if (!$notice || strlen($notice->trackingNumber ?? '') > 100 || strlen($notice->pickupCode ?? '') > 128 || strlen($notice->orderReference ?? '') > 100) {
 			throw new NoticeNeedsReview('Zprávu se nepodařilo rozpoznat jako podporované avízo.');
 		}
+		$order = $notice->orderReference;
+		if ($notice->carrier === 'ikea' && $notice->eventKind === 'pickup_rescheduled') {
+			if (!preg_match('/^\d{10}$/D', $manualOrder ?? '')) {
+				throw new NoticeNeedsReview('Toto přeplánování IKEA neobsahuje číslo objednávky. Zadejte číslo již evidované objednávky IKEA a přiložte zprávu znovu.');
+			}
+			$order = $manualOrder;
+		} elseif ($manualOrder !== null) {
+			throw new NoticeNeedsReview('Číslo objednávky vyplňujte pouze při přeplánování IKEA bez čísla.');
+		}
 		$eventKey = $notice->eventKey($this->key);
-		return $this->db->transaction(function () use ($owner, $notice, $eventKey): ImportResult {
+		return $this->db->transaction(function () use ($owner, $notice, $eventKey, $order): ImportResult {
 			$number = $notice->trackingNumber === null ? null : preg_replace('/\s+/u', '', $notice->trackingNumber);
-			$row = $this->shipments->findForImport($owner, $notice->carrier, $number, $notice->orderReference);
+			$row = $this->shipments->findForImport($owner, $notice->carrier, $number, $order);
 			if (!$row && $notice->requiresExistingShipment) {
 				throw new NoticeNeedsReview('Avízo lze přiřadit pouze k již evidované objednávce.');
 			}
-			$reference = $number ?? $notice->orderReference;
+			$reference = $number ?? $order;
 			if ($row && $this->events->containsEmail($row->id, $eventKey)) {
 				if (($row->label ?? '') === '' && $notice->label !== null) {
 					$this->shipments->save($owner, $row->id, ['label' => $notice->label]);

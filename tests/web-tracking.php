@@ -162,6 +162,17 @@ check($import->import(1, $invoice)->shipmentId === $id && $db->fetchField('SELEC
 $ikeaConfirmation = "From: do-not-reply@ikea.com\r\nDate: Fri, 11 Dec 2026 10:00:00 +0100\r\nSubject: Potvrzení objednávky\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nČíslo objednávky 0000000042 Klikni a vyzvedni Adresa výdejního místa (1 of 1) IKEA Test, Testovací 1 CZ";
 $ikeaId = $import->import(1, $ikeaConfirmation)->shipmentId;
 check($import->import(1, $ikeaConfirmation)->outcome === DuckTracking\Model\Email\ImportOutcome::AlreadyImported, 'Repeated IKEA confirmation.');
+$rescheduled = "From: information@cm.order.email.ikea.com\r\nDate: Fri, 11 Dec 2026 10:15:00 +0100\r\nSubject: Potvrzení přeplánování\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nKlikni a vyzvedni - obchodní dům Stav doručení: Zpracovává se Nové datum a čas: 12. 12. 2026 14:30 - 16:00";
+foreach ([[1, null], [2, '0000000042'], [1, '0000000043']] as [$owner, $reference]) {
+	try {
+		$import->import($owner, $rescheduled, $reference);
+		throw new RuntimeException('Unexpected match for unidentified IKEA reschedule.');
+	} catch (DuckTracking\Model\Email\NoticeNeedsReview) {
+	}
+}
+check($import->import(1, $rescheduled, '0000000042')->shipmentId === $ikeaId, 'Manual reschedule of the owned IKEA order.');
+check($db->fetchField('SELECT delivery_window_start_at FROM shipments WHERE id=?', $ikeaId)->format('Y-m-d H:i') === '2026-12-12 13:30', 'Prague pickup slot saved in UTC.');
+check($import->import(1, $rescheduled, '0000000042')->outcome === DuckTracking\Model\Email\ImportOutcome::AlreadyImported, 'Repeated IKEA reschedule.');
 $ikeaCollected = str_replace(['Potvrzení objednávky', 'Číslo objednávky 0000000042 Klikni a vyzvedni Adresa výdejního místa (1 of 1) IKEA Test, Testovací 1 CZ'],
 	['Užíváte si své pohodlí?', 'Objednávka 0000000042 byla vyzvednuta dne pátek, 11.prosince 2026 v 12:00. Výdejní místo - obchodní dům - 123 Stav dopravy: Vyzvednuto Zákazníkem'], $ikeaConfirmation);
 check($import->import(1, $ikeaCollected)->shipmentId === $ikeaId && $db->fetchField('SELECT status FROM shipments WHERE id=?', $ikeaId) === 'delivered', 'IKEA order reference links the collection event.');
