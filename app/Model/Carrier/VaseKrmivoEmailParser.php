@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Carrier;
 
 use DateTimeZone;
-use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
+use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class VaseKrmivoEmailParser implements CarrierEmailParser
@@ -27,9 +27,18 @@ final class VaseKrmivoEmailParser implements CarrierEmailParser
 			if ($place === null || !str_starts_with($place, 'Prodejna ')) {
 				return null;
 			}
-			$product = $message->field('~Název Množství m/ks Cena bez DPH Cena s DPH (.{1,255}?) \(skladem\)~iu');
+			$products = new OrderProducts;
+			$table = explode('Název Množství m/ks Cena bez DPH Cena s DPH ', $message->text, 2);
+			if (isset($table[1])) {
+				$price = OrderProducts::Price;
+				// The last column is the line total including VAT.
+				preg_match_all("~\\G\\s*(.{1,255}?) \\(skladem\\) (\\d+) ($price) Kč(?: ($price) Kč)?~iu", $table[1], $rows, PREG_SET_ORDER);
+				foreach ($rows as $row) {
+					$products->add($row[1], $row[4] ?? $row[3], (int) $row[2]);
+				}
+			}
 			return new ShipmentNotice($this->carrier->code, null, ShipmentStatus::Registered, 'order_confirmation', $message->utcDate(),
-				sender: $this->carrier->label, pickupName: $place, orderReference: $order, label: $product);
+				sender: $this->carrier->label, pickupName: $place, orderReference: $order, label: $products->label());
 		}
 
 		$address = $message->field('/je připravena k osobnímu odběru na naší prodejně (.{1,255}?)\. Zboží si prosím vyzvedněte/iu');

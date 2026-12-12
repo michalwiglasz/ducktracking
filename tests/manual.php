@@ -356,7 +356,7 @@ try {
 	$orderLookup->execute([$a, '000456']);
 	$orderId = (int) $orderLookup->fetchColumn();
 	$order = $shipments->owned($a, $orderId);
-	check($order->sender === 'Alza.cz' && $order->label === 'Testovací výrobek' && $order->trackingNumber === null, 'První položka jako popisek Alzy.');
+	check($order->sender === 'Alza.cz' && $order->label === 'Testovací výrobek (+ 1 další)' && $order->trackingNumber === null, 'Popisek Alzy při dvou výrobcích bez cen.');
 	$db->prepare('UPDATE shipments SET sender=NULL WHERE user_id=? AND id=?')->execute([$a, $orderId]);
 	$upload($newOrder);
 	check(count($events->history($a, $orderId)) === 1 && $shipments->owned($a, $orderId)->sender === 'Alza.cz', 'Opakované avízo doplní odesílatele bez další události.');

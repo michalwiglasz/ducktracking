@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Carrier;
 
 use DateTimeImmutable;
-use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
+use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class MartinusEmailParser implements CarrierEmailParser
@@ -38,7 +38,14 @@ final class MartinusEmailParser implements CarrierEmailParser
 				return null;
 			}
 
-			$product = $message->field('/objednané zboží: ?(.{1,255}?) \d+(?:[,.]\d{2})? kč/iu');
+			$products = new OrderProducts;
+			if (preg_match('/objednané zboží:\s*(.+?)(?= Způsob platby:| Místo odběru:| Celková suma:|$)/iu', $message->text, $list)) {
+				$price = OrderProducts::Price;
+				preg_match_all("~\\G\\s*(.+?) ($price) Kč~iu", $list[1], $rows, PREG_SET_ORDER);
+				foreach ($rows as [, $name, $amount]) {
+					$products->add($name, $amount);
+				}
+			}
 			$pickupName = $message->field('/místo odběru: ?(.{1,255}?) telefonní/iu');
 
 			return new ShipmentNotice(
@@ -52,7 +59,7 @@ final class MartinusEmailParser implements CarrierEmailParser
 				trackingUrl: $this->orderUrl($message),
 				orderReference: $number,
 				estimatedDeliveryAt: $this->eta($message),
-				label: $product,
+				label: $products->label(),
 			);
 		}
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Carrier;
 
 use DateTimeZone;
-use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
+use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class IkeaEmailParser implements CarrierEmailParser
@@ -37,7 +37,7 @@ final class IkeaEmailParser implements CarrierEmailParser
 			return null;
 		}
 		[$start, $end] = $this->slot($message);
-		$product = $message->field('/položky Množství Mezisoučet \[[^\]]+\] (.{1,255}?) (?=\d[\d ]*,\d{2} Kč)/iu');
+		$product = $this->productLabel($message, 'položky Množství Mezisoučet ', ' Cena za zboží', '\[[^\]]+\]');
 		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null, sender: $this->carrier->label, orderReference: $order,
 			status: ShipmentStatus::Preparing, eventKind: 'pickup_confirmation', sentAt: $message->utcDate(),
 			pickupAddress: $place, deliveryWindowStart: $start, deliveryWindowEnd: $end, label: $product,
@@ -55,11 +55,27 @@ final class IkeaEmailParser implements CarrierEmailParser
 		$until = str_contains($message->text, 'vyzvedněte nejpozději do dvou dnů')
 			? $message->sentAt?->setTimezone(new DateTimeZone('Europe/Prague'))->modify('+2 days')
 			: null;
-		$product = $message->field('/Výrobky k vyzvednutí v obchodním domě IKEA: \[Image of [^\]]*\] (.{1,255}?) (?=\d[\d ]* Kč)/iu');
+		$product = $this->productLabel($message, 'Výrobky k vyzvednutí v obchodním domě IKEA: ', ' []', '\[Image of [^\]]*\]');
 		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null, sender: $this->carrier->label, orderReference: $order,
 			status: ShipmentStatus::ReadyForPickup, eventKind: 'pickup_ready', sentAt: $message->utcDate(),
 			pickupAddress: $place, deliveryWindowStart: $start, deliveryWindowEnd: $end, label: $product,
 			pickupUntil: NoticeDate::local($until, $message->sentAt), trackingUrl: $this->carrier->trackingUrl(null, null, $order));
+	}
+
+	private function productLabel(EmailMessage $message, string $heading, string $end, string $itemMarker): ?string
+	{
+		$parts = explode($heading, $message->text, 2);
+		if (!isset($parts[1])) {
+			return null;
+		}
+		$list = explode($end, $parts[1], 2)[0];
+		$price = OrderProducts::Price;
+		preg_match_all("~$itemMarker ([^\\[\\]]+?) ($price) Kč~u", $list, $rows, PREG_SET_ORDER);
+		$products = new OrderProducts;
+		foreach ($rows as [, $name, $amount]) {
+			$products->add($name, $amount);
+		}
+		return $products->label();
 	}
 
 	private function collected(EmailMessage $message): ?ShipmentNotice

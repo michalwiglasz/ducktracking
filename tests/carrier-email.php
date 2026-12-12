@@ -175,3 +175,28 @@ verify($notice?->status->value === 'ready_for_pickup' && $notice->pickupAddress 
 verify($parser->parse(message($shop, $update, str_replace('000000042', '000000043', $body))) === null, 'Vaše-krmivo rozpor v čísle objednávky');
 verify($parser->parse(message($shop, $update, 'Vaše objednávka 000000042 byla změněna.')) === null, 'Vaše-krmivo neznámý stav');
 echo "OK: Vaše-krmivo.cz, identita objednávky, prodejna, první položka a termín odběru.\n";
+
+$products = new DuckTracking\Model\Email\OrderProducts;
+verify($products->label() === null, 'Prázdný seznam výrobků');
+$products->add('Police', '1 234,50');
+foreach (range(1, 21) as $others) {
+	$products->add('Jiná police', '1234,50');
+	$suffix = $others <= 4 ? 'další' : 'dalších';
+	verify($products->label() === "Police (+ $others $suffix)", 'Shodné ceny a skloňování počtu');
+}
+$products = new DuckTracking\Model\Email\OrderProducts;
+$products->add(str_repeat('Č', 255), null);
+$products->add('Známá cena', '200');
+verify(mb_strlen($products->label()) === 255 && str_ends_with($products->label(), ' (+ 1 další)'), 'Délka popisku a chybějící cena');
+
+$notice = $parser->parse(message($alza, 'Už to chystáme. / Obj. č. 000042',
+	'Objednávka 000042 Doprava - AlzaBox 4x Police 299 Kč 1x Skříň 1 199 Kč 1x Doprava - AlzaBox 39 Kč 1x Sleva na dopravné -39 Kč'));
+verify($notice?->label === 'Skříň (+ 1 další)', 'Alza bez HTML odkazů, vynechání služeb');
+$notice = $parser->parse(message('objednavky@martinus.cz', 'Potvrzení objednávky č. 000042', str_replace('Kniha 250 Kč', 'Kniha 250 Kč Atlas 1 099 Kč', $confirmation)));
+verify($notice?->label === 'Atlas (+ 1 další)', 'Nejdražší kniha Martinusu');
+$notice = $parser->parse(message($ikea, 'Potvrzení objednávky', 'Číslo objednávky 0000000042 Klikni a vyzvedni Adresa výdejního místa (1 of 1) IKEA Test CZ Objednané položky Množství Mezisoučet [A] Police 250,00 Kč x 10 2 500,00 Kč [B] Skříň 650,00 Kč Cena za zboží'));
+verify($notice?->label === 'Skříň (+ 1 další)', 'IKEA použije jednotkovou cenu');
+$notice = $parser->parse(message($shop, $confirm, 'Číslo Vaší objednávky je 000000042. Zvolený způsob dopravy: Prodejna Test Zvolený způsob úhrady: Kartou. Název Množství m/ks Cena bez DPH Cena s DPH Granule (skladem) 10 1 000,00 Kč 1 200 Kč Pelíšek (skladem) 1 400,00 Kč 480 Kč'));
+verify($notice?->label === 'Pelíšek (+ 1 další)', 'Vaše-krmivo porovná ceny za kus a počítá položky');
+$notice = $parser->parse(message($notifier, $readySubject, $ready . ' Výrobky k vyzvednutí v obchodním domě IKEA: [Image of ] Police 100 Kč 100.100.10 Množství: 5 Piece [Image of ] Skříň 250 Kč 100.100.20 Množství: 1 Piece []'));
+verify($notice?->label === 'Skříň (+ 1 další)', 'Seznam výrobků ve výzvě IKEA');

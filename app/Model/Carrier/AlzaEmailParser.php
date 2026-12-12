@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Carrier;
 
-use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
+use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class AlzaEmailParser implements CarrierEmailParser
@@ -34,7 +34,7 @@ final class AlzaEmailParser implements CarrierEmailParser
 			pickupName: $message->field('/dorazila do AlzaBoxu - (.{1,245}?) na adrese/iu'),
 			pickupAddress: $message->field('/dorazila do AlzaBoxu .{1,255}? na adrese (.{1,255}?)\s*\. \( mapa/iu'),
 			pickupUntil: NoticeDate::local($until, $message->sentAt), trackingUrl: $this->orderUrl($message),
-			orderReference: $order, estimatedDeliveryAt: $eta, label: $this->firstProduct($message));
+			orderReference: $order, estimatedDeliveryAt: $eta, label: $this->productLabel($message));
 	}
 
 	private function pickupCode(EmailMessage $message): ?string
@@ -44,18 +44,34 @@ final class AlzaEmailParser implements CarrierEmailParser
 		return count($codes) === 1 ? reset($codes) : null;
 	}
 
-	private function firstProduct(EmailMessage $message): ?string
+	private function productLabel(EmailMessage $message): ?string
 	{
+		$products = new OrderProducts;
+		$price = OrderProducts::Price;
+		$seen = [];
 		foreach ($message->links as $url => $caption) {
-			if (preg_match('~^https://www\.alza\.cz/kod/[a-z0-9_-]+(?:\?|$)~i', $url)) {
-				return mb_substr($caption, 0, 255);
+			if (!preg_match('~^https://www\.alza\.cz/kod/([a-z0-9_-]+)(?:\?|$)~i', $url, $code)) {
+				continue;
+			}
+			$name = preg_replace('/^\d+\s*[x×]\s+/u', '', $caption);
+			if (preg_match('/^(?:Doprava|Sleva)\b/iu', $name) || isset($seen[strtolower($code[1])])) {
+				continue;
+			}
+			$seen[strtolower($code[1])] = true;
+			$pos = strpos($message->text, $caption);
+			$amount = null;
+			if ($pos !== false && preg_match("~\\G (?:\\d+\\s*[x×] )?($price) Kč~u", $message->text, $match, 0, $pos + strlen($caption))) {
+				$amount = $match[1];
+			}
+			$products->add($name, $amount);
+		}
+		if (!$seen) {
+			preg_match_all("~\\b\\d+\\s*[x×] (?!Doprava\\b|Sleva\\b)([^<>]{1,255}?) ($price) Kč~iu", $message->text, $rows, PREG_SET_ORDER);
+			foreach ($rows as [, $name, $amount]) {
+				$products->add($name, $amount);
 			}
 		}
-		// Plain-text exports use quantity, product name and price in that order.
-		if (preg_match('/\b\d+\s*[x×] (?!Doprava\b|Sleva\b)(.{1,255}?) [\d ]+(?:,\d{2})? Kč/u', $message->text, $match)) {
-			return mb_substr(trim($match[1]), 0, 255);
-		}
-		return null;
+		return $products->label();
 	}
 
 	private function orderUrl(EmailMessage $message): ?string
