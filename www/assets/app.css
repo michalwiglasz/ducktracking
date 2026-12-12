@@ -41,3 +41,13 @@ html:has(#pull-refresh) {
 	--bs-popover-bg: var(--bs-danger-bg-subtle);
 	--bs-popover-border-color: var(--bs-danger-border-subtle);
 }
+
+@media (min-width: 768px) {
+	.notice-senders {
+		column-count: 2;
+	}
+
+	.notice-senders > li {
+		break-inside: avoid;
+	}
+}

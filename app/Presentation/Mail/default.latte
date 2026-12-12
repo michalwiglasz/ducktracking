@@ -51,8 +51,8 @@
 </ul>
 <h2 id="notice-senders" class="h5 mt-4">Podporovaní odesílatelé avíz</h2>
 <p>Z těchto adres posílají dopravci a obchody avíza, která aplikace umí zpracovat.</p>
-<ul aria-labelledby="notice-senders" class="row row-cols-1 row-cols-md-2 g-2 list-unstyled">
-	<li n:foreach="$noticeSenders as $sender" class="col d-flex align-items-center">
+<ul aria-labelledby="notice-senders" class="notice-senders list-unstyled">
+	<li n:foreach="$noticeSenders as $sender" class="d-flex align-items-center pb-2">
 		{include '../_carrierIcon.latte', carrier: $sender->carrier, carrierIcon: tryAsset(['carriers', $sender->carrier->code])?->url}
 		<span class="text-break">{$sender->address}</span>
 	</li>
