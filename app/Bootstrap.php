@@ -11,17 +11,24 @@ use Tracy\Debugger;
 
 final class Bootstrap
 {
-	private const LocalConfigFile = 'config-local.neon';
+	private const LocalConfigFiles = [
+		'config-local.neon',
+		'config/local.neon',
+	];
 
 	public static function boot(): Container
 	{
 		$root = dirname(__DIR__);
-		$localFile = $root . '/' . self::LocalConfigFile;
-		if (!is_file($localFile)) {
-			$localFile = $root . '/config/local.neon';
+		$localFile = null;
+		foreach (self::LocalConfigFiles as $file) {
+			$path = $root . '/' . $file;
+			if (is_file($path)) {
+				$localFile = $path;
+				break;
+			}
 		}
-		if (!is_file($localFile)) {
-			throw new \RuntimeException('Vytvořte ' . self::LocalConfigFile . ' podle config/local.example.neon.');
+		if ($localFile === null) {
+			throw new \RuntimeException('Vytvořte jeden z ' . implode(', ', self::LocalConfigFiles) . ' podle config/local.example.neon.');
 		}
 		try {
 			$local = Neon::decodeFile($localFile)['parameters'] ?? [];
