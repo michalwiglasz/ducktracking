@@ -17,7 +17,7 @@ V lokální sadě je 28 zpráv od pěti dopravců a Alzy. U všech šesti služe
 
 U Alzy je v místním HTML vzorku PIN pod společným záhlavím tabulky. Syntetické testy navíc pokrývají PIN přímo za popiskem „Kód pro vyzvednutí“, pevnou mezeru mezi trojicemi číslic a odmítnutí rozporných kódů. Po uplynutí lhůty se importovaný PIN přestane zobrazovat.
 
-Samostatné parsery pokrývají všech 28 vzorků. U Alzy, IKEA, Martinusu a Vaše-krmivo.cz tvoří výchozí popisek název nejdražšího výrobku podle ceny za kus. Pokud ceny nelze porovnat nebo se o nejvyšší cenu dělí více výrobků, rozhoduje pořadí v avízu. Počet dalších položek počítá řádky výrobků, bez dopravy a slev (např. „Police (+ 2 další)“ nebo „Kniha (+ 5 dalších)“). Název lze ručně upravit. Termíny uvedené jen datem platí do konce místního dne.
+Samostatné parsery pokrývají všech 28 vzorků. U Alzy, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz tvoří výchozí popisek název nejdražšího výrobku podle ceny za kus. Pokud ceny nelze porovnat nebo se o nejvyšší cenu dělí více výrobků, rozhoduje pořadí v avízu. Počet dalších položek počítá řádky výrobků, bez dopravy a slev (např. „Police (+ 2 další)“ nebo „Kniha (+ 5 dalších)“). Název lze ručně upravit. Termíny uvedené jen datem platí do konce místního dne.
 
 Pro Alzu, PPL, DPD a Zásilkovnu zde chybí doložené finální avízo o převzetí příjemcem. Přehled proto potřebuje ruční uzavření zásilky. Dostupnost údajů se může mezi šablonami lišit.
 
@@ -131,3 +131,12 @@ V 17 lokálních EML jsou čtyři osobní odběry v obchodním domě nebo ve vý
 | Připraveno k osobnímu odběru | K vyzvednutí | Adresa prodejny a lhůta podle výzvy. U formulace „během 7 dní“ počítáme do konce sedmého následujícího dne v Praze. |
 
 Výzva může založit objednávku i samostatně. Ve vzorcích není potvrzení fyzického převzetí, výdejní PIN ani veřejný tracking. Převzetí lze potvrdit v aplikaci ručně.
+
+### Luxor a Penerini – osobní odběr
+
+| Obchod | Odesílatel | Pokrytí vzorů |
+| --- | --- | --- |
+| Luxor | `info@luxor.cz` | Dvě potvrzení a dvě výzvy se skutečně zvoleným vyzvednutím v knihkupectví. Dva daňové doklady uzavírají pouze již evidovanou objednávku. Potvrzení s PPL a dva e-maily k digitálnímu nákupu se odmítají. |
+| Penerini | `eshop@penerini.cz` | Dvě potvrzení a dvě výzvy s osobním odběrem na prodejně v Brně. Potvrzení s výdejním místem Zásilkovny se odmítá. |
+
+Obě integrace ověřují číslo objednávky proti tělu zprávy a hledají potvrzení zvoleného osobního odběru v rekapitulaci objednávky. Luxor doplní pobočku, případný datumový odhad a odkaz na detail objednávky z avíza. Penerini ve výzvě doplní adresu prodejny. Číslo objednávky zůstává referencí pro vyzvednutí. Úložní doba uvedená pouze v pracovních dnech se neukládá jako pevné datum.

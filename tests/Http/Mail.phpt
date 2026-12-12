@@ -22,21 +22,29 @@ final class MailTest extends HttpTestCase
 			['gls', 'noreply@gls-czech.com'],
 			['ikea', 'do-not-reply@ikea.com'],
 			['ikea', 'information@cm.order.email.ikea.com'],
+			['luxor', 'info@luxor.cz', 'Luxor'],
 			['martinus', 'objednavky@martinus.cz'],
+			['penerini', 'eshop@penerini.cz', 'Penerini'],
 			['ppl', 'support@ppl.cz'],
 			['vase-krmivo', 'info@vase-krmivo.cz'],
 			['zasilkovna', 'noreply@zasilkovna.cz'],
 		];
 		$mailDocument = new DOMDocument;
 		$mailDocument->loadHTML($mailPage, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
-		$listed = (new DOMXPath($mailDocument))->query('//ul[@aria-labelledby="notice-senders"]/li');
+		$xpath = new DOMXPath($mailDocument);
+		$listed = $xpath->query('//ul[@aria-labelledby="notice-senders"]/li');
 		Assert::count(count($expected), $listed);
-		foreach ($expected as $index => [$carrier, $address]) {
+		foreach ($expected as $index => $sender) {
+			[$carrier, $address] = $sender;
 			$item = $listed->item($index);
 			Assert::same($address, trim($item->textContent));
 			$icons = $item->getElementsByTagName('img');
+			if (isset($sender[2]) && $icons->length === 0) {
+				Assert::same($sender[2], $xpath->evaluate('string(i[@role="img"]/@aria-label)', $item));
+				continue;
+			}
 			Assert::count(1, $icons);
-			Assert::same("/carriers/$carrier.svg", parse_url($icons->item(0)->getAttribute('src'), PHP_URL_PATH));
+			Assert::match("~^/carriers/$carrier\.(?:svg|png|jpg)$~", parse_url($icons->item(0)->getAttribute('src'), PHP_URL_PATH));
 		}
 	}
 

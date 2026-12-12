@@ -10,7 +10,7 @@ require __DIR__ . '/../Support/database.php';
 
 final class DatabaseConfigurationTest extends Tester\TestCase
 {
-	private const Carriers = ['in_store_pickup', 'alza', 'balikovna', 'dpd', 'gls', 'ikea', 'martinus', 'ppl', 'vase-krmivo', 'zasilkovna'];
+	private const Carriers = ['in_store_pickup', 'alza', 'balikovna', 'dpd', 'gls', 'ikea', 'luxor', 'martinus', 'penerini', 'ppl', 'vase-krmivo', 'zasilkovna'];
 
 	private Nette\DI\Container $container;
 

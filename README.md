@@ -39,7 +39,7 @@ Vytvořte účet podle návodu níže a přihlaste se na [http://127.0.0.1:8083/
 
 ### Na sdíleném hostingu
 
-1. Připravte MariaDB a v prázdné databázi importujte soubory z [migrations](migrations) ve vzestupném pořadí od `001_initial.sql` po `005_vase_krmivo.sql`, například přes phpMyAdmin.
+1. Připravte MariaDB a v prázdné databázi importujte soubory z [migrations](migrations) ve vzestupném pořadí od `001_initial.sql`, například přes phpMyAdmin.
 2. Sestavte závislosti příkazem `composer install --no-dev --optimize-autoloader`. Pokud na hostingu nemáte Composer, spusťte jej lokálně a nahrajte aplikaci včetně adresáře `vendor/`. Použijte závislosti z `composer.lock`.
 3. Nastavte veřejný kořen webu na `www/` a zapněte HTTPS. Na Apache je potřeba `mod_rewrite` a povolení pravidel z `www/.htaccess`, aby fungovaly například cesty `/mail` a `/shipments/import`.
 4. Vytvořte `config/local.neon` podle [vzoru](config/local.example.neon). Nastavte `development: false`, vyplňte DSN, databázového uživatele a heslo podle údajů hostingu a vygenerujte si `secretKeyBase64` stejným příkazem jako výše. Pro příjem EML nastavte limit PHP pro nahrávání alespoň na 2 MiB a limit velikosti POST o něco výš.
@@ -64,19 +64,19 @@ Při spuštění přímo na hostingu nebo stroji s přístupem k databázi použ
 
 Zálohujte databázi a konfiguraci, použijte dosud neprovedené migrace ve vzestupném pořadí a poté nasaďte kód a odpovídající závislosti. SQL soubory, které už v databázi proběhly, znovu nespouštějte. Platí to i pro existující databázový svazek Dockeru.
 
-| Stav databáze | Migrace do schématu v1.2.0 |
+| Stav databáze | Migrace do aktuálního schématu |
 | --- | --- |
-| Prázdná databáze | 001–005 |
-| Instalace podle tagu v1.0.0 | 002–005 |
-| Instalace podle tagu v1.1.0 | 004–005 |
-| Už provedená migrace 004 | 005 |
-| Instalace podle tagu v1.2.0 | Schéma je aktuální |
+| Prázdná databáze | 001–006 |
+| Instalace podle tagu v1.0.0 | 002–006 |
+| Instalace podle tagu v1.1.0 | 004–006 |
+| Už provedená migrace 004 | 005–006 |
+| Instalace podle tagu v1.2.0 | 006 |
 
 Migrace `002_carrier_tracking.sql` zařadí i stávající otevřené zásilky PPL, Zásilkovny a Balíkovny s číslem a rozloží jejich první kontroly do čtyř hodin. Pokud v plánovači ještě používáte původní cestu `/cron/import`, nahraďte ji cestou `/cron/imap`.
 
 ## Používání
 
-1. V menu zvolte **Přidat zásilku** a vyberte dopravce nebo **Osobní odběr**. Zadejte číslo zásilky. U Alzy, IKEA, Martinusu a Vaše-krmivo.cz může místo něj stačit číslo objednávky. Podle potřeby doplňte odesílatele, vlastní popisek, výdejní kód a odkaz na sledování. Kde to dopravce umožňuje, aplikace odkaz sestaví z reference.
+1. V menu zvolte **Přidat zásilku** a vyberte dopravce nebo **Osobní odběr**. Zadejte číslo zásilky. U Alzy, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz může místo něj stačit číslo objednávky. Podle potřeby doplňte odesílatele, vlastní popisek, výdejní kód a odkaz na sledování. Kde to dopravce umožňuje, aplikace odkaz sestaví z reference.
 2. V přehledu najdete sekce **K vyzvednutí**, **Ve zpracování**, **Zmeškané** a **Nedávno doručené**. Doručené a zmeškané zásilky zůstávají v přehledu tři dny od doručení nebo od konce lhůty k vyzvednutí. Starší najdete v **Archivu zásilek**. Na mobilu se detail otevře klepnutím na kartu a přehled lze obnovit tahem dolů.
 3. Detail ukazuje historii a podle dostupných údajů také místo výdeje, odhad doručení, časové okno nebo konec úložní doby. Z nabídky na kartě můžete zásilku upravit, otevřít sledování v nové kartě nebo potvrdit doručení. Potvrzení lze zrušit.
 4. Výdejní kódy jsou ve výchozím stavu skryté. V přehledu je lze odkrýt hromadně nebo u jednotlivé zásilky. Kód aplikace načte po vyžádání. U Zásilkovny lze otevřít také výdejní QR kód s čitelným kódem pod ním.
@@ -98,6 +98,8 @@ Použijte původní avízo nebo přeposlanou zprávu, ve které zůstalo původn
 | GLS | Převzetí, uložení a doručení | |
 | Alza | Vlastní dodání Alzy do AlzaBoxu | |
 | IKEA | Osobní odběr v obchodě nebo vlastním výdejním místě IKEA | |
+| Luxor | Osobní odběr na prodejně. Daňový doklad uzavírá již evidovanou objednávku. | |
+| Penerini | Osobní odběr na prodejně v Brně | |
 | Martinus, Vaše-krmivo.cz | Osobní odběr na prodejně | |
 
 Zásilka externího dopravce uložená v AlzaBoxu se importuje z avíza daného dopravce. IKEA přeplánování bez čísla objednávky aplikace neumí přiřadit. Konkrétní podporované šablony popisuje [přehled avíz](docs/tracking.md).
