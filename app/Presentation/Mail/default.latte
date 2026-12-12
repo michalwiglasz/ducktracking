@@ -61,12 +61,14 @@
 	<span id="copy-notice-status" class="small" role="status"></span>
 </div>
 <textarea hidden readonly id="notice-addresses" class="form-control mt-2" rows="5" aria-label="Adresy ke zkopírování"></textarea>
-<ul aria-labelledby="notice-senders" class="notice-senders list-unstyled mt-3">
-	<li n:foreach="$noticeSenders as $sender" class="d-flex align-items-center pb-2">
-		{include '../_carrierIcon.latte', carrier: $sender->carrier, carrierIcon: tryAsset(['carriers', $sender->carrier->code])?->url}
-		<span class="text-break" data-notice-address>{$sender->address}</span>
-	</li>
-</ul>
+<div class="list-group mt-3 mb-3">
+	<ul aria-labelledby="notice-senders" class="notice-senders list-group-item mb-0">
+		<li n:foreach="$noticeSenders as $sender" class="d-flex align-items-center py-1">
+			{include '../_carrierIcon.latte', carrier: $sender->carrier, carrierIcon: tryAsset(['carriers', $sender->carrier->code])?->url}
+			<span class="text-break" data-notice-address>{$sender->address}</span>
+		</li>
+	</ul>
+</div>
 <script n:asset="notice-senders.js" defer></script>
 <div n:if="$mailboxes" class="modal fade" id="delete-mailbox" tabindex="-1" aria-labelledby="delete-mailbox-title" aria-hidden="true">
 	<div class="modal-dialog modal-dialog-centered">
