@@ -65,6 +65,23 @@ final class DatartImportTest extends Tester\TestCase
 		Assert::exception(fn() => $this->import->import(2, datartEmail('invoice')), NoticeNeedsReview::class);
 		Assert::exception(fn() => $this->import->import(2, datartEmail('cancellation')), NoticeNeedsReview::class);
 	}
+
+	public function testReimportFillsMissingLabelWithoutAddingAnotherEvent(): void
+	{
+		$eml = str_replace(
+			['text/plain', 'skladem 2 ks'],
+			['text/html', 'skladem <!-Skladem REZ--> 2 ks'],
+			datartEmail('confirmation'),
+		);
+		$id = $this->import->import(1, $eml)->shipmentId;
+		$this->db->query('UPDATE shipments SET label = NULL WHERE id = ?', $id);
+
+		$result = $this->import->import(1, $eml);
+		Assert::same(ImportOutcome::Updated, $result->outcome);
+		Assert::same($id, $result->shipmentId);
+		Assert::same('Nabíječka (+ 1 další)', $this->shipments->owned(1, $id)->label);
+		Assert::same(1, $this->db->fetchField('SELECT COUNT(*) FROM shipment_events WHERE shipment_id=?', $id));
+	}
 }
 
 (new DatartImportTest)->run();

@@ -24,6 +24,8 @@ final class MimeDecoder implements EmailDecoder
 		$text = $message->getTextContent() ?? '';
 		$links = [];
 		if ($html = $message->getHtmlContent()) {
+			// Some email templates omit one hyphen from the opening comment marker.
+			$html = preg_replace('~<!-(?!-)[^<>]*-->~', '', $html);
 			$html = preg_replace('~(<br\b[^>]*>|</(?:div|p|tr)>)[\t ]*\r?\n?~i', "$1\n", $html);
 			$document = new DOMDocument;
 			$document->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);

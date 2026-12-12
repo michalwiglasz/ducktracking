@@ -45,6 +45,18 @@ final class DatartEmailParserTest extends Tester\TestCase
 		Assert::same('Nabíječka (+ 1 další)', $notice?->label);
 	}
 
+	public function testMalformedHtmlCommentsDoNotHideProducts(): void
+	{
+		$eml = str_replace(
+			['text/plain', 'skladem 2 ks', 'skladem 1 ks'],
+			['text/html', 'skladem <!-Skladem REZ--> 2 ks', 'skladem <!-Skladem REZ--> 1 ks'],
+			datartEmail('confirmation'),
+		);
+		$notice = emailParser()->parse($eml);
+
+		Assert::same('Nabíječka (+ 1 další)', $notice?->label);
+	}
+
 	/** @dataProvider rejectedEmails */
 	public function testOutsidePickupScope(string $email): void
 	{
