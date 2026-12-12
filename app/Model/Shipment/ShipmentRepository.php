@@ -44,10 +44,13 @@ final class ShipmentRepository
 		return array_map($this->mapShipment(...), $rows);
 	}
 
-	public function owned(int $owner, int $id): Shipment
+	public function owned(int $owner, int $id, bool $forUpdate = false): Shipment
 	{
+		if ($forUpdate) {
+			$this->users->lock($owner);
+		}
 		$row = $this->db->fetch('SELECT s.*, ' . self::CURRENT_NOTICE . ', ' . self::CODE_MASK . '
-			FROM shipments s WHERE s.user_id = ? AND s.id = ?', $owner, $id)
+			FROM shipments s WHERE s.user_id = ? AND s.id = ?' . ($forUpdate ? ' FOR UPDATE' : ''), $owner, $id)
 			?? throw new DomainException('Zásilka nebyla nalezena.');
 		return $this->mapShipment($row);
 	}
@@ -67,6 +70,13 @@ final class ShipmentRepository
 			$row = $matches[0] ?? null;
 		}
 		return $row ? $this->mapShipment($row) : null;
+	}
+
+	public function orderReferenceExists(int $owner, string $carrier, string $order): bool
+	{
+		$this->users->lock($owner);
+		return $this->db->fetchField('SELECT id FROM shipments WHERE user_id = ? AND carrier = ? AND order_reference = ? LIMIT 1 FOR UPDATE',
+			$owner, $carrier, $order) !== null;
 	}
 
 	private function mapShipment(Row $row): Shipment

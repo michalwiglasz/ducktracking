@@ -78,7 +78,7 @@ Pokud jste ve vývojové databázi už spustili rozpracovanou migraci 006 pro Lu
 
 ## Používání
 
-1. V menu zvolte **Přidat zásilku** a vyberte dopravce nebo **Osobní odběr**. Zadejte číslo zásilky. U Alzy, DATARTu, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz může místo něj stačit číslo objednávky. Podle potřeby doplňte odesílatele, vlastní popisek, výdejní kód a odkaz na sledování. Kde to dopravce umožňuje, aplikace odkaz sestaví z reference.
+1. V menu zvolte **Přidat zásilku** a vyberte dopravce, obchod nebo **Osobní odběr**. U dopravce zadejte číslo zásilky, u obchodu nebo osobního odběru číslo objednávky. Podle potřeby doplňte odesílatele, vlastní popisek, výdejní kód a odkaz na sledování. Kde to dopravce umožňuje, aplikace odkaz sestaví z reference.
 2. Přehled odděluje zásilky k vyzvednutí, ve zpracování, zmeškané, nedávno doručené a nedávno stornované. Doručené, stornované a zmeškané zásilky zůstávají v přehledu tři dny od doručení, storna nebo konce lhůty k vyzvednutí. Starší najdete v **Archivu zásilek**. Na mobilu se detail otevře klepnutím na kartu a přehled lze obnovit tahem dolů.
 3. Detail ukazuje historii a podle dostupných údajů také místo výdeje, odhad doručení, časové okno nebo konec úložní doby. Z nabídky na kartě můžete zásilku upravit, otevřít sledování v nové kartě nebo potvrdit doručení. Potvrzení lze zrušit.
 4. Výdejní kódy jsou ve výchozím stavu skryté. V přehledu je lze odkrýt hromadně nebo u jednotlivé zásilky. Kód aplikace načte po vyžádání. U Zásilkovny lze otevřít také výdejní QR kód s čitelným kódem pod ním.

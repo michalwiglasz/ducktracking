@@ -5,6 +5,8 @@ namespace DuckTracking\Model\Carrier;
 
 final class Alza extends Carrier
 {
+	public const UsesOrderReference = true;
+
 	public function __construct()
 	{
 		parent::__construct('alza', 'Alza', ['www.alza.cz']);
@@ -19,12 +21,5 @@ final class Alza extends Carrier
 			return null;
 		}
 		return 'https://www.alza.cz/my-account/order-details-' . rawurlencode($orderReference) . '.htm';
-	}
-
-	public function validateReference(string $number, string $order): void
-	{
-		if ($number === '' && $order === '') {
-			throw new \DomainException('Vyplňte číslo zásilky nebo číslo objednávky Alzy.');
-		}
 	}
 }

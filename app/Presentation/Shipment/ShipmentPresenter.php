@@ -242,8 +242,7 @@ final class ShipmentPresenter extends BasePresenter
 		}
 		$form = $this->form();
 		$form->addSelect('carrier', 'Dopravce', $this->carriers->labels())->setRequired()->setOption('description', 'Povinné');
-		$form->addText('tracking_number', 'Číslo zásilky')->setMaxLength(100)->setOption('description', 'Povinné kromě objednávek Alzy, DATARTu, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz');
-		$form->addText('order_reference', 'Číslo objednávky')->setMaxLength(100)->setOption('description', 'U těchto obchodů lze zadat číslo objednávky místo čísla zásilky.');
+		$form->addText('reference', 'Číslo zásilky nebo objednávky')->setMaxLength(100)->setRequired()->setOption('description', 'Povinné');
 		$form->addText('sender', 'Odesílatel')->setMaxLength(255);
 		$form->addText('label', 'Vlastní popisek')->setMaxLength(255);
 		$form->addText('pin', 'Výdejní kód')->setMaxLength(128);
@@ -251,7 +250,7 @@ final class ShipmentPresenter extends BasePresenter
 		$this->addSubmitButton($form, $this->editId ? 'Uložit změny' : 'Přidat zásilku', $this->editId ? 'floppy' : 'plus-lg');
 		$form->onSuccess[] = function (Form $form, array $values): void {
 			try {
-				$id = $this->service->save((int) $this->getUser()->getId(), $this->editId, $values);
+				$id = $this->service->saveWithReference((int) $this->getUser()->getId(), $this->editId, $values);
 			} catch (DomainException $e) {
 				$form->addError($e->getMessage());
 				return;

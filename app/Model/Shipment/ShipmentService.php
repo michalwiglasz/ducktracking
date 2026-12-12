@@ -18,6 +18,27 @@ final class ShipmentService
 		private ShipmentEventService $events,
 	) {}
 
+	public function saveWithReference(int $owner, ?int $id, array $fields): int
+	{
+		return $this->db->transaction(function () use ($owner, $id, $fields): int {
+			$carrier = $this->carriers->get($fields['carrier']);
+			$shipment = $id === null ? null : $this->shipments->owned($owner, $id, forUpdate: true);
+			$sameCarrier = $shipment?->carrier->code === $carrier->code;
+			$referenceField = $sameCarrier ? $shipment->editableReferenceField() : $carrier->manualReferenceField();
+			$references = [
+				'tracking_number' => $sameCarrier ? ($shipment->trackingNumber ?? '') : '',
+				'order_reference' => $sameCarrier ? ($shipment->orderReference ?? '') : '',
+			];
+			$reference = trim($fields['reference']);
+			if ($referenceField === 'order_reference' && (!$sameCarrier || $reference !== $shipment->orderReference)
+				&& $this->shipments->orderReferenceExists($owner, $carrier->code, $reference)) {
+				throw new DomainException('Tuto objednávku již evidujete.');
+			}
+			$references[$referenceField] = $reference;
+			return $this->save($owner, $id, $references + $fields);
+		});
+	}
+
 	public function save(int $owner, ?int $id, array $fields): int
 	{
 		$carrier = $this->carriers->get($fields['carrier']);

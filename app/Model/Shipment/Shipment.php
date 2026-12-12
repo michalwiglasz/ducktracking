@@ -72,8 +72,19 @@ final readonly class Shipment
 
 	public function getFormDefaults(): array
 	{
-		return ['carrier' => $this->carrier->code, 'tracking_number' => $this->trackingNumber,
-			'order_reference' => $this->orderReference, 'label' => $this->label, 'sender' => $this->sender,
+		$reference = $this->editableReferenceField() === 'order_reference' ? $this->orderReference : $this->trackingNumber;
+		return ['carrier' => $this->carrier->code, 'reference' => $reference, 'label' => $this->label, 'sender' => $this->sender,
 			'tracking_url' => $this->trackingUrl];
+	}
+
+	public function editableReferenceField(): string
+	{
+		if ($this->orderReference === null) {
+			return 'tracking_number';
+		}
+		if ($this->trackingNumber === null) {
+			return 'order_reference';
+		}
+		return $this->carrier->manualReferenceField();
 	}
 }

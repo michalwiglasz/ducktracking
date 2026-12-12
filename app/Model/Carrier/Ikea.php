@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 final class Ikea extends Carrier
 {
+	public const UsesOrderReference = true;
 	public const UsesPickupWindow = true;
 
 	public function __construct()
@@ -12,12 +13,6 @@ final class Ikea extends Carrier
 		parent::__construct('ikea', 'IKEA', ['order.ikea.com', 'www.ikea.com']);
 	}
 
-	public function validateReference(string $number, string $order): void
-	{
-		if ($number === '' && $order === '') {
-			throw new \DomainException('Vyplňte číslo objednávky IKEA nebo číslo zásilky.');
-		}
-	}
 
 	public function trackingUrl(?string $provided, ?string $number, ?string $orderReference = null): ?string
 	{

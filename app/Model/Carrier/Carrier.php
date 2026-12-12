@@ -9,6 +9,7 @@ abstract class Carrier
 {
 	public const SupportsPickupQrCode = false;
 	public const UsesPickupWindow = false;
+	public const UsesOrderReference = false;
 
 	/** @param list<string> $trackingHosts */
 	protected function __construct(
@@ -41,9 +42,14 @@ abstract class Carrier
 
 	public function validateReference(string $number, string $order): void
 	{
-		if ($number === '') {
-			throw new DomainException('Vyplňte číslo zásilky.');
+		if ($number === '' && (!static::UsesOrderReference || $order === '')) {
+			throw new DomainException(static::UsesOrderReference ? 'Vyplňte číslo objednávky.' : 'Vyplňte číslo zásilky.');
 		}
+	}
+
+	final public function manualReferenceField(): string
+	{
+		return static::UsesOrderReference ? 'order_reference' : 'tracking_number';
 	}
 
 	final public function validateTrackingUrl(string $url): void

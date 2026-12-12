@@ -62,19 +62,24 @@ final class ShipmentsTest extends HttpTestCase
 			Assert::contains($class, $addPage, 'Bootstrap vykreslení formuláře: ' . $class);
 		}
 		Assert::same(200, $status);
-		Assert::contains('Povinné kromě objednávek Alzy, DATARTu, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz', $addPage);
+		Assert::contains('Číslo zásilky nebo objednávky', $addPage);
+		Assert::contains('name="reference"', $addPage);
+		Assert::notContains('name="tracking_number"', $addPage);
+		Assert::notContains('name="order_reference"', $addPage);
 	}
 
 
 	public function testCreateShipment(): void
 	{
 		$this->browser->login($this->accounts);
-		$fields = shipmentFields();
-		[$status] = $this->browser->request(array_replace($fields, [
+		[$status] = $this->browser->request([
 			'_do' => 'shipment-submit', 'submit' => 'Přidat zásilku', 'carrier' => 'ppl',
-			'tracking_number' => '001122', 'order_reference' => '', 'tracking_url' => '', 'label' => 'Balík z formuláře',
-		]), '/shipments/add');
+			'reference' => '00 1122', 'pin' => '001234', 'label' => 'Balík z formuláře',
+		], '/shipments/add');
 		Assert::same(303, $status, 'Vložení přes web selhalo.');
+		$shipment = $this->shipments->overview($this->owner)[0];
+		Assert::same('001122', $shipment->trackingNumber);
+		Assert::null($shipment->orderReference);
 		[, $page] = $this->browser->request();
 		Assert::contains('data-bs-toggle="dropdown"', $page);
 		Assert::notContains('001234', $page);
@@ -127,24 +132,61 @@ final class ShipmentsTest extends HttpTestCase
 			[$status] = $this->browser->request(null, $url);
 			Assert::same(404, $status, 'Izolace vlastníka na stránce ' . $url);
 		}
+		[$status] = $this->browser->request(['_do' => 'shipment-submit', 'carrier' => 'alza', 'reference' => '000042'], $foreign . '/edit');
+		Assert::same(404, $status);
 	}
 
 
 	public function testEditShipment(): void
 	{
 		$this->browser->login($this->accounts);
-		$fields = shipmentFields();
 		$active = $this->shipments->owned($this->owner, $this->service->save($this->owner, null, pplShipmentFields()));
 		$detail = '/shipments/' . $active->id;
 		$edit = $detail . '/edit';
 		[, $page] = $this->browser->request(null, $edit);
 		Assert::contains('value="001122"', $page, 'Předvyplnění úpravy zásilky.');
-		[$status] = $this->browser->request(array_replace($fields, [
-			'_do' => 'shipment-submit', 'carrier' => 'ppl', 'tracking_number' => '001122',
-			'order_reference' => '', 'tracking_url' => '', 'pin' => '', 'label' => 'Upraveno z formuláře',
-		]), $edit);
+		[$status] = $this->browser->request([
+			'_do' => 'shipment-submit', 'carrier' => 'ppl', 'reference' => '001122', 'label' => 'Upraveno z formuláře',
+		], $edit);
 		Assert::same(303, $status);
 		Assert::same('Upraveno z formuláře', $this->shipments->owned($this->owner, $active->id)->label);
+	}
+
+
+	public function testStorePickupSavesOrderNumber(): void
+	{
+		$this->browser->login($this->accounts);
+		[$status] = $this->browser->request(['_do' => 'shipment-submit', 'carrier' => 'datart', 'reference' => '000042'], '/shipments/add');
+		Assert::same(303, $status);
+		$shipment = $this->shipments->overview($this->owner)[0];
+		Assert::same('000042', $shipment->orderReference);
+		Assert::null($shipment->trackingNumber);
+	}
+
+
+	public function testDuplicateOrderNumber(): void
+	{
+		$this->browser->login($this->accounts);
+		$this->service->save($this->owner, null, array_replace(shipmentFields(), ['order_reference' => '000042']));
+		[$status, $page] = $this->browser->request(['_do' => 'shipment-submit', 'carrier' => 'alza', 'reference' => '000042'], '/shipments/add');
+		Assert::same(200, $status);
+		Assert::contains('Tuto objednávku již evidujete.', $page);
+		Assert::count(1, $this->shipments->overview($this->owner));
+	}
+
+
+	public function testEditKeepsSecondaryReference(): void
+	{
+		$this->browser->login($this->accounts);
+		$id = $this->service->save($this->owner, null, array_replace(shipmentFields(), ['tracking_number' => 'TEST-PARCEL', 'order_reference' => '000042']));
+		$edit = '/shipments/' . $id . '/edit';
+		[, $page] = $this->browser->request(null, $edit);
+		Assert::contains('value="000042"', $page);
+		[$status] = $this->browser->request(['_do' => 'shipment-submit', 'carrier' => 'alza', 'reference' => '000043'], $edit);
+		Assert::same(303, $status);
+		$shipment = $this->shipments->owned($this->owner, $id);
+		Assert::same('000043', $shipment->orderReference);
+		Assert::same('TEST-PARCEL', $shipment->trackingNumber);
 	}
 }
 
