@@ -13,6 +13,18 @@ final class EmailParser
 	) {
 	}
 
+	/** @return list<string> */
+	public function supportedSenders(): array
+	{
+		$addresses = [];
+		foreach ($this->parsers as $parser) {
+			array_push($addresses, ...$parser->supportedSenders());
+		}
+		$addresses = array_unique($addresses);
+		sort($addresses, SORT_STRING);
+		return $addresses;
+	}
+
 	public function parse(string $eml): ?ShipmentNotice
 	{
 		$message = $this->decoder->decode($eml);

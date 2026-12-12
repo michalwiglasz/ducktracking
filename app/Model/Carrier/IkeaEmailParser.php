@@ -7,20 +7,28 @@ use DateTimeZone;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class IkeaEmailParser implements CarrierEmailParser
+final class IkeaEmailParser extends CarrierEmailParser
 {
+	private const OrderSender = 'do-not-reply@ikea.com';
+	private const PickupSender = 'information@cm.order.email.ikea.com';
+
 	public function __construct(private Ikea $carrier) {}
 
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from === 'do-not-reply@ikea.com') {
+		return [self::OrderSender, self::PickupSender];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
+		if ($message->from === self::OrderSender) {
 			return match ($message->subject) {
 				'Potvrzení objednávky' => $this->confirmation($message),
 				'Užíváte si své pohodlí?' => $this->collected($message),
 				default => null,
 			};
 		}
-		if ($message->from === 'information@cm.order.email.ikea.com'
+		if ($message->from === self::PickupSender
 			&& preg_match('/^Vaš[ae] objednávka (\d{10}) je připravena k vyzvednutí$/iuD', $message->subject, $match)) {
 			return $this->ready($message, $match[1]);
 		}

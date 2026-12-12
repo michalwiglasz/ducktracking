@@ -7,14 +7,18 @@ use DateTimeZone;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class VaseKrmivoEmailParser implements CarrierEmailParser
+final class VaseKrmivoEmailParser extends CarrierEmailParser
 {
 	public function __construct(private VaseKrmivo $carrier) {}
 
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from !== 'info@vase-krmivo.cz'
-			|| !preg_match('/^(Potvrzení|Stav) Vaší objednávky na www\.vase-krmivo\.cz, číslo: (\d{1,100})$/iuD', $message->subject, $subject)) {
+		return ['info@vase-krmivo.cz'];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
+		if (!preg_match('/^(Potvrzení|Stav) Vaší objednávky na www\.vase-krmivo\.cz, číslo: (\d{1,100})$/iuD', $message->subject, $subject)) {
 			return null;
 		}
 		$order = $message->field('/(?:Číslo Vaší objednávky je|k Vaší objednávce|Vaše objednávka)\s+(\d+)\b/iu');

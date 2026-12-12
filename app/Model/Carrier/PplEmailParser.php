@@ -8,15 +8,17 @@ use DateTimeZone;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class PplEmailParser implements CarrierEmailParser
+final class PplEmailParser extends CarrierEmailParser
 {
 	public function __construct(private Ppl $carrier) {}
 
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from !== 'support@ppl.cz') {
-			return null;
-		}
+		return ['support@ppl.cz'];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
 		$subject = preg_replace('/^ppl\s*[–—-]\s*/u', '', mb_strtolower($message->subject));
 		$phase = match ($subject) {
 			'převzali jsme vaši zásilku' => [ShipmentStatus::Shipped, 'shipped'],

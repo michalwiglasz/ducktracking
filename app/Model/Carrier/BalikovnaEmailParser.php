@@ -6,15 +6,17 @@ namespace DuckTracking\Model\Carrier;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class BalikovnaEmailParser implements CarrierEmailParser
+final class BalikovnaEmailParser extends CarrierEmailParser
 {
 	public function __construct(private Balikovna $carrier) {}
 
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from !== 'balikovna@balikovna.cz') {
-			return null;
-		}
+		return ['balikovna@balikovna.cz'];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
 		$number = $message->field('/Číslo balíku: ([A-Z]{2}\d+[A-Z])\b/u');
 		if (!$number) {
 			return null;

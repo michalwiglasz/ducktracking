@@ -6,17 +6,19 @@ namespace DuckTracking\Model\Carrier;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class ZasilkovnaEmailParser implements CarrierEmailParser
+final class ZasilkovnaEmailParser extends CarrierEmailParser
 {
 	private const MONTHS = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
 
 	public function __construct(private Zasilkovna $carrier) {}
 
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from !== 'noreply@zasilkovna.cz') {
-			return null;
-		}
+		return ['noreply@zasilkovna.cz'];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
 		$kind = match ($message->subject) {
 			'Převzali jsme zásilku', 'Zásilka byla převzata' => 'shipped',
 			'Zásilka je připravena k výdeji', 'Vaše zásilka je připravena k vyzvednutí' => 'ready_for_pickup',

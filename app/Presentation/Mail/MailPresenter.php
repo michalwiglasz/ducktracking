@@ -5,6 +5,7 @@ namespace DuckTracking\Presentation\Mail;
 
 use DateTimeZone;
 use DomainException;
+use DuckTracking\Model\Email\EmailParser;
 use DuckTracking\Model\Email\Inbound\ImportedMessageService;
 use DuckTracking\Model\Email\Inbound\ImapImportRunner;
 use DuckTracking\Model\Email\Inbound\MailboxService;
@@ -15,9 +16,13 @@ use Nette\Utils\Paginator;
 
 final class MailPresenter extends BasePresenter
 {
-	public function __construct(private AllowedForwarderService $forwarders, private MailboxService $mailboxes, private ImapImportRunner $runner, private ImportedMessageService $import)
-	{
-	}
+	public function __construct(
+		private AllowedForwarderService $forwarders,
+		private MailboxService $mailboxes,
+		private ImapImportRunner $runner,
+		private ImportedMessageService $import,
+		private EmailParser $emailParser,
+	) {}
 
 
 	protected function startup(): void
@@ -33,7 +38,8 @@ final class MailPresenter extends BasePresenter
 	{
 		$owner = (int) $this->getUser()->getId();
 		$this->template->mailboxes = $this->mailboxes->forOwner($owner);
-		$this->template->addresses = $this->forwarders->addresses((int) $this->getUser()->getId());
+		$this->template->addresses = $this->forwarders->addresses($owner);
+		$this->template->noticeSenders = $this->emailParser->supportedSenders();
 	}
 
 

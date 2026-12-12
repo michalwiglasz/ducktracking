@@ -265,7 +265,16 @@ try {
 	$forwarders = $container->getByType(DuckTracking\Model\Email\Inbound\AllowedForwarderService::class);
 	$forwarder = 'test@example.org';
 	$forwarders->add($b, $forwarder);
-	check(!str_contains($request(null, '/mail')[1], $forwarder), 'Seznam přeposílatelů je soukromý.');
+	[, $mailPage] = $request(null, '/mail');
+	$senders = $container->getByType(DuckTracking\Model\Email\EmailParser::class)->supportedSenders();
+	check(in_array('objednavky@martinus.cz', $senders, true) && in_array('do-not-reply@ikea.com', $senders, true)
+		&& in_array('information@cm.order.email.ikea.com', $senders, true), 'Seznam obsahuje odesílatele Martinusu a obě adresy IKEA.');
+	$mailDocument = new DOMDocument;
+	$mailDocument->loadHTML($mailPage, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+	$listed = (new DOMXPath($mailDocument))->query('//ul[@aria-labelledby="notice-senders"]/li');
+	check(array_map(static fn(DOMNode $item) => trim($item->textContent), iterator_to_array($listed)) === $senders,
+		'Veřejný seznam adres se shoduje s registrovanými parsery.');
+	check(!str_contains($mailPage, $forwarder), 'Seznam přeposílatelů je soukromý.');
 	$form = ['_do' => 'forwarder-submit', 'address' => 'test@EXAMPLE.ORG'];
 	check(str_contains($request($form, '/mail', 'cross-site')[0], '403'), 'Přidání adresy ověřuje CSRF.');
 	foreach ([1, 2] as $attempt) {

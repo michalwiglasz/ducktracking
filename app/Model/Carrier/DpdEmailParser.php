@@ -6,15 +6,17 @@ namespace DuckTracking\Model\Carrier;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class DpdEmailParser implements CarrierEmailParser
+final class DpdEmailParser extends CarrierEmailParser
 {
 	public function __construct(private Dpd $carrier) {}
 
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from !== 'noreply@dpd.cz') {
-			return null;
-		}
+		return ['noreply@dpd.cz'];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
 		$kind = match (mb_strtolower($message->subject)) {
 			'váš balíček dpd už je na cestě', 'váš balíček už vezeme do výdejního boxu' => 'in_transit',
 			'dnes vám doručíme balíček' => 'out_for_delivery',

@@ -6,12 +6,16 @@ namespace DuckTracking\Model\Carrier;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class AlzaEmailParser implements CarrierEmailParser
+final class AlzaEmailParser extends CarrierEmailParser
 {
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from !== 'sluzebnicek@alza.cz'
-			|| !preg_match('/^(Už to chystáme\. \/ Obj\. č\.|Informace o zpoždění objednávky č\.|Připraveno v AlzaBoxu \/ Obj\. č\.) (\d+)$/uD', $message->subject, $subject)) {
+		return ['sluzebnicek@alza.cz'];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
+		if (!preg_match('/^(Už to chystáme\. \/ Obj\. č\.|Informace o zpoždění objednávky č\.|Připraveno v AlzaBoxu \/ Obj\. č\.) (\d+)$/uD', $message->subject, $subject)) {
 			return null;
 		}
 		$order = $message->field('/\bobjednávk[au] (\d+)\b/iu');

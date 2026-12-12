@@ -6,15 +6,17 @@ namespace DuckTracking\Model\Carrier;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class GlsEmailParser implements CarrierEmailParser
+final class GlsEmailParser extends CarrierEmailParser
 {
 	public function __construct(private Gls $carrier) {}
 
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from !== 'noreply@gls-czech.com') {
-			return null;
-		}
+		return ['noreply@gls-czech.com'];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
 		$status = match (true) {
 			(bool) preg_match('/^GLS - Převzali jsme váš balík od (.+)$/iuD', $message->subject, $shop) => ShipmentStatus::Shipped,
 			(bool) preg_match('/^GLS - Váš balík od (.+) je připraven k vyzvednutí$/iuD', $message->subject, $shop) => ShipmentStatus::ReadyForPickup,

@@ -7,15 +7,17 @@ use DateTimeImmutable;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
 
-final class MartinusEmailParser implements CarrierEmailParser
+final class MartinusEmailParser extends CarrierEmailParser
 {
 	public function __construct(private Martinus $carrier) {}
 
-	public function parse(EmailMessage $message): ?ShipmentNotice
+	public function supportedSenders(): array
 	{
-		if ($message->from !== 'objednavky@martinus.cz') {
-			return null;
-		}
+		return ['objednavky@martinus.cz'];
+	}
+
+	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
+	{
 		$kind = match (true) {
 			(bool) preg_match('/^potvrzení objednávky č\.\s*(\d+)$/iuD', $message->subject, $subjectMatch) => 'confirmation',
 			(bool) preg_match('/^zpráva k vaší objednávce č\.\s*(\d+)$/iuD', $message->subject, $subjectMatch) => 'message',
