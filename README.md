@@ -12,11 +12,11 @@ Projekt připravíte těmito příkazy z jeho kořene.
 
 ```sh
 composer install
-cp config/local.example.neon config/local.neon
+cp config/local.example.neon config-local.neon
 php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
 ```
 
-Výsledek posledního příkazu vložte do `secretKeyBase64` v `config/local.neon`. Ostatní parametry pro Docker převezměte z tohoto příkladu.
+Výsledek posledního příkazu vložte do `secretKeyBase64` v `config-local.neon`. Ostatní parametry pro Docker převezměte z tohoto příkladu.
 
 ```neon
 parameters:
@@ -42,11 +42,11 @@ Vytvořte účet podle návodu níže a přihlaste se na [http://127.0.0.1:8083/
 1. Připravte MariaDB a v prázdné databázi importujte soubory z [migrations](migrations) ve vzestupném pořadí od `001_initial.sql`, například přes phpMyAdmin.
 2. Sestavte závislosti příkazem `composer install --no-dev --optimize-autoloader`. Pokud na hostingu nemáte Composer, spusťte jej lokálně a nahrajte aplikaci včetně adresáře `vendor/`. Použijte závislosti z `composer.lock`.
 3. Nastavte veřejný kořen webu na `www/` a zapněte HTTPS. Na Apache je potřeba `mod_rewrite` a povolení pravidel z `www/.htaccess`, aby fungovaly například cesty `/mail` a `/shipments/import`.
-4. Vytvořte `config/local.neon` podle [vzoru](config/local.example.neon). Nastavte `development: false`, vyplňte DSN, databázového uživatele a heslo podle údajů hostingu a vygenerujte si `secretKeyBase64` stejným příkazem jako výše. Pro příjem EML nastavte limit PHP pro nahrávání alespoň na 2 MiB a limit velikosti POST o něco výš.
-5. Ověřte, že PHP může zapisovat do pracovního adresáře a do `var/log`. Vlastní cesty lze nastavit v `config/local.neon` pomocí `tempDir` a `logDir`. Uložte je mimo veřejný adresář stejně jako aplikační kód a konfiguraci.
+4. Vytvořte `config-local.neon` podle [vzoru](config/local.example.neon). Nastavte `development: false`, vyplňte DSN, databázového uživatele a heslo podle údajů hostingu a vygenerujte si `secretKeyBase64` stejným příkazem jako výše. Pro příjem EML nastavte limit PHP pro nahrávání alespoň na 2 MiB a limit velikosti POST o něco výš.
+5. Ověřte, že PHP může zapisovat do pracovního adresáře a do `var/log`. Vlastní cesty lze nastavit v `config-local.neon` pomocí `tempDir` a `logDir`. Uložte je mimo veřejný adresář stejně jako aplikační kód a konfiguraci.
 6. Vytvořte účet a podle potřeby nastavte [příjem pošty](#automatický-import-přes-imap) a [URL cron](#plánování-přes-url-cron).
 
-Web i CLI čtou konfiguraci z `config/local.neon`. Git tento soubor ignoruje. Bezpečně zálohujte databázi i původní `secretKeyBase64`. Po výměně klíče aplikace nepřečte dříve uložené výdejní kódy a nastavení IMAP schránek.
+Web i CLI čtou konfiguraci z `config-local.neon`. Git tento soubor ignoruje. Existující instalace mohou používat původní `config/local.neon`, dokud nevytvoříte nový soubor. Bezpečně zálohujte databázi i původní `secretKeyBase64`. Po výměně klíče aplikace nepřečte dříve uložené výdejní kódy a nastavení IMAP schránek.
 
 ### Vytvoření účtu
 
@@ -81,7 +81,7 @@ Pokud jste ve vývojové databázi už spustili rozpracovanou migraci 006 pro Lu
 1. V menu zvolte **Přidat zásilku** a vyberte dopravce, obchod nebo **Osobní odběr**. U dopravce zadejte číslo zásilky, u obchodu nebo osobního odběru číslo objednávky. Podle potřeby doplňte odesílatele, vlastní popisek, výdejní kód a odkaz na sledování. Kde to dopravce umožňuje, aplikace odkaz sestaví z reference.
 2. Přehled odděluje zásilky k vyzvednutí, ve zpracování, zmeškané, nedávno doručené a nedávno stornované. Doručené, stornované a zmeškané zásilky zůstávají v přehledu tři dny od doručení, storna nebo konce lhůty k vyzvednutí. Starší najdete v **Archivu zásilek**. Na mobilu se detail otevře klepnutím na kartu a přehled lze obnovit tahem dolů.
 3. Detail ukazuje historii a podle dostupných údajů také místo výdeje, odhad doručení, časové okno nebo konec úložní doby. Z nabídky na kartě můžete zásilku upravit, otevřít sledování v nové kartě nebo potvrdit doručení. Potvrzení lze zrušit.
-4. Výdejní kódy jsou ve výchozím stavu skryté. V přehledu je lze odkrýt hromadně nebo u jednotlivé zásilky. Kód aplikace načte po vyžádání. U Zásilkovny lze otevřít také výdejní QR kód s čitelným kódem pod ním.
+4. Výdejní kódy jsou ve výchozím stavu skryté. V přehledu je lze odkrýt hromadně nebo u jednotlivé zásilky. Kód aplikace načte po vyžádání. QR kód Zásilkovny obsahuje výdejní kód. U připravené objednávky Luxoru obsahuje číslo objednávky.
 
 ### Ruční import e-mailu
 
@@ -98,7 +98,7 @@ Použijte původní avízo nebo přeposlanou zprávu, ve které zůstalo původn
 | Balíkovna | Převzetí, rozvoz, uložení a doručení | Ano |
 | DPD | Přeprava, rozvoz a uložení | |
 | GLS | Převzetí, uložení a doručení | |
-| Alza | Vlastní dodání Alzy do AlzaBoxu | |
+| Alza | Vlastní dodání Alzy do AlzaBoxu a storno již evidované objednávky | |
 | DATART | Osobní odběr na prodejně včetně RYCHLARTu | |
 | IKEA | Osobní odběr v obchodě nebo vlastním výdejním místě IKEA | |
 | Luxor | Osobní odběr na prodejně. Daňový doklad uzavírá již evidovanou objednávku. | |
@@ -137,7 +137,7 @@ Při chybě připojení ověřte, že webové PHP na hostingu dosáhne na IMAP s
 
 ## Plánování přes URL cron
 
-Do `config/local.neon` nastavte samostatné tokeny `imapCronToken` a `trackingCronToken` pro úlohy, které chcete zapnout. Pro každý token spusťte samostatně `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Prázdný token příslušnou URL vypne. S tokeny zacházejte jako s hesly.
+Do `config-local.neon` nastavte samostatné tokeny `imapCronToken` a `trackingCronToken` pro úlohy, které chcete zapnout. Pro každý token spusťte samostatně `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Prázdný token příslušnou URL vypne. S tokeny zacházejte jako s hesly.
 
 Ve webovém plánovači hostingu nastavte pro každou zapnutou úlohu vlastní HTTPS požadavek **GET**.
 

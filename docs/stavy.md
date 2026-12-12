@@ -10,7 +10,7 @@ Stav popisuje poslední doloženou fázi jedné zásilky. Výchozí mapování v
 | in_transit | Na cestě | DPD oznamuje přepravu nebo cestu do boxu. Sem patří i avízo o dnešním rozvozu od PPL či Balíkovny. |
 | ready_for_pickup | K vyzvednutí | Výslovná výzva nebo připomínka dosud uložené zásilky od kterékoli ze šesti služeb. Zobrazit známé místo a lhůtu. |
 | delivered | Doručeno / vyzvednuto | Potvrzení převzetí příjemcem od GLS nebo Balíkovny, případně ruční potvrzení vlastníka. Konečný stav. |
-| cancelled | Stornováno | Potvrzení o stornu již evidované objednávky s osobním odběrem u DATARTu. Konečný stav. |
+| cancelled | Stornováno | Potvrzení o stornu již evidované objednávky Alzy nebo DATARTu. Konečný stav. |
 
 ## Přechody
 

@@ -37,10 +37,16 @@ final readonly class ShipmentNotice
 		unset($identity['label'], $identity['requiresExistingShipment']);
 		// Keep the identity of notices already imported before working-day deadlines were supported.
 		unset($identity['pickupWorkingDays']);
-		// Store-operated pickup used a null sender in the original event keys.
-		if (in_array($this->carrier, ['alza', 'ikea'], true)) {
-			$identity['sender'] = null;
-		}
+		// Keep the event keys from before store pickup parsers stopped filling sender.
+		$identity['sender'] = match ($this->carrier) {
+			'alza', 'ikea' => null,
+			'datart' => $this->sender ?? 'DATART',
+			'luxor' => $this->sender ?? 'Luxor',
+			'martinus' => $this->sender ?? 'Martinus.cz',
+			'penerini' => $this->sender ?? 'Penerini',
+			'vase-krmivo' => $this->sender ?? 'Vaše-krmivo.cz',
+			default => $this->sender,
+		};
 		foreach (['orderReference', 'estimatedDeliveryAt'] as $optional) {
 			if ($identity[$optional] === null) {
 				unset($identity[$optional]);

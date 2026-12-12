@@ -164,25 +164,25 @@ final class ShipmentPresenter extends BasePresenter
 		$this->requirePost();
 		$shipment = $this->owned($id);
 		if (!$shipment->carrier->pickupQrCodeAvailable($shipment)) {
-			$this->error("code not available");
+			$this->error('Výdejní QR kód není k dispozici.');
 		}
 
 		if ($shipment->carrier::PickupQrCodeNeedsPickupCode) {
 			try {
 				$code = $this->codes->reveal((int) $this->getUser()->getId(), $id);
 			} catch (DomainException) {
-				$this->error("code not revealed");
+				$this->error('Výdejní QR kód není k dispozici.');
 			}
 		} else {
 			$code = null;
 		}
 		$contents = $shipment->carrier->pickupQrCodeContents($shipment, $code);
 		if ($contents === null || $contents === '') {
-			$this->error("qr not returned");
+			$this->error('Výdejní QR kód není k dispozici.');
 		}
 
 		$this->sendJson([
-			'code' => $code,
+			'code' => $code ?? $contents,
 			'image' => $this->qr->render($contents, $shipment->carrier::PickupQrCodeErrorCorrectionLevel),
 		]);
 	}

@@ -31,13 +31,12 @@ final class AlzaImportTest extends HttpTestCase
 	public function testOrderAndDuplicate(): void
 	{
 		$order = $this->shipments->owned($this->owner, $this->orderId);
-		Assert::same('Alza.cz', $order->sender);
+		Assert::null($order->sender);
 		Assert::same('Testovací výrobek (+ 1 další)', $order->label);
 		Assert::null($order->trackingNumber);
-		$this->db->prepare('UPDATE shipments SET sender=NULL WHERE user_id=? AND id=?')->execute([$this->owner, $this->orderId]);
 		$this->browser->upload($this->newOrder);
 		Assert::count(1, $this->events->history($this->owner, $this->orderId));
-		Assert::same('Alza.cz', $this->shipments->owned($this->owner, $this->orderId)->sender);
+		Assert::null($this->shipments->owned($this->owner, $this->orderId)->sender);
 	}
 
 
@@ -77,11 +76,38 @@ final class AlzaImportTest extends HttpTestCase
 	}
 
 
-	private function orderMail(string $subject, string $body, int $day): string
+	public function testCancellationClosesExistingAlzaOrder(): void
+	{
+		$ready = $this->orderMail('Připraveno v AlzaBoxu / Obj. č. 000456',
+			'<p>Kód pro vyzvednutí:</p><b>001234</b><p>K vyzvednutí do: 3. 1. 2099 18:00</p>', 2);
+		$this->browser->upload($ready);
+		Assert::same('001234', $this->codes->reveal($this->owner, $this->orderId));
+
+		$cancellation = $this->orderMail('Zrušení objednávky 000456',
+			'<p>000456 Potvrzujeme zrušení objednávky</p><p>Dobrý den, potvrzujeme, že je objednávka zrušena.</p>', 3);
+		Assert::same(303, $this->browser->upload($cancellation)[0]);
+		Assert::same('cancelled', $this->shipments->owned($this->owner, $this->orderId)->status->value);
+		Assert::null($this->shipments->owned($this->owner, $this->orderId)->codeMask);
+		Assert::contains('Toto avízo už je', $this->browser->upload($cancellation)[1]);
+		Assert::count(3, $this->events->history($this->owner, $this->orderId));
+	}
+
+
+	public function testCancellationNeedsUniqueExistingOrder(): void
+	{
+		$cancellation = $this->orderMail('Objednávka 000456 byla zrušena', 'Objednávka 000456 byla zrušena, jelikož nebyla vyzvednuta v termínu.', 3);
+		$unmatched = $this->orderMail('Objednávka 000457 byla zrušena', 'Objednávka 000457 byla zrušena.', 3, '000457');
+		Assert::contains('pouze k již evidované objednávce', $this->browser->upload($unmatched)[1]);
+		$this->service->save($this->owner, null, array_replace(shipmentFields(), ['order_reference' => '000456', 'tracking_number' => 'TEST-SPLIT']));
+		Assert::contains('více zásilek', $this->browser->upload($cancellation)[1]);
+	}
+
+
+	private function orderMail(string $subject, string $body, int $day, string $order = '000456'): string
 	{
 		return "From: sluzebnicek@alza.cz\r\nDate: $day Jan 2027 10:00:00 +0000\r\n"
 			. 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n"
-			. "<p>Objednávka 000456 Doprava - AlzaBox</p>$body";
+			. "<p>Objednávka $order Doprava - AlzaBox</p>$body";
 	}
 }
 

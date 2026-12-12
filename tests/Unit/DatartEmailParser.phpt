@@ -18,7 +18,7 @@ final class DatartEmailParserTest extends Tester\TestCase
 		$notice = emailParser()->parse($raw);
 
 		Assert::same('datart', $notice?->carrier);
-		Assert::same('DATART', $notice->sender);
+		Assert::null($notice->sender);
 		Assert::same('000042', $notice->orderReference);
 		Assert::same('Brno - Test - DATART', $notice->pickupName);
 		Assert::same('preparing', $notice->status?->value);
@@ -34,6 +34,15 @@ final class DatartEmailParserTest extends Tester\TestCase
 		Assert::same('0042', $notice->pickupCode);
 		Assert::same('Testovací 1 602 00 Brno', $notice->pickupAddress);
 		Assert::same('2027-01-06 22:59:59', $notice->pickupUntil?->format('Y-m-d H:i:s'));
+	}
+
+	public function testDuplicateProductTableCountsEachProductOnce(): void
+	{
+		$eml = datartEmail('ready');
+		$start = strpos($eml, 'Název produktu Počet kusů Cena');
+		$notice = emailParser()->parse($eml . ' ' . substr($eml, $start));
+
+		Assert::same('Nabíječka (+ 1 další)', $notice?->label);
 	}
 
 	/** @dataProvider rejectedEmails */

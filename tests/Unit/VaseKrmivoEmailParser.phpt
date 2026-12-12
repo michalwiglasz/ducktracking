@@ -16,7 +16,7 @@ test('Potvrzení odběru na prodejně', function () use ($shop, $confirm, $body)
 	$parser = emailParser();
 	$notice = $parser->parse(message($shop, $confirm, $body));
 	Assert::same('registered', $notice?->status->value);
-	Assert::same('Vaše-krmivo.cz', $notice->sender);
+	Assert::null($notice->sender);
 	Assert::same('Prodejna Test', $notice->pickupName);
 	Assert::same('000000042', $notice->orderReference);
 	Assert::same('Testovací krmivo', $notice->label);

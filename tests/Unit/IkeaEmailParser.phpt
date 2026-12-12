@@ -17,7 +17,7 @@ $notifier = 'information@cm.order.email.ikea.com';
 test('Potvrzení osobního odběru ve skladu', function () use ($ikea, $confirm): void {
 	$parser = emailParser();
 	$notice = $parser->parse(message($ikea, 'Potvrzení objednávky', $confirm));
-	Assert::same('IKEA', $notice?->sender);
+	Assert::null($notice?->sender);
 	Assert::same('0000000042', $notice->orderReference);
 	Assert::same('TEST police', $notice->label);
 	Assert::same('preparing', $notice->status->value);
@@ -42,7 +42,7 @@ test('Nejednoznačná objednávka nebo adresa', function () use ($ikea, $confirm
 test('Výzva obsahuje časové okno a lhůtu bez PINu', function () use ($notifier, $readySubject, $ready): void {
 	$parser = emailParser();
 	$notice = $parser->parse(message($notifier, $readySubject, $ready));
-	Assert::same('IKEA', $notice?->sender);
+	Assert::null($notice?->sender);
 	Assert::same('ready_for_pickup', $notice->status->value);
 	Assert::same('2027-01-03 22:59:59', $notice->pickupUntil?->format('Y-m-d H:i:s'));
 	Assert::same('09:00', $notice->deliveryWindowStart?->format('H:i'));
@@ -59,7 +59,7 @@ test('Skutečné převzetí v obchodním domě', function () use ($ikea): void {
 	$parser = emailParser();
 	$collected = 'Vaše objednávka 0000000042 byla vyzvednuta dne pátek, 1.ledna 2027 v 11:15. Výdejní místo - obchodní dům - 123 Stav dopravy: Vyzvednuto Zákazníkem';
 	$notice = $parser->parse(message($ikea, 'Užíváte si své pohodlí?', $collected));
-	Assert::same('IKEA', $notice?->sender);
+	Assert::null($notice?->sender);
 	Assert::same('delivered', $notice->status->value);
 	Assert::same('2027-01-01 10:15', $notice->sentAt?->format('Y-m-d H:i'));
 	Assert::null($parser->parse(message($ikea, 'Užíváte si své pohodlí?', str_replace('Výdejní místo - obchodní dům', 'Výdejní box', $collected))), 'IKEA převzetí v externím boxu');

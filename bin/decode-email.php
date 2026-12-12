@@ -8,12 +8,12 @@ use DuckTracking\Model\Email\UrlCleaner;
 require dirname(__DIR__) . '/vendor/autoload.php';
 $container = Bootstrap::boot();
 $message = $container->getByType(EmailDecoder::class)->decode(stream_get_contents(STDIN));
-$message = $container->getByType(UrlCleaner::class)->cleanMessage($message);
 if (!$message) {
 	fwrite(STDERR, "Neznámá šablona nebo nejednoznačná zásilka.\n");
 	exit(1);
 }
-printf("%s | %s | %s\n", $message->from, $message->subject, $message->sentAt->format('Y-m-d H:i:s'));
+$message = $container->getByType(UrlCleaner::class)->cleanMessage($message);
+printf("%s | %s | %s\n", $message->from, $message->subject, $message->sentAt?->format('Y-m-d H:i:s') ?? 'datum chybí');
 printf("--- text ---\n");
 printf("%s\n", $message->text);
 printf("--- links ---\n");

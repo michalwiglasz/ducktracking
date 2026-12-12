@@ -20,6 +20,17 @@ final class AlzaEmailParser extends CarrierEmailParser
 
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
+		if (preg_match('~^Objednávka (\d{1,100}) byla zrušena$~iuD', $message->subject, $subject)) {
+			$order = $message->field('~\bobjednávka (\d+) byla zrušena(?=[,.!]|$)~iu');
+			return $this->cancellation($message, $subject[1], $order);
+		}
+		if (preg_match('~^Zrušení objednávky (\d{1,100})$~iuD', $message->subject, $subject)) {
+			$order = $message->field('~\b(\d+) Potvrzujeme zrušení objednávky\b~iu');
+			if (!preg_match('~\bpotvrzujeme, že je objednávka zrušena(?=[.!]|$)~iu', $message->text)) {
+				return null;
+			}
+			return $this->cancellation($message, $subject[1], $order);
+		}
 		if (!preg_match('/^(Už to chystáme\. \/ Obj\. č\.|Informace o zpoždění objednávky č\.|Připraveno v AlzaBoxu \/ Obj\. č\.) (\d+)$/uD', $message->subject, $subject)) {
 			return null;
 		}
@@ -44,6 +55,18 @@ final class AlzaEmailParser extends CarrierEmailParser
 			pickupAddress: $message->field('/dorazila do AlzaBoxu .{1,255}? na adrese (.{1,255}?)\s*\. \( mapa/iu'),
 			pickupUntil: NoticeDate::local($until, $message->sentAt), trackingUrl: $this->orderUrl($message),
 			orderReference: $order, estimatedDeliveryAt: $eta, label: $this->productLabel($message));
+	}
+
+	private function cancellation(EmailMessage $message, string $subjectOrder, ?string $order): ?ShipmentNotice
+	{
+		if ($order !== $subjectOrder) {
+			return null;
+		}
+
+		return new ShipmentNotice(
+			$this->carrier->code, null, ShipmentStatus::Cancelled, 'order_cancelled', $message->utcDate(),
+			orderReference: $order, requiresExistingShipment: true,
+		);
 	}
 
 	private function pickupCode(EmailMessage $message): ?string

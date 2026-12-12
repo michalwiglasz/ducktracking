@@ -79,7 +79,7 @@ final class PickupQrTest extends HttpTestCase
 		Assert::same('00  1234', $qr['code']);
 		Assert::contains('<svg', $qr['image']);
 		$renderer = new DuckTracking\Presentation\Accessory\QrRenderer();
-		$expectedSvg = $renderer->render('00  1234');
+		$expectedSvg = $renderer->render('00  1234', DuckTracking\Presentation\Accessory\QrErrorCorrectionLevel::M);
 		Assert::same($expectedSvg, $qr['image'], 'QR odpovídá obsahu a korekci M podle předlohy.');
 	}
 
@@ -95,6 +95,26 @@ final class PickupQrTest extends HttpTestCase
 		$this->service->receive($this->owner, $qrId);
 		Assert::same(404, $this->browser->request([], $qrUrl)[0]);
 		Assert::notContains('data-action="qr"', $this->browser->request(null, $qrDetail)[1]);
+	}
+
+
+	public function testLuxorQrUsesOrderNumberAndRequiresActivePickup(): void
+	{
+		$this->browser->login($this->accounts);
+		$id = $this->service->save($this->owner, null, array_replace(shipmentFields(), [
+			'carrier' => 'luxor', 'order_reference' => '000042', 'tracking_url' => '', 'pin' => '',
+		]));
+		$url = '/shipments/' . $id . '/pickup-qr';
+		Assert::same(404, $this->browser->request([], $url)[0]);
+		$this->db->prepare("UPDATE shipments SET status='ready_for_pickup' WHERE id=?")->execute([$id]);
+
+		[$status, $body] = $this->browser->request([], $url);
+		Assert::same(200, $status);
+		$qr = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+		Assert::same('000042', $qr['code']);
+		Assert::same((new DuckTracking\Presentation\Accessory\QrRenderer)->render('000042'), $qr['image']);
+		$this->db->prepare('UPDATE shipments SET pickup_until=UTC_TIMESTAMP() - INTERVAL 1 DAY WHERE id=?')->execute([$id]);
+		Assert::same(404, $this->browser->request([], $url)[0]);
 	}
 }
 

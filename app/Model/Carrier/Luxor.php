@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Carrier;
 
+use DateTimeImmutable;
 use DuckTracking\Model\Shipment\Shipment;
+use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class Luxor extends Carrier
 {
@@ -18,6 +20,13 @@ final class Luxor extends Carrier
 
 	protected function getPickupQrCodeContents(Shipment $shipment, ?string $pickupCode): ?string
 	{
-		return $pickupCode ?? $shipment->orderReference ?? null;
+		return $shipment->orderReference;
+	}
+
+	public function pickupQrCodeAvailable(Shipment $shipment): bool
+	{
+		return $shipment->status === ShipmentStatus::ReadyForPickup
+			&& $shipment->orderReference !== null && $shipment->orderReference !== ''
+			&& !$shipment->hasMissedPickup(new DateTimeImmutable);
 	}
 }

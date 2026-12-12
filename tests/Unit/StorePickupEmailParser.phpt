@@ -16,7 +16,7 @@ final class StorePickupEmailParserTest extends Tester\TestCase
 		$notice = emailParser()->parse(luxorPickupEmail());
 		Assert::same('preparing', $notice?->status->value);
 		Assert::same('000042', $notice->orderReference);
-		Assert::same('Luxor', $notice->sender);
+		Assert::null($notice->sender);
 		Assert::same('Knihkupectví Luxor, Testovací centrum', $notice->pickupName);
 		Assert::same('2027-01-03 22:59:59', $notice->estimatedDeliveryAt?->format('Y-m-d H:i:s'));
 		Assert::same('Román (+ 1 další)', $notice->label);
@@ -36,7 +36,7 @@ final class StorePickupEmailParserTest extends Tester\TestCase
 		$notice = emailParser()->parse(peneriniPickupEmail());
 		Assert::same('preparing', $notice?->status->value);
 		Assert::same('000042', $notice->orderReference);
-		Assert::same('Penerini', $notice->sender);
+		Assert::null($notice->sender);
 		Assert::same('Prodejna Penerini v Brně', $notice->pickupName);
 		Assert::same('Tmavá káva 150 g (+ 1 další)', $notice->label);
 	}

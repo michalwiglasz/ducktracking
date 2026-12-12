@@ -19,6 +19,7 @@
 /vendor/
 /var/
 /config.local.php
+/config-local.neon
 /config/local.neon
 /.env
 /tests/**/output/

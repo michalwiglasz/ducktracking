@@ -13,38 +13,9 @@
 	<div class="card-body g-0 flex-nowrap justify-content-between gap-2 p-2 px-sm-3">
 		<div class="row">
 			<div class="col text-break">
-				{*
-					           S+L+C | S+L | S+C | L+C | S | L | C
-					title    | S+L   | L   | S   | L   | S | L | C
-					subtitle | C     | S   | C   | C   | x | x | x
-				*}
-				{var $sender = $row->sender}
-				{var $label = $row->label}
-				{var $carrier = $row->carrier->label}
+				{var $title = $row->getDescription()}
+				{var $subtitle = ($row->sender || $row->label) ? $row->carrier->label : null}
 				{var $number = $row->getReference()}
-
-				{if $sender && $label && $carrier}
-					{var $title = "$sender · $label"}
-					{var $subtitle = $carrier}
-				{elseif $sender && $label}
-					{var $title = $label}
-					{var $subtitle = $sender}
-				{elseif $sender && $carrier}
-					{var $title = $sender}
-					{var $subtitle = $carrier}
-				{elseif $label && $carrier}
-					{var $title = $label}
-					{var $subtitle = $carrier}
-				{elseif $sender}
-					{var $title = $sender}
-					{var $subtitle = null}
-				{elseif $label}
-					{var $title = $label}
-					{var $subtitle = null}
-				{else}
-					{var $title = $carrier}
-					{var $subtitle = null}
-				{/if}
 
 				{if $detail}
 					<h1 class="h5 mb-1">

@@ -11,17 +11,22 @@ use Tracy\Debugger;
 
 final class Bootstrap
 {
+	private const LocalConfigFile = 'config-local.neon';
+
 	public static function boot(): Container
 	{
 		$root = dirname(__DIR__);
-		$localFile = $root . '/config/local.neon';
+		$localFile = $root . '/' . self::LocalConfigFile;
 		if (!is_file($localFile)) {
-			throw new \RuntimeException('Vytvořte config/local.neon podle config/local.example.neon.');
+			$localFile = $root . '/config/local.neon';
+		}
+		if (!is_file($localFile)) {
+			throw new \RuntimeException('Vytvořte ' . self::LocalConfigFile . ' podle config/local.example.neon.');
 		}
 		try {
 			$local = Neon::decodeFile($localFile)['parameters'] ?? [];
 		} catch (\Nette\Neon\Exception) {
-			throw new \RuntimeException('Nepodařilo se načíst config/local.neon. Zkontrolujte syntaxi a oprávnění souboru.');
+			throw new \RuntimeException('Nepodařilo se načíst ' . basename($localFile) . '. Zkontrolujte syntaxi a oprávnění souboru.');
 		}
 		$development = ($local['development'] ?? false) === true;
 		$temp = $local['tempDir'] ?? sys_get_temp_dir() . '/ducktracking-' . substr(hash('sha256', $root . PHP_SAPI), 0, 16);
@@ -47,7 +52,7 @@ final class Bootstrap
 			'secretKey' => $key,
 		]);
 		$config->addConfig($root . '/config/main.neon');
-		$config->addConfig($root . '/config/local.neon');
+		$config->addConfig($localFile);
 		$config->addConfig(['session' => ['cookieSecure' => !$development]]);
 		return $config->createContainer();
 	}

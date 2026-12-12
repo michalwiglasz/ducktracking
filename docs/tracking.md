@@ -156,3 +156,7 @@ Sedmnáct vzorů od `noreply@datart.cz` pokrývá osobní odběr a RYCHLART na p
 | Potvrzení storna | Stornováno pouze u již evidovaného osobního odběru. |
 
 Avíza k externí dopravě se nepřiřazují. Odkaz na detail objednávky se bere z e-mailu, protože jeho identifikátor se liší od čísla objednávky.
+
+### Alza – storno objednávky
+
+Obě doložené šablony používá odesílatel `sluzebnicek@alza.cz`. Zpráva může potvrdit storno nebo oznámit zrušení po uplynutí lhůty pro odběr. Číslo v předmětu a těle musí souhlasit. Storno uzavírá již evidovanou objednávku Alzy daného vlastníka. Pokud číslo odpovídá více zásilkám, zpráva vyžaduje ruční kontrolu.

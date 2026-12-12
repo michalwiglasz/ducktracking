@@ -53,13 +53,10 @@ final class EmailImport
 			if (($row->label ?? '') === '' && $notice->label !== null) {
 				$missingDetails['label'] = $notice->label;
 			}
-			if (($row->sender ?? '') === '' && in_array($notice->carrier, ['alza', 'ikea'], true) && $notice->sender !== null) {
-				$missingDetails['sender'] = $notice->sender;
-			}
 			if ($row && $this->events->containsEmail($row->id, $eventKey)) {
 				if ($missingDetails) {
 					$this->shipments->save($owner, $row->id, $missingDetails);
-					return new ImportResult(ImportOutcome::Updated, $row->id, $notice->carrier, $reference, $missingDetails['sender'] ?? $row->sender);
+					return new ImportResult(ImportOutcome::Updated, $row->id, $notice->carrier, $reference, $row->sender);
 				}
 				return new ImportResult(ImportOutcome::AlreadyImported, $row->id, $notice->carrier, $reference, $row->sender);
 			}
@@ -115,7 +112,7 @@ final class EmailImport
 				$id,
 				$notice->carrier,
 				$reference,
-				$current ? ($values['sender'] ?? null) : ($missingDetails['sender'] ?? $row->sender),
+				$current ? ($values['sender'] ?? null) : $row->sender,
 			);
 		});
 	}

@@ -5,7 +5,6 @@ namespace DuckTracking\Model\Carrier;
 
 use DomainException;
 use DuckTracking\Model\Shipment\Shipment;
-use DuckTracking\Model\Shipment\ShipmentStatus;
 use DuckTracking\Presentation\Accessory\QrErrorCorrectionLevel;
 
 abstract class Carrier
@@ -54,7 +53,7 @@ abstract class Carrier
 
 	public function pickupQrCodeAvailable(Shipment $shipment): bool
 	{
-		return static::SupportsPickupQrCode && $shipment->status === ShipmentStatus::ReadyForPickup
+		return static::SupportsPickupQrCode && !$shipment->status->isClosed()
 			&& (!static::PickupQrCodeNeedsPickupCode || $shipment->hasCode());
 	}
 
