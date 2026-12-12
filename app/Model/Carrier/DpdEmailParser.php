@@ -8,7 +8,10 @@ use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class DpdEmailParser extends CarrierEmailParser
 {
-	public function __construct(private Dpd $carrier) {}
+	public function __construct(Dpd $carrier)
+	{
+		parent::__construct($carrier);
+	}
 
 	public function supportedSenders(): array
 	{

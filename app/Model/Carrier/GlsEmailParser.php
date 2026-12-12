@@ -8,7 +8,10 @@ use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class GlsEmailParser extends CarrierEmailParser
 {
-	public function __construct(private Gls $carrier) {}
+	public function __construct(Gls $carrier)
+	{
+		parent::__construct($carrier);
+	}
 
 	public function supportedSenders(): array
 	{

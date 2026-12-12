@@ -9,7 +9,10 @@ use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class MartinusEmailParser extends CarrierEmailParser
 {
-	public function __construct(private Martinus $carrier) {}
+	public function __construct(Martinus $carrier)
+	{
+		parent::__construct($carrier);
+	}
 
 	public function supportedSenders(): array
 	{

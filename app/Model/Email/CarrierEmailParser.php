@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Email;
 
+use DuckTracking\Model\Carrier\Carrier;
+
 abstract class CarrierEmailParser
 {
+	protected function __construct(public readonly Carrier $carrier) {}
+
 	/** @return non-empty-list<string> Original From addresses, normalized to lowercase. */
 	abstract public function supportedSenders(): array;
 

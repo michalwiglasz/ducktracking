@@ -25,11 +25,7 @@
 					</h3>
 				{/if}
 				<p n:if="$number" class="small text-body-secondary mb-1 d-inline-flex align-items-center">
-					{if $carrierIcon}
-						<img class="object-fit-contain me-1" style="height: 1.1em" src="{$carrierIcon}" alt="{$row->carrier->label}" title="{$row->carrier->label}">
-					{else}
-						<i class="bi bi-box-seam me-1" role="img" aria-label="{$row->carrier->label}" title="{$row->carrier->label}"></i>
-					{/if}
+					{include '../_carrierIcon.latte', carrier: $row->carrier, carrierIcon: $carrierIcon}
 					{$number}
 				</p>
 			</div>

@@ -12,7 +12,10 @@ final class IkeaEmailParser extends CarrierEmailParser
 	private const OrderSender = 'do-not-reply@ikea.com';
 	private const PickupSender = 'information@cm.order.email.ikea.com';
 
-	public function __construct(private Ikea $carrier) {}
+	public function __construct(Ikea $carrier)
+	{
+		parent::__construct($carrier);
+	}
 
 	public function supportedSenders(): array
 	{

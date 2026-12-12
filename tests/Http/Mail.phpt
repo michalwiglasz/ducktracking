@@ -15,14 +15,29 @@ final class MailTest extends HttpTestCase
 	{
 		$this->browser->login($this->accounts);
 		[, $mailPage] = $this->browser->request(null, '/mail');
-		$senders = $this->container->getByType(DuckTracking\Model\Email\EmailParser::class)->supportedSenders();
-		Assert::contains('objednavky@martinus.cz', $senders);
-		Assert::contains('do-not-reply@ikea.com', $senders);
-		Assert::contains('information@cm.order.email.ikea.com', $senders);
+		$expected = [
+			['alza', 'sluzebnicek@alza.cz'],
+			['balikovna', 'balikovna@balikovna.cz'],
+			['dpd', 'noreply@dpd.cz'],
+			['gls', 'noreply@gls-czech.com'],
+			['ikea', 'do-not-reply@ikea.com'],
+			['ikea', 'information@cm.order.email.ikea.com'],
+			['martinus', 'objednavky@martinus.cz'],
+			['ppl', 'support@ppl.cz'],
+			['vase-krmivo', 'info@vase-krmivo.cz'],
+			['zasilkovna', 'noreply@zasilkovna.cz'],
+		];
 		$mailDocument = new DOMDocument;
 		$mailDocument->loadHTML($mailPage, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
 		$listed = (new DOMXPath($mailDocument))->query('//ul[@aria-labelledby="notice-senders"]/li');
-		Assert::same($senders, array_map(static fn(DOMNode $item) => trim($item->textContent), iterator_to_array($listed)), 'Veřejný seznam adres se shoduje s registrovanými parsery.');
+		Assert::count(count($expected), $listed);
+		foreach ($expected as $index => [$carrier, $address]) {
+			$item = $listed->item($index);
+			Assert::same($address, trim($item->textContent));
+			$icons = $item->getElementsByTagName('img');
+			Assert::count(1, $icons);
+			Assert::same("/carriers/$carrier.svg", parse_url($icons->item(0)->getAttribute('src'), PHP_URL_PATH));
+		}
 	}
 
 

@@ -8,7 +8,10 @@ use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class BalikovnaEmailParser extends CarrierEmailParser
 {
-	public function __construct(private Balikovna $carrier) {}
+	public function __construct(Balikovna $carrier)
+	{
+		parent::__construct($carrier);
+	}
 
 	public function supportedSenders(): array
 	{

@@ -8,6 +8,11 @@ use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class AlzaEmailParser extends CarrierEmailParser
 {
+	public function __construct(Alza $carrier)
+	{
+		parent::__construct($carrier);
+	}
+
 	public function supportedSenders(): array
 	{
 		return ['sluzebnicek@alza.cz'];
@@ -33,7 +38,7 @@ final class AlzaEmailParser extends CarrierEmailParser
 		}
 		$code = $status === ShipmentStatus::ReadyForPickup ? $this->pickupCode($message) : null;
 		$until = $message->field('/K vyzvednutí do\s*:?\s*(?:\d{3} ?\d{3} (?:[\d ,.]+ Kč )?)?(?:\p{L}+ )?(\d{1,2}\.\s*\d{1,2}\.\s*(?:\d{4}\s+)?\d{1,2}:\d{2})/iu');
-		return new ShipmentNotice('alza', null, $status, $status?->value ?? 'delay_notice', $message->utcDate(),
+		return new ShipmentNotice($this->carrier->code, null, $status, $status?->value ?? 'delay_notice', $message->utcDate(),
 			sender: 'Alza.cz', pickupCode: $code,
 			pickupName: $message->field('/dorazila do AlzaBoxu - (.{1,245}?) na adrese/iu'),
 			pickupAddress: $message->field('/dorazila do AlzaBoxu .{1,255}? na adrese (.{1,255}?)\s*\. \( mapa/iu'),

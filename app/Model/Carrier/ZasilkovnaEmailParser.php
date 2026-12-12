@@ -10,7 +10,10 @@ final class ZasilkovnaEmailParser extends CarrierEmailParser
 {
 	private const MONTHS = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
 
-	public function __construct(private Zasilkovna $carrier) {}
+	public function __construct(Zasilkovna $carrier)
+	{
+		parent::__construct($carrier);
+	}
 
 	public function supportedSenders(): array
 	{

@@ -9,7 +9,10 @@ use DuckTracking\Model\Shipment\ShipmentStatus;
 
 final class VaseKrmivoEmailParser extends CarrierEmailParser
 {
-	public function __construct(private VaseKrmivo $carrier) {}
+	public function __construct(VaseKrmivo $carrier)
+	{
+		parent::__construct($carrier);
+	}
 
 	public function supportedSenders(): array
 	{

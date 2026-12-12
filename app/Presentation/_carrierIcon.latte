@@ -1,0 +1,5 @@
+{if $carrierIcon}
+	<img class="object-fit-contain me-1" style="height: 1.1em" src="{$carrierIcon}" alt="{$carrier->label}" title="{$carrier->label}">
+{else}
+	<i class="bi bi-box-seam me-1" role="img" aria-label="{$carrier->label}" title="{$carrier->label}"></i>
+{/if}

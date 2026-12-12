@@ -13,16 +13,20 @@ final class EmailParser
 	) {
 	}
 
-	/** @return list<string> */
+	/** @return list<NoticeSender> */
 	public function supportedSenders(): array
 	{
-		$addresses = [];
+		$senders = [];
 		foreach ($this->parsers as $parser) {
-			array_push($addresses, ...$parser->supportedSenders());
+			foreach ($parser->supportedSenders() as $address) {
+				$senders[$parser->carrier->code . ':' . $address] = new NoticeSender($parser->carrier, $address);
+			}
 		}
-		$addresses = array_unique($addresses);
-		sort($addresses, SORT_STRING);
-		return $addresses;
+
+		usort($senders, static fn(NoticeSender $a, NoticeSender $b): int =>
+			strcasecmp($a->carrier->label, $b->carrier->label) ?: strcmp($a->address, $b->address)
+		);
+		return $senders;
 	}
 
 	public function parse(string $eml): ?ShipmentNotice
