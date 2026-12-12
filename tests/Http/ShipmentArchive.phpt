@@ -1,53 +1,63 @@
 <?php
 declare(strict_types=1);
 
+/** @testCase */
+
 use Tester\Assert;
 
 require __DIR__ . '/../bootstrap.php';
-require __DIR__ . '/../Support/database.php';
-require __DIR__ . '/../Support/Browser.php';
+require __DIR__ . '/../Support/HttpTestCase.php';
 
-test('Převzetí, hranice archivu a obnova zásilky', function (): void {
-	$container = developmentContainer();
-	$connection = $container->getByType(Nette\Database\Connection::class);
-	$accounts = new TestAccounts($connection);
-	$owner = $accounts->owner;
-	$otherOwner = $accounts->other;
-	$db = $connection->getPdo();
-	$service = $container->getByType(DuckTracking\Model\Shipment\ShipmentService::class);
-	$shipments = $container->getByType(DuckTracking\Model\Shipment\ShipmentRepository::class);
-	$events = $container->getByType(DuckTracking\Model\Shipment\ShipmentEventService::class);
-	$codes = $container->getByType(DuckTracking\Model\Shipment\PickupCredentialService::class);
-	$browser = new Browser($container);
-	$browser->login($accounts);
+final class ShipmentArchiveTest extends HttpTestCase
+{
+	public function testArchiveBoundary(): void
+	{
+		$this->browser->login($this->accounts);
+		$fields = pplShipmentFields();
+		$shipmentId = $this->service->save($this->owner, null, $fields);
+		$detail = '/shipments/' . $shipmentId;
+		$receive = $detail . '/receive';
+		[$status] = $this->browser->request([], $receive);
+		Assert::same(303, $status);
+		Assert::same('delivered', $this->shipments->owned($this->owner, $shipmentId)->status->value);
+		// Freeze MariaDB time on this connection to exercise the exact 72-hour boundary.
+		$this->db->exec('SET timestamp = UNIX_TIMESTAMP()');
+		$age = $this->db->prepare('UPDATE shipments SET status_at=UTC_TIMESTAMP() - INTERVAL 3 DAY WHERE id=?');
+		$age->execute([$shipmentId]);
+		Assert::contains($shipmentId, array_column($this->shipments->overview($this->owner), 'id'), 'Přesně 72 hodin patří do přehledu.');
+		$this->db->prepare('UPDATE shipments SET status_at=status_at - INTERVAL 1 SECOND WHERE id=?')->execute([$shipmentId]);
+		Assert::notContains($shipmentId, array_column($this->shipments->overview($this->owner), 'id'), 'Archivovaná zásilka v přehledu.');
+		Assert::notContains($shipmentId, array_column($this->shipments->archive($this->otherOwner), 'id'), 'Archiv cizího účtu.');
+		[$archiveStatus, $archivePage] = $this->browser->request(null, '/shipments/archive');
+		Assert::same(200, $archiveStatus);
+		Assert::contains($detail . '/undo', $archivePage);
+		$this->db->exec('SET timestamp = DEFAULT');
+	}
 
-	$fields = pplShipmentFields();
-	$shipmentId = $service->save($owner, null, $fields);
-	$detail = '/shipments/' . $shipmentId;
-	$receive = $detail . '/receive';
 
-	[$status] = $browser->request([], $receive);
-	Assert::true(str_contains($status,'303') && $shipments->owned($owner, $shipmentId)->status->value === 'delivered', 'Převzetí přes presenter.');
-	// Freeze MariaDB time on this connection to exercise the exact 72-hour boundary.
-	$db->exec('SET timestamp = UNIX_TIMESTAMP()');
-	$age = $db->prepare('UPDATE shipments SET status_at=UTC_TIMESTAMP() - INTERVAL 3 DAY WHERE id=?');
-	$age->execute([$shipmentId]);
-	Assert::true(in_array($shipmentId, array_column($shipments->overview($owner), 'id')), 'Přesně 72 hodin patří do přehledu.');
-	$db->prepare('UPDATE shipments SET status_at=status_at - INTERVAL 1 SECOND WHERE id=?')->execute([$shipmentId]);
-	Assert::false(in_array($shipmentId, array_column($shipments->overview($owner), 'id')), 'Archivovaná zásilka v přehledu.');
-	Assert::false(in_array($shipmentId, array_column($shipments->archive($otherOwner), 'id')), 'Archiv cizího účtu.');
-	[$archiveStatus, $archivePage] = $browser->request(null, '/shipments/archive');
-	Assert::true(str_contains($archiveStatus, '200') && str_contains($archivePage, $detail . '/undo'), 'Archiv a akce zásilky.');
-	$db->exec('SET timestamp = DEFAULT');
-	$db->prepare('UPDATE shipments SET status_at=UTC_TIMESTAMP() WHERE id=?')->execute([$shipmentId]);
-	$undo = $detail . '/undo';
-	[, $page] = $browser->request();
-	Assert::true(str_contains($page, $undo) && !str_contains($page, '001234'), 'Uzavřená zásilka skryje PIN a nabídne vrácení.');
-	Assert::exception(fn() => $service->undoReceipt($otherOwner, $shipmentId), DomainException::class);
-	[$status] = $browser->request([], $undo);
-	Assert::true(str_contains($status, '303') && $shipments->owned($owner, $shipmentId)->status->value === 'registered'
-		&& $codes->reveal($owner, $shipmentId) === '001234', 'Obnovení předchozí fáze a PINu.');
-	$service->undoReceipt($owner, $shipmentId);
-	$service->receive($owner, $shipmentId);
-	Assert::same(4, count($events->history($owner, $shipmentId)), 'Historie opakovaného potvrzení.');
-});
+	public function testUndoReceipt(): void
+	{
+		$this->browser->login($this->accounts);
+		$fields = pplShipmentFields();
+		$shipmentId = $this->service->save($this->owner, null, $fields);
+		$detail = '/shipments/' . $shipmentId;
+		$receive = $detail . '/receive';
+		[$status] = $this->browser->request([], $receive);
+		Assert::same(303, $status);
+		Assert::same('delivered', $this->shipments->owned($this->owner, $shipmentId)->status->value);
+		$undo = $detail . '/undo';
+		[, $page] = $this->browser->request();
+		Assert::contains($undo, $page);
+		Assert::notContains('001234', $page);
+		Assert::exception(fn() => $this->service->undoReceipt($this->otherOwner, $shipmentId), DomainException::class);
+		[$status] = $this->browser->request([], $undo);
+		Assert::same(303, $status);
+		Assert::same('registered', $this->shipments->owned($this->owner, $shipmentId)->status->value);
+		Assert::same('001234', $this->codes->reveal($this->owner, $shipmentId));
+		$this->service->undoReceipt($this->owner, $shipmentId);
+		$this->service->receive($this->owner, $shipmentId);
+		Assert::count(4, $this->events->history($this->owner, $shipmentId), 'Historie opakovaného potvrzení.');
+	}
+}
+
+(new ShipmentArchiveTest)->run();

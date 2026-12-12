@@ -22,3 +22,10 @@ function message(string $from, string $subject, string $body): string
 	return "From: $from\r\nDate: Thu, 31 Dec 2026 23:30:00 +0000\r\n"
 		. 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n$body";
 }
+
+function pplEmail(string $subject, string $day): string
+{
+	return "From: support@ppl.cz\r\nDate: $day Jun 2026 10:00:00 +0000\r\n"
+		. 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"
+		. "Odesílatel: Test Číslo zásilky: 0004567 PIN pro převzetí zásilky: 0042";
+}

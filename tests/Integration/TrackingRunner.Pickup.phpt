@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+/** @testCase */
+
 use DuckTracking\Model\Carrier\ZasilkovnaTrackingParser;
 use DuckTracking\Model\Shipment\ShipmentService;
 use DuckTracking\Model\Tracking\{ShipmentTrackingCheckRepository, ShipmentTrackingCheckService};
@@ -10,31 +12,58 @@ require __DIR__ . '/../bootstrap.php';
 require __DIR__ . '/../Support/database.php';
 require __DIR__ . '/../Support/tracking.php';
 
-test('Prodloužení, zkrácení a obnova kontrol po zrušení převzetí', function (): void {
-	$container = developmentContainer();
-	$db = temporaryDatabase($container);
-	$shipments = $container->getByType(ShipmentService::class);
-	$checks = $container->getByType(ShipmentTrackingCheckRepository::class);
-	$service = $container->getByType(ShipmentTrackingCheckService::class);
-	$pack = new ZasilkovnaTrackingParser;
-	$fields = ['carrier' => 'zasilkovna', 'tracking_number' => 'Z0123', 'tracking_url' => '', 'order_reference' => '', 'pin' => '0001', 'sender' => 'Test', 'label' => ''];
-	foreach ([1, 2] as $owner) {
-		$ids[$owner] = $shipments->save($owner, null, $fields);
+final class TrackingRunnerPickupTest extends Tester\TestCase
+{
+	private Nette\Database\Connection $db;
+	private ShipmentService $shipments;
+	private ShipmentTrackingCheckRepository $checks;
+	private ShipmentTrackingCheckService $service;
+	private ZasilkovnaTrackingParser $pack;
+	private array $fields;
+
+
+	protected function setUp(): void
+	{
+		$container = developmentContainer();
+		$this->db = temporaryDatabase($container);
+		$this->shipments = $container->getByType(ShipmentService::class);
+		$this->checks = $container->getByType(ShipmentTrackingCheckRepository::class);
+		$this->service = $container->getByType(ShipmentTrackingCheckService::class);
+		$this->pack = new ZasilkovnaTrackingParser;
+		$this->fields = ['carrier' => 'zasilkovna', 'tracking_number' => 'Z0123', 'tracking_url' => '', 'order_reference' => '', 'pin' => '0001', 'sender' => 'Test', 'label' => ''];
 	}
-	$id = $ids[1];
-	$deadline = (new DateTimeImmutable('+3 days', new DateTimeZone('Europe/Prague')))->setTime(23, 59, 59);
-	$untilDay = $deadline->format('Y-m-d');
-	foreach ([$untilDay, $untilDay, $deadline->modify('+1 day')->format('Y-m-d'), $untilDay] as $until) {
-		$check = due($db, $id, $checks);
-		$doc = packeta($until);
-		Assert::true($service->apply($check, $doc, $pack->parse($doc, 'Z0123')), 'Apply snapshot.');
+
+
+	public function testChangesUpdatePinExpiry(): void
+	{
+		foreach ([1, 2] as $owner) {
+			$ids[$owner] = $this->shipments->save($owner, null, $this->fields);
+		}
+		$id = $ids[1];
+		$deadline = (new DateTimeImmutable('+3 days', new DateTimeZone('Europe/Prague')))->setTime(23, 59, 59);
+		$untilDay = $deadline->format('Y-m-d');
+		foreach ([$untilDay, $untilDay, $deadline->modify('+1 day')->format('Y-m-d'), $untilDay] as $until) {
+			$check = due($this->db, $id, $this->checks);
+			$doc = packeta($until);
+			Assert::true($this->service->apply($check, $doc, $this->pack->parse($doc, 'Z0123')), 'Apply snapshot.');
+		}
+		Assert::same(3, $this->db->fetchField("SELECT COUNT(*) FROM shipment_events WHERE source='tracking'"), 'Repeated snapshot, extension and shortening.');
+		Assert::same('registered', $this->db->fetchField('SELECT status FROM shipments WHERE id=?', $ids[2]), 'Isolate owner.');
+		Assert::same($deadline->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $this->db->fetchField('SELECT expires_at FROM shipment_pickup_credentials WHERE shipment_id=?', $id)->format('Y-m-d H:i:s'), 'Update PIN expiry.');
 	}
-	Assert::same(3, $db->fetchField("SELECT COUNT(*) FROM shipment_events WHERE source='tracking'"), 'Repeated snapshot, extension and shortening.');
-	Assert::same('registered', $db->fetchField('SELECT status FROM shipments WHERE id=?', $ids[2]), 'Isolate owner.');
-	Assert::true($db->fetchField('SELECT expires_at FROM shipment_pickup_credentials WHERE shipment_id=?', $id)->format('Y-m-d H:i:s') === $deadline->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s'), 'Update PIN expiry.');
-	$check = due($db, $id, $checks);
-	$shipments->receive(1, $id);
-	Assert::false($service->apply($check, $doc, $pack->parse($doc, 'Z0123')), 'Concurrent manual delivery wins.');
-	$shipments->undoReceipt(1, $id);
-	Assert::same($id, $checks->next(['zasilkovna'])?->id, 'Resume after undo.');
-});
+
+
+	public function testManualDeliveryAndUndo(): void
+	{
+		$id = $this->shipments->save(1, null, $this->fields);
+		$deadline = (new DateTimeImmutable('+3 days', new DateTimeZone('Europe/Prague')))->setTime(23, 59, 59);
+		$doc = packeta($deadline->format('Y-m-d'));
+		$check = due($this->db, $id, $this->checks);
+		$this->shipments->receive(1, $id);
+		Assert::false($this->service->apply($check, $doc, $this->pack->parse($doc, 'Z0123')), 'Concurrent manual delivery wins.');
+		$this->shipments->undoReceipt(1, $id);
+		Assert::same($id, $this->checks->next(['zasilkovna'])?->id, 'Resume after undo.');
+	}
+}
+
+(new TrackingRunnerPickupTest)->run();

@@ -6,6 +6,7 @@ Soukromý český přehled příchozích zásilek. První produkční nasazení 
 - Každou databázovou entitu reprezentovat vlastní typovanou třídou. Řádky Nette Database mapovat při načtení. Službám, presenterům a šablonám předávat entity nebo typované projekce.
 - Pravidla šablon patří do parserů. Všechny změny fáze vyhodnocuje společný [číselník a pravidla přechodů](docs/stavy.md). Presenter čte uložený stav.
 - Všechny uživatelské dotazy omezit vlastníkem. Přístupové klíče, hesla, skutečná čísla zásilek, PSČ příjemců a kopie e-mailů držet mimo Git a logy.
+- Testy psát v Nette Testeru. Každé chování ověřit samostatným scénářem. Pro varianty vstupů používat `@dataProvider`, pro společnou přípravu `Tester\TestCase::setUp()`. Volit nejpřesnější dostupnou aserci. `Assert::true()` a `Assert::false()` ponechat pouze pro booleovské výsledky bez specifičtější aserce.
 - Při změně parseru ověřit anonymizovaný vzorek úspěchu, výpadek a opakovanou událost. Při změně formuláře ověřit cizí účet a duplicitu. U výsledku uvést, co prošlo lokálně a co bylo vyzkoušeno živě.
 - Podporovat PPL, Zásilkovnu, Balíkovnu, DPD, GLS a vlastní dopravu Alzy. Rozlišovat vlastní dopravu Alzy a zásilky ostatních dopravců uložené v AlzaBoxu. Ověřit rozdělenou objednávku, duplicitní avízo a ruční doplnění PINu s úvodní nulou.
 - Výdejní heslo zpřístupnit jen vlastníkovi, ukládat šifrovaně a vyloučit z logů, historie a skutečných testovacích vzorků.

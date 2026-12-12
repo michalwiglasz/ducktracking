@@ -6,11 +6,12 @@ use Tester\Assert;
 
 require __DIR__ . '/../bootstrap.php';
 
-test('Německé hlavičky a běžný předmět', function (): void {
+$forward = "Poznámka\n\nAnfang der weitergeleiteten Nachricht:\n"
+	. "Von: Paket <parcel@example.org>\nBetreff: Versand\nDatum: 12. April 2026\n"
+	. "An: Kunde <owner@example.org>\nKopie: Archiv <archive@example.org>\n\nInhalt";
+
+test('Německé přeposílací hlavičky', function () use ($forward): void {
 	$parser = new EmailForwardParser;
-	$forward = "Poznámka\n\nAnfang der weitergeleiteten Nachricht:\n"
-		. "Von: Paket <parcel@example.org>\nBetreff: Versand\nDatum: 12. April 2026\n"
-		. "An: Kunde <owner@example.org>\nKopie: Archiv <archive@example.org>\n\nInhalt";
 	$result = $parser->read($forward, 'WG: Versand');
 	$email = $result['email'];
 	Assert::true($result['forwarded']);
@@ -21,5 +22,9 @@ test('Německé hlavičky a běžný předmět', function (): void {
 	Assert::same('archive@example.org', $email['cc'][0]['address']);
 	Assert::same('12. April 2026', $email['date']);
 	Assert::same('Inhalt', $email['body']);
+});
+
+test('Běžný předmět', function () use ($forward): void {
+	$parser = new EmailForwardParser;
 	Assert::false($parser->read($forward, 'Versand')['forwarded']);
 });

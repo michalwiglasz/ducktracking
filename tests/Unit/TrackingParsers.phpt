@@ -32,7 +32,7 @@ test('Zásilkovna zohlední přechod na letní čas', function (): void {
 test('PPL rozliší předání výdejně a příjemci', function (): void {
 	$ppl = new PplTrackingParser;
 	$parcel = deliveredPplParcel();
-	Assert::true(array_column($ppl->parse($parcel, '0012'), 'status') === [ShipmentStatus::ReadyForPickup, ShipmentStatus::Delivered], 'PPL counter and recipient.');
+	Assert::same([ShipmentStatus::ReadyForPickup, ShipmentStatus::Delivered], array_column($ppl->parse($parcel, '0012'), 'status'), 'PPL counter and recipient.');
 	Assert::exception(fn() => $ppl->parse($parcel, '12'), TrackingFailure::class, 'invalid_detail');
 });
 

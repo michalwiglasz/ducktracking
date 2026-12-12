@@ -23,10 +23,10 @@ final class Browser
 			'password' => $accounts->password,
 			'submit' => 'Přihlásit',
 		], '/login');
-		Assert::contains('303', $status);
+		Assert::same(303, $status);
 	}
 
-	/** @return array{string, string} Stavový řádek a tělo odpovědi. */
+	/** @return array{int, string} Stavový kód a tělo odpovědi. */
 	public function request(?array $data = null, string $url = '/', ?string $site = 'same-origin'): array
 	{
 		$headers = [];
@@ -39,11 +39,11 @@ final class Browser
 		}
 
 		[$response, $body] = $this->send($url, $headers, $data === null ? null : http_build_query($data));
-		return [$response[0], $body];
+		return [(int) explode(' ', $response[0])[1], $body];
 	}
 
 
-	/** @return array{string, string} Stav importu a stránka po přesměrování. */
+	/** @return array{int, string} Stav importu a stránka po přesměrování. */
 	public function upload(string $contents, string $filename = 'zprava.eml', string $site = 'same-origin'): array
 	{
 		$boundary = bin2hex(random_bytes(12));
@@ -60,7 +60,7 @@ final class Browser
 				break;
 			}
 		}
-		return [$response[0], $page];
+		return [(int) explode(' ', $response[0])[1], $page];
 	}
 
 

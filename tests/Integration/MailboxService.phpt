@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+/** @testCase */
+
 use DuckTracking\Model\Email\Inbound\ImapImportRunner;
 use DuckTracking\Model\Email\Inbound\MailboxRepository;
 use DuckTracking\Model\Email\Inbound\MailboxService;
@@ -11,52 +13,103 @@ use Tester\Assert;
 require __DIR__ . '/../bootstrap.php';
 require __DIR__ . '/../Support/database.php';
 
-test('Vlastnictví schránek, změna hesla a obnova kurzoru po chybě', function (): void {
-	$container = developmentContainer();
-	$db = $container->getByType(Connection::class);
-	$accounts = new TestAccounts($db);
-	$firstOwner = $accounts->owner;
-	$secondOwner = $accounts->other;
-	$settings = $container->getByType(MailboxService::class);
-	foreach ([$firstOwner, $secondOwner, $firstOwner] as $owner) {
-		$settings->save($owner, '127.0.0.1', 'test@example.org', 'synthetic-password', 'INBOX');
+final class MailboxServiceTest extends Tester\TestCase
+{
+	private int $mailboxId;
+	private Connection $db;
+	private int $firstOwner;
+	private int $secondOwner;
+	private MailboxService $settings;
+	private Nette\DI\Container $container;
+
+
+	protected function setUp(): void
+	{
+		$this->container = developmentContainer();
+		$this->db = $this->container->getByType(Connection::class);
+		$accounts = new TestAccounts($this->db);
+		$this->firstOwner = $accounts->owner;
+		$this->secondOwner = $accounts->other;
+		$this->settings = $this->container->getByType(MailboxService::class);
+		foreach ([$this->firstOwner, $this->secondOwner, $this->firstOwner] as $owner) {
+			$this->settings->save($owner, '127.0.0.1', 'test@example.org', 'synthetic-password', 'INBOX');
+		}
+		$this->mailboxId = $this->settings->forOwner($this->firstOwner)[0]->id;
 	}
-	$first = $settings->forOwner($firstOwner);
-	$second = $settings->forOwner($secondOwner);
-	Assert::count(1, $first);
-	Assert::count(1, $second);
-	Assert::notSame($first[0]->id, $second[0]->id);
-	$db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $first[0]->id);
-	$settings->save($firstOwner, '127.0.0.1', 'test@example.org', 'changed-password', 'inbox');
-	$row = $db->fetch('SELECT * FROM mailboxes WHERE id=?', $first[0]->id);
-	Assert::same(42, $row->last_uid);
-	Assert::notContains('changed-password', $row->ciphertext);
-	Assert::same('changed-password', $settings->decrypt(Mailbox::fromRow($row))['password']);
-	$repository = $container->getByType(MailboxRepository::class);
-	$box = $repository->enabledMailbox($firstOwner, $first[0]->id);
-	Assert::exception(
-		fn() => $repository->processUid($box, 43, static fn() => throw new DomainException('synthetic_failure')),
-		DomainException::class,
-		'synthetic_failure',
-	);
-	Assert::same(42, $repository->enabledMailbox($firstOwner, $box->id)->lastUid);
 
-	$runner = $container->getByType(ImapImportRunner::class);
-	Assert::exception(fn() => $runner->checkMailbox($secondOwner, $box->id), DomainException::class);
-	Assert::exception(fn() => $runner->checkMailbox($firstOwner, $box->id), RuntimeException::class, 'imap_import_failed');
-	Assert::notNull($settings->forOwner($firstOwner)[0]->lastErrorCode);
-	Assert::null($db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $second[0]->id));
 
-	$settings->setEnabled($secondOwner, $first[0]->id, false);
-	Assert::true($settings->forOwner($firstOwner)[0]->enabled);
-	$settings->setEnabled($firstOwner, $first[0]->id, false);
-	Assert::exception(fn() => $runner->checkMailbox($firstOwner, $box->id), DomainException::class);
-	Assert::false($settings->forOwner($firstOwner)[0]->enabled);
-	$settings->setEnabled($firstOwner, $first[0]->id, true);
-	Assert::true($settings->forOwner($firstOwner)[0]->enabled);
-	Assert::same(42, $db->fetchField('SELECT last_uid FROM mailboxes WHERE id=?', $box->id));
-	$settings->delete($secondOwner, $first[0]->id);
-	$settings->delete($secondOwner, $second[0]->id);
-	Assert::count(1, $settings->forOwner($firstOwner));
-	Assert::same([], $settings->forOwner($secondOwner));
-});
+	public function testUniquePerOwner(): void
+	{
+		$second = $this->settings->forOwner($this->secondOwner);
+		Assert::count(1, $this->settings->forOwner($this->firstOwner));
+		Assert::count(1, $second);
+		Assert::notSame($this->mailboxId, $second[0]->id);
+	}
+
+
+	public function testPasswordChangeKeepsCursor(): void
+	{
+		$this->db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $this->mailboxId);
+		$this->settings->save($this->firstOwner, '127.0.0.1', 'test@example.org', 'changed-password', 'inbox');
+		$row = $this->db->fetch('SELECT * FROM mailboxes WHERE id=?', $this->mailboxId);
+		Assert::same(42, $row->last_uid);
+		Assert::notContains('changed-password', $row->ciphertext);
+		Assert::same('changed-password', $this->settings->decrypt(Mailbox::fromRow($row))['password']);
+	}
+
+
+	public function testRollbackCursor(): void
+	{
+		$this->db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $this->mailboxId);
+		$repository = $this->container->getByType(MailboxRepository::class);
+		$box = $repository->enabledMailbox($this->firstOwner, $this->mailboxId);
+		Assert::exception(
+			fn() => $repository->processUid($box, 43, static fn() => throw new DomainException('synthetic_failure')),
+			DomainException::class,
+			'synthetic_failure',
+		);
+		Assert::same(42, $repository->enabledMailbox($this->firstOwner, $box->id)->lastUid);
+	}
+
+
+	public function testFailureIsScopedToMailbox(): void
+	{
+		$second = $this->settings->forOwner($this->secondOwner);
+		$repository = $this->container->getByType(MailboxRepository::class);
+		$box = $repository->enabledMailbox($this->firstOwner, $this->mailboxId);
+		$runner = $this->container->getByType(ImapImportRunner::class);
+		Assert::exception(fn() => $runner->checkMailbox($this->secondOwner, $box->id), DomainException::class);
+		Assert::exception(fn() => $runner->checkMailbox($this->firstOwner, $box->id), RuntimeException::class, 'imap_import_failed');
+		Assert::notNull($this->settings->forOwner($this->firstOwner)[0]->lastErrorCode);
+		Assert::null($this->db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $second[0]->id));
+	}
+
+
+	public function testDisableAndRestore(): void
+	{
+		$this->db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $this->mailboxId);
+		$repository = $this->container->getByType(MailboxRepository::class);
+		$box = $repository->enabledMailbox($this->firstOwner, $this->mailboxId);
+		$runner = $this->container->getByType(ImapImportRunner::class);
+		$this->settings->setEnabled($this->secondOwner, $this->mailboxId, false);
+		Assert::true($this->settings->forOwner($this->firstOwner)[0]->enabled);
+		$this->settings->setEnabled($this->firstOwner, $this->mailboxId, false);
+		Assert::exception(fn() => $runner->checkMailbox($this->firstOwner, $box->id), DomainException::class);
+		Assert::false($this->settings->forOwner($this->firstOwner)[0]->enabled);
+		$this->settings->setEnabled($this->firstOwner, $this->mailboxId, true);
+		Assert::true($this->settings->forOwner($this->firstOwner)[0]->enabled);
+		Assert::same(42, $this->db->fetchField('SELECT last_uid FROM mailboxes WHERE id=?', $box->id));
+	}
+
+
+	public function testDeleteOnlyOwned(): void
+	{
+		$second = $this->settings->forOwner($this->secondOwner);
+		$this->settings->delete($this->secondOwner, $this->mailboxId);
+		$this->settings->delete($this->secondOwner, $second[0]->id);
+		Assert::count(1, $this->settings->forOwner($this->firstOwner));
+		Assert::same([], $this->settings->forOwner($this->secondOwner));
+	}
+}
+
+(new MailboxServiceTest)->run();
