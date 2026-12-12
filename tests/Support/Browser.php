@@ -10,6 +10,7 @@ final class Browser
 	private const Address = '127.0.0.2';
 
 	public array $cookies = [];
+	public array $responseHeaders = [];
 
 	public function __construct(private Container $container) {}
 
@@ -77,6 +78,7 @@ final class Browser
 		]]);
 		$stream = fopen('http://127.0.0.1' . $url, 'rb', false, $context);
 		$response = stream_get_meta_data($stream)['wrapper_data'];
+		$this->responseHeaders = $response;
 		$page = stream_get_contents($stream);
 		fclose($stream);
 		foreach ($response as $header) {

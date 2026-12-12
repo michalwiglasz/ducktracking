@@ -41,6 +41,48 @@ final class MailTest extends HttpTestCase
 	}
 
 
+	public function testCopyAddressesMatchRegisteredSenders(): void
+	{
+		$this->browser->login($this->accounts);
+		[, $page] = $this->browser->request(null, '/mail');
+		$document = new DOMDocument;
+		$document->loadHTML($page, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+		$xpath = new DOMXPath($document);
+		Assert::count(1, $xpath->query('//button[@id="copy-notice-addresses"]'));
+		Assert::contains('notice-senders.js', $page);
+		$addresses = array_column($this->container->getByType(DuckTracking\Model\Email\EmailParser::class)->supportedSenders(), 'address');
+		$items = $xpath->query('//*[@data-notice-address]');
+		Assert::same($addresses, array_map(static fn(DOMNode $item) => $item->textContent, iterator_to_array($items)));
+	}
+
+
+	public function testDownloadSingleContactWithAllSenders(): void
+	{
+		$this->browser->login($this->accounts);
+		[, $page] = $this->browser->request(null, '/mail');
+		$document = new DOMDocument;
+		$document->loadHTML($page, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+		$link = (new DOMXPath($document))->evaluate('string(//a[@download="ducktracking-aviza.vcf"]/@href)');
+		$path = parse_url($link, PHP_URL_PATH);
+		Assert::same('/mail/contact', $path);
+
+		$addresses = array_column($this->container->getByType(DuckTracking\Model\Email\EmailParser::class)->supportedSenders(), 'address');
+		[$status, $card] = $this->browser->request(null, $path);
+		Assert::same(200, $status);
+		Assert::contains('Content-Disposition: attachment; filename="ducktracking-aviza.vcf"', $this->browser->responseHeaders);
+		Assert::contains('Content-Type: text/vcard', implode("\n", $this->browser->responseHeaders));
+		Assert::same([
+			'BEGIN:VCARD',
+			'VERSION:3.0',
+			'N:DuckTracking – avíza;;;;',
+			'FN:DuckTracking – avíza',
+			...array_map(static fn(string $address) => 'EMAIL;TYPE=INTERNET:' . $address, $addresses),
+			'END:VCARD',
+			'',
+		], explode("\r\n", $card));
+	}
+
+
 	public function testManageForwarders(): void
 	{
 		$this->browser->login($this->accounts);

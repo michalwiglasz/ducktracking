@@ -11,6 +11,7 @@ use DuckTracking\Model\Email\Inbound\ImapImportRunner;
 use DuckTracking\Model\Email\Inbound\MailboxService;
 use DuckTracking\Model\Email\Inbound\AllowedForwarderService;
 use DuckTracking\Presentation\BasePresenter;
+use Nette\Application\Responses\TextResponse;
 use Nette\Application\UI\Form;
 use Nette\Utils\Paginator;
 
@@ -40,6 +41,20 @@ final class MailPresenter extends BasePresenter
 		$this->template->mailboxes = $this->mailboxes->forOwner($owner);
 		$this->template->addresses = $this->forwarders->addresses($owner);
 		$this->template->noticeSenders = $this->emailParser->supportedSenders();
+	}
+
+
+	public function actionContact(): void
+	{
+		$lines = ['BEGIN:VCARD', 'VERSION:3.0', 'N:DuckTracking – avíza;;;;', 'FN:DuckTracking – avíza'];
+		foreach ($this->emailParser->supportedSenders() as $sender) {
+			$lines[] = 'EMAIL;TYPE=INTERNET:' . $sender->address;
+		}
+		$lines[] = 'END:VCARD';
+
+		$this->getHttpResponse()->setContentType('text/vcard', 'utf-8');
+		$this->getHttpResponse()->setHeader('Content-Disposition', 'attachment; filename="ducktracking-aviza.vcf"');
+		$this->sendResponse(new TextResponse(implode("\r\n", $lines) . "\r\n"));
 	}
 
 

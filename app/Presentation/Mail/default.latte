@@ -54,9 +54,20 @@
 <ul aria-labelledby="notice-senders" class="notice-senders list-unstyled">
 	<li n:foreach="$noticeSenders as $sender" class="d-flex align-items-center pb-2">
 		{include '../_carrierIcon.latte', carrier: $sender->carrier, carrierIcon: tryAsset(['carriers', $sender->carrier->code])?->url}
-		<span class="text-break">{$sender->address}</span>
+		<span class="text-break" data-notice-address>{$sender->address}</span>
 	</li>
 </ul>
+<div class="d-flex flex-wrap gap-2 align-items-center">
+	<button type="button" class="btn btn-sm btn-outline-primary" id="copy-notice-addresses">
+		<i class="bi bi-clipboard" aria-hidden="true"></i> Kopírovat adresy
+	</button>
+	<a n:href="contact" class="btn btn-sm btn-outline-primary" download="ducktracking-aviza.vcf">
+		<i class="bi bi-person-vcard" aria-hidden="true"></i> Stáhnout vizitku
+	</a>
+	<span id="copy-notice-status" class="small" role="status"></span>
+</div>
+<textarea hidden readonly id="notice-addresses" class="form-control mt-2" rows="5" aria-label="Adresy ke zkopírování"></textarea>
+<script n:asset="notice-senders.js" defer></script>
 <div n:if="$mailboxes" class="modal fade" id="delete-mailbox" tabindex="-1" aria-labelledby="delete-mailbox-title" aria-hidden="true">
 	<div class="modal-dialog modal-dialog-centered">
 		<form class="modal-content" method="post">
