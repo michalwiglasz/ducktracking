@@ -109,3 +109,13 @@ V lokální kontrolní sondě jsme v kopii úspěšné odpovědi nahradili stav 
 ### Martinus – osobní odběr
 
 Lokálně ověřeny čtyři soukromé vzory: dvě potvrzení objednávky s osobním odběrem, jedna výzva na prodejnu a jedna faktura. Potvrzení doplní název zboží, prodejnu a odhad, výzva nastaví připravenost a doloženou lhůtu v místním čase. Faktura uzavírá již evidovanou objednávku Martinusu podle dosavadního pravidla této integrace. Samotná faktura nedokládá zvolený způsob dopravy. Číslo v předmětu musí souhlasit s tělem zprávy, pokud je v předmětu uvedeno. Syntetické případy jsou v tests/carrier-email.php. Opakovaný import a přiřazení faktury k objednávce ověřuje tests/web-tracking.php.
+
+### IKEA – osobní odběr
+
+V 17 lokálních EML jsou čtyři osobní odběry v obchodním domě nebo ve výdejním skladu IKEA. Pro každý jsou doloženy tři události:
+
+- **Potvrzení objednávky** založí objednávku ve stavu „Připravuje se“. Z pole adresy výdejního místa musí být zřejmé, že jde o IKEA. Zpráva může doplnit první výrobek a rezervované okno odběru.
+- **Výzva k vyzvednutí** nastaví „K vyzvednutí“. Parser porovná číslo v předmětu s čísly v těle, načte místo a zvolený čas. Výslovnou lhůtu „do dvou dnů“ počítá do konce druhého následujícího kalendářního dne v Praze. U kiosku slouží k identifikaci číslo objednávky.
+- **Užíváte si své pohodlí?** potvrzuje převzetí jen s údajem „Výdejní místo - obchodní dům“ a stavem „Vyzvednuto Zákazníkem“. Čas převzetí pochází z těla zprávy.
+
+Čtyři vzory pro externí odběr (včetně přeposlaného potvrzení) a jedno přeplánování bez čitelného čísla objednávky se nepřiřadí. Stejné pravidlo platí pro nejednoznačnou nebo rozdělenou objednávku bez identity jednotlivých částí. Import EML i IMAP používá stejný parser.

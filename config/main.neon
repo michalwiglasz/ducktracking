@@ -35,6 +35,7 @@ services:
 	- DuckTracking\Model\Carrier\Balikovna
 	- DuckTracking\Model\Carrier\Dpd
 	- DuckTracking\Model\Carrier\Gls
+	- DuckTracking\Model\Carrier\Ikea
 	- DuckTracking\Model\Carrier\Martinus
 	- DuckTracking\Model\Carrier\Ppl
 	- DuckTracking\Model\Carrier\Zasilkovna
@@ -52,6 +53,7 @@ services:
 	- DuckTracking\Model\Carrier\BalikovnaEmailParser
 	- DuckTracking\Model\Carrier\DpdEmailParser
 	- DuckTracking\Model\Carrier\GlsEmailParser
+	- DuckTracking\Model\Carrier\IkeaEmailParser
 	- DuckTracking\Model\Carrier\MartinusEmailParser
 	- DuckTracking\Model\Carrier\ZasilkovnaEmailParser
 	- DuckTracking\Model\Email\EmailParser(parsers: typed(DuckTracking\Model\Email\CarrierEmailParser))

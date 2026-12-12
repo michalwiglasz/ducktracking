@@ -72,11 +72,11 @@
 					{if $missed}
 						Lhůta pro vyzvednutí uplynula {$row->pickupUntil|pragueDateTime}
 					{else}
-						{if $status->showsDeliveryEstimate() && ($row->estimatedDeliveryAt || $row->deliveryWindowStart)}
+						{if ($status->showsDeliveryEstimate() || ($row->carrier::UsesPickupWindow && $status === DuckTracking\Model\Shipment\ShipmentStatus::ReadyForPickup)) && ($row->estimatedDeliveryAt || $row->deliveryWindowStart)}
 							{if $row->estimatedDeliveryAt}
 								{$status->label()}, očekává se {$row->estimatedDeliveryAt|pragueDateTime} <b>({$row->estimatedDeliveryAt|pragueDaysRemainingString})</b>
 							{else}
-								{$status->label()}, očekává se
+								{$status->label()}, {if $row->carrier::UsesPickupWindow}termín vyzvednutí{else}očekává se{/if}
 								{$row->deliveryWindowStart|pragueDate} <b>({$row->deliveryWindowStart|pragueDaysRemainingString})</b>
 								{if $row->deliveryWindowEnd}
 									{if $row->deliveryWindowStart->format('d.m.Y') === $row->deliveryWindowEnd->format('d.m.Y')}

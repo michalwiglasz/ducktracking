@@ -120,3 +120,31 @@ verify($notice?->pickupUntil?->format('Y-m-d H:i:s') === '2027-01-04 22:59:59', 
 $dpdBox = $parser->parse(message($dpd, 'Dnes vám přivezeme balíček do boxu', "Váš balíček č. $number doručíme na adresu Test 1 mezi 13:47–14:47."));
 verify($dpdBox?->deliveryAddress === 'Test 1' && $dpdBox->deliveryWindowEnd?->format('H:i') === '13:47', 'Rozvoz DPD do boxu.');
 echo "OK: potvrzení Martinusu, osobní odběr, identita objednávky, úložní doba a rozvoz DPD.\n";
+
+$ikea = 'do-not-reply@ikea.com';
+$confirm = 'Číslo objednávky 0000000042 Klikni a vyzvedni Datum vyzvednutí: Pátek, 1. ledna 2027 10:00 – 12:00 '
+	. 'Adresa výdejního místa (1 of 1) IKEA Výdejní sklad Testovací 1 Test CZ Objednané položky Množství Mezisoučet [TEST] TEST police 90,00 Kč';
+$notice = $parser->parse(message($ikea, 'Potvrzení objednávky', $confirm));
+verify($notice?->orderReference === '0000000042' && $notice->label === 'TEST police' && $notice->status->value === 'preparing'
+	&& $notice->pickupAddress === 'IKEA Výdejní sklad Testovací 1 Test' && $notice->deliveryWindowEnd?->format('H:i') === '11:00', 'IKEA potvrzení osobního odběru');
+foreach (['PPL Parcelshop', 'AlzaBox', 'DPD Pickup', 'Cizí výdejna', 'IKEA Test;PPL Parcelshop'] as $external) {
+	verify($parser->parse(message($ikea, 'Potvrzení objednávky', str_replace('IKEA Výdejní sklad', $external, $confirm))) === null, 'IKEA externí výdejna');
+}
+foreach ([str_replace('1 of 1', '1 of 2', $confirm), $confirm . ' Číslo objednávky 0000000043', $confirm . ' Adresa výdejního místa (1 of 1) AlzaBox Test CZ'] as $mixed) {
+	verify($parser->parse(message($ikea, 'Potvrzení objednávky', $mixed)) === null, 'IKEA nejednoznačná objednávka');
+}
+$readySubject = 'Vaša objednávka 0000000042 je připravena k vyzvednutí';
+$ready = 'Klikni a vyzvedni 0000000042 je připravena k vyzvednutí v obchodním domě IKEA. Objednávku si vyzvedněte nejpozději do dvou dnů. '
+	. 'Váš zvolený časový slot: pátek 1. ledna 2027 od 10:00 do12:00 Vaše objednávka je připravena k vyzvednutí v obchodním domě IKEA: IKEA Test, Testovací 1 CZ Číslo objednávky: 0000000042';
+$notifier = 'information@cm.order.email.ikea.com';
+$notice = $parser->parse(message($notifier, $readySubject, $ready));
+verify($notice?->status->value === 'ready_for_pickup' && $notice->pickupUntil?->format('Y-m-d H:i:s') === '2027-01-03 22:59:59'
+	&& $notice->deliveryWindowStart?->format('H:i') === '09:00' && $notice->pickupCode === null, 'IKEA výdejní okno, lhůta a číslo objednávky');
+verify($parser->parse(message($notifier, str_replace('42', '43', $readySubject), $ready)) === null, 'IKEA nesouhlasí číslo v předmětu');
+verify($parser->parse(message('example@example.org', $readySubject, $ready)) === null, 'IKEA neznámý odesílatel');
+$collected = 'Vaše objednávka 0000000042 byla vyzvednuta dne pátek, 1.ledna 2027 v 11:15. Výdejní místo - obchodní dům - 123 Stav dopravy: Vyzvednuto Zákazníkem';
+$notice = $parser->parse(message($ikea, 'Užíváte si své pohodlí?', $collected));
+verify($notice?->status->value === 'delivered' && $notice->sentAt?->format('Y-m-d H:i') === '2027-01-01 10:15', 'IKEA skutečné převzetí');
+verify($parser->parse(message($ikea, 'Užíváte si své pohodlí?', str_replace('Výdejní místo - obchodní dům', 'Výdejní box', $collected))) === null, 'IKEA převzetí v externím boxu');
+verify($parser->parse(message($notifier, 'Potvrzení přeplánování', 'Klikni a vyzvedni - obchodní dům Nové datum a čas: 1. 1. 2027 10:00 - 12:00')) === null, 'IKEA přeplánování bez čísla');
+echo "OK: IKEA osobní odběr, smluvené okno, převzetí a odmítnutí externí dopravy.\n";
