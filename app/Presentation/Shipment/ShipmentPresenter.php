@@ -109,9 +109,7 @@ final class ShipmentPresenter extends BasePresenter
 			if ($contents === null || $contents === '') {
 				throw new DomainException('Soubor je prázdný nebo jej nelze přečíst.');
 			}
-			$order = $this->getHttpRequest()->getPost('ikea_order');
-			$result = $this->emailImport->import((int) $this->getUser()->getId(), $contents,
-				is_string($order) && trim($order) !== '' ? trim($order) : null);
+			$result = $this->emailImport->import((int) $this->getUser()->getId(), $contents);
 		} catch (DomainException $e) {
 			$this->template->importError = $e->getMessage();
 			return;

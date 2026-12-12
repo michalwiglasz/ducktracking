@@ -20,35 +20,11 @@ final class IkeaEmailParser implements CarrierEmailParser
 				default => null,
 			};
 		}
-		if ($message->from === 'information@cm.order.email.ikea.com' && $message->subject === 'Potvrzení přeplánování') {
-			return $this->rescheduled($message);
-		}
 		if ($message->from === 'information@cm.order.email.ikea.com'
 			&& preg_match('/^Vaš[ae] objednávka (\d{10}) je připravena k vyzvednutí$/iuD', $message->subject, $match)) {
 			return $this->ready($message, $match[1]);
 		}
 		return null;
-	}
-
-	private function rescheduled(EmailMessage $message): ?ShipmentNotice
-	{
-		if ($message->field('/Klikni a vyzvedni - (.{1,80}?) Stav doručení:/iu') !== 'obchodní dům'
-			|| !str_contains($message->text, 'Stav doručení: Zpracovává se')) {
-			return null;
-		}
-		preg_match_all('/Nové datum a čas: (\d{1,2}\.\s*\d{1,2}\.\s*\d{4}) (\d{1,2}:\d{2}) [-–] (\d{1,2}:\d{2})/iu', $message->text, $slots, PREG_SET_ORDER);
-		if (!$slots || count(array_unique(array_column($slots, 0))) !== 1) {
-			return null;
-		}
-		[, $date, $startTime, $endTime] = $slots[0];
-		$start = NoticeDate::local("$date $startTime", $message->sentAt);
-		$end = NoticeDate::local("$date $endTime", $message->sentAt);
-		if (!$start || !$end || $end <= $start) {
-			return null;
-		}
-		return new ShipmentNotice(carrier: $this->carrier->code, trackingNumber: null,
-			status: ShipmentStatus::Preparing, eventKind: 'pickup_rescheduled', sentAt: $message->utcDate(),
-			deliveryWindowStart: $start, deliveryWindowEnd: $end, requiresExistingShipment: true);
 	}
 
 	private function confirmation(EmailMessage $message): ?ShipmentNotice

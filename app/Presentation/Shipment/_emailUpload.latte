@@ -4,11 +4,6 @@
 		<input id="import-email-file" type="file" name="email" accept=".eml,message/rfc822" class="form-control" aria-describedby="email-help" required>
 		<div id="email-help" class="form-text">Podporovaná jsou avíza PPL, DPD, GLS, Balíkovny, Zásilkovny, vlastní dopravy Alzy a osobního odběru IKEA a Martinusu do 2 MB. Soubor můžete také přetáhnout na stránku.</div>
 	</div>
-	<details n:if="!$overview">
-		<summary>Přeplánování IKEA bez čísla objednávky</summary>
-		<label for="ikea-order" class="form-label mt-2">Číslo již evidované objednávky IKEA</label>
-		<input id="ikea-order" type="text" name="ikea_order" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" class="form-control">
-	</details>
 	<button class="btn btn-primary align-self-start"><i class="bi bi-envelope-arrow-up" aria-hidden="true"></i> Importovat email</button>
 </form>
 <div id="email-drop-hint" hidden class="position-fixed top-50 start-50 translate-middle alert alert-primary shadow pe-none z-3" role="status">Puštěním souboru .eml spustíte import.</div>
