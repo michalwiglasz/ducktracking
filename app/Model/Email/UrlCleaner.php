@@ -37,12 +37,12 @@ final class UrlCleaner
 	 * @param EmailMessage $message The email message to clean.
 	 * @return EmailMessage The cleaned email message.
 	 */
-	public function cleanMessage(EmailMessage $message): EmailMessage
+	public static function cleanMessage(EmailMessage $message): EmailMessage
 	{
 		$cleanedLinks = [];
 		foreach ($message->links as $url => $caption) {
 			try {
-				$cleanedLinks[$this->cleanUrl((string) $url)] = $caption;
+				$cleanedLinks[self::cleanUrl((string) $url)] = $caption;
 			} catch (\Nette\InvalidArgumentException) {
 				continue;
 			}
@@ -56,11 +56,12 @@ final class UrlCleaner
 		);
 	}
 
-	public function cleanUrl(string $url): string
+	public static function cleanUrl(string $url): string
 	{
 		$parsedUrl = new Url($url);
-		$parsedUrl = $this->stripOutlookProtection($parsedUrl);
-		$parsedUrl = $this->stripTrackingParameters($parsedUrl);
+		$parsedUrl = self::stripOutlookProtection($parsedUrl);
+		$parsedUrl = self::stripTrackingParameters($parsedUrl);
+		$parsedUrl = self::stripAuthentication($parsedUrl);
 		return (string) $parsedUrl;
 	}
 
@@ -70,7 +71,7 @@ final class UrlCleaner
 	 * @param Url $url The URL to process.
 	 * @return Url The URL with Outlook protection removed, if applicable.
 	 */
-	private function stripOutlookProtection(Url $url): Url
+	private static function stripOutlookProtection(Url $url): Url
 	{
 		if ($url->getHost() === 'safelinks.protection.outlook.com' || str_ends_with($url->getHost(), '.safelinks.protection.outlook.com')) {
 			$originalUrl = $url->getQueryParameter('url');
@@ -87,13 +88,23 @@ final class UrlCleaner
 	 * @param Url $url The URL to process.
 	 * @return Url The URL with tracking parameters removed.
 	 */
-	private function stripTrackingParameters(Url $url): Url
+	private static function stripTrackingParameters(Url $url): Url
 	{
 		$query = $url->getQueryParameters();
 		foreach (self::TrackingParameters as $param) {
 			unset($query[$param]);
 		}
+
+		$url = clone $url;
 		$url->setQuery($query);
+		return $url;
+	}
+
+	private static function stripAuthentication(Url $url): Url
+	{
+		$url = clone $url;
+		$url->user = '';
+		$url->password = '';
 		return $url;
 	}
 }

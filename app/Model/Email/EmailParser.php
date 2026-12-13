@@ -8,7 +8,6 @@ final class EmailParser
 	/** @param list<CarrierEmailParser> $parsers */
 	public function __construct(
 		private EmailDecoder $decoder,
-		private UrlCleaner $urlCleaner,
 		private array $parsers,
 	) {
 	}
@@ -35,7 +34,7 @@ final class EmailParser
 		if (!$message) {
 			return null;
 		}
-		$message = $this->urlCleaner->cleanMessage($message);
+		$message = UrlCleaner::cleanMessage($message);
 		foreach ($this->parsers as $parser) {
 			if (($notice = $parser->parse($message)) !== null) {
 				return $notice;

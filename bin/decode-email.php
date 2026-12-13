@@ -12,7 +12,7 @@ if (!$message) {
 	fwrite(STDERR, "Neznámá šablona nebo nejednoznačná zásilka.\n");
 	exit(1);
 }
-$message = $container->getByType(UrlCleaner::class)->cleanMessage($message);
+$message = UrlCleaner::cleanMessage($message);
 printf("%s | %s | %s\n", $message->from, $message->subject, $message->sentAt?->format('Y-m-d H:i:s') ?? 'datum chybí');
 printf("--- text ---\n");
 printf("%s\n", $message->text);
