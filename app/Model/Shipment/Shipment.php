@@ -70,6 +70,28 @@ final readonly class Shipment
 	}
 
 
+	public function getSubtitle(): ?string
+	{
+		return $this->sender || $this->label ? $this->carrier->label : null;
+	}
+
+
+	public function getDeliveryPlace(): string
+	{
+		return implode(', ', array_unique(array_filter([$this->pickupName, $this->pickupAddress])));
+	}
+
+
+	public function getPickupPlace(): string
+	{
+		// Import also stores home delivery addresses in pickupAddress.
+		return $this->pickupName || $this->pickupUntil !== null || $this->status === ShipmentStatus::ReadyForPickup
+			|| $this->carrier::UsesPickupWindow
+			? $this->getDeliveryPlace()
+			: '';
+	}
+
+
 	public function getFormDefaults(): array
 	{
 		$reference = $this->editableReferenceField() === 'order_reference' ? $this->orderReference : $this->trackingNumber;

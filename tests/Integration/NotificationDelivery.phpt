@@ -83,6 +83,8 @@ final class NotificationDeliveryTest extends Tester\TestCase
 		Assert::contains('/shipments/' . $this->shipmentId, $transport->calls[0][2]);
 		Assert::notContains('SYNTH-123', $transport->calls[0][2]);
 		$payload = json_decode($transport->calls[0][2], true, flags: JSON_THROW_ON_ERROR);
+		Assert::same('Nová zásilka', $payload['notification']['title']);
+		Assert::same('PPL', $payload['notification']['body']);
 		Assert::same($transport->calls[0][4], $payload['notification']['tag']);
 		Assert::same('https://duck.example.org/app/shipments/' . $this->shipmentId, $payload['notification']['navigate']);
 	}

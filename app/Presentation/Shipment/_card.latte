@@ -14,7 +14,7 @@
 		<div class="row">
 			<div class="col text-break">
 				{var $title = $row->getDescription()}
-				{var $subtitle = ($row->sender || $row->label) ? $row->carrier->label : null}
+				{var $subtitle = $row->getSubtitle()}
 				{var $number = $row->getReference()}
 
 				{if $detail}
@@ -106,7 +106,7 @@
 					{/if}
 				</p>
 				<p n:if="$status === DuckTracking\Model\Shipment\ShipmentStatus::InTransit && $row->currentNotice === 'delivery_attempt_failed'" class="small text-warning-emphasis mb-0">Neúspěšný pokus o doručení</p>
-				{var $place = implode(', ', array_unique(array_filter([$row->pickupName, $row->pickupAddress])))}
+				{var $place = $row->getDeliveryPlace()}
 				<p n:if="$place !== ''" class="small mb-0"><span class="visually-hidden">Místo doručení: </span>{$place}</p>
 			</div>
 		</div>

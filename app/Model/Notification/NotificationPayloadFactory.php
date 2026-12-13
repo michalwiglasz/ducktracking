@@ -3,17 +3,26 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Notification;
 
+use DuckTracking\Model\Shipment\Shipment;
 use InvalidArgumentException;
+use Nette\Utils\Strings;
 
 final class NotificationPayloadFactory
 {
+	private const BodyLineLimit = 300;
+
 	public function __construct(private bool $allowLocalHttp = false) {}
 
 
-	public function create(NotificationDelivery $delivery, string $baseUrl): NotificationPushPayload
+	public function create(NotificationDelivery $delivery, Shipment $shipment, string $baseUrl): NotificationPushPayload
 	{
-		$navigate = $this->buildUrl($baseUrl, '/shipments/' . $delivery->shipmentId);
-		return new NotificationPushPayload('DuckTracking', $delivery->kind->title(), $navigate, $this->tagFor($delivery));
+		$body = Strings::truncate($shipment->getDescription(), self::BodyLineLimit);
+		$place = $shipment->getPickupPlace();
+		if ($place !== '') {
+			$body .= "\n" . Strings::truncate($place, self::BodyLineLimit);
+		}
+		$navigate = $this->buildUrl($baseUrl, '/shipments/' . $shipment->id);
+		return new NotificationPushPayload($delivery->kind->title($shipment->getSubtitle()), $body, $navigate, $this->tagFor($delivery));
 	}
 
 

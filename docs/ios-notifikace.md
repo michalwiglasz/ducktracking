@@ -4,7 +4,7 @@ Oznámení se zapínají v **Nastavení → Oznámení**. Záložka se zobrazí 
 
 - **Nová zásilka** vzniká při automatickém založení zásilky z IMAP. Ruční evidence a nahrání EML zobrazují výsledek přímo v aplikaci.
 - **Zásilka je k vyzvednutí** vzniká při přijetí změny aktuálního stavu do `ready_for_pickup` z IMAP nebo webového trackingu a při automatickém založení rovnou v tomto stavu. Pokud platí oba typy a uživatel je má zapnuté, přijde jen výzva k vyzvednutí. Při zapnutém jediném typu přijde ten, pokud je stále relevantní.
-- Opakované avízo, stejný stav, prodloužení lhůty, změna zapsaná pouze do historie ani zrušení ručního potvrzení převzetí push nevyvolá. Zapnutí oznámení nemá zpětný účinek. Text na zamčené obrazovce obsahuje pouze typ události a název aplikace.
+- Opakované avízo, stejný stav, prodloužení lhůty, změna zapsaná pouze do historie ani zrušení ručního potvrzení převzetí push nevyvolá. Zapnutí oznámení nemá zpětný účinek. Oznámení uvádí událost, případný podtitulek z karty, popisek zásilky a známé výdejní místo.
 - Kliknutí otevře detail zásilky. Po vypršení relace přihlášení vrátí uživatele na tento detail, pokud k němu má přístup.
 
 ## Podpora prohlížečů

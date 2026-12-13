@@ -43,8 +43,10 @@ final class ShipmentTestNotificationsTest extends ShipmentTestCase
 	}
 
 	/** @dataProvider kinds */
-	public function testSendsOrdinaryShipmentPayloadWithoutChangingTheShipment(NotificationKind $kind, string $message): void
+	public function testSendsOrdinaryShipmentPayloadWithoutChangingTheShipment(NotificationKind $kind, string $title): void
 	{
+		$this->connection->query('UPDATE shipments SET pickup_name=?, pickup_address=? WHERE id=? AND user_id=?',
+			'Ukázkový box', 'Hlavní 1', $this->shipmentId, $this->owner);
 		$this->registerDevice($this->otherOwner);
 		$service = $this->deliveryService(debug: true);
 		$historyCount = count($this->events->history($this->owner, $this->shipmentId));
@@ -56,7 +58,8 @@ final class ShipmentTestNotificationsTest extends ShipmentTestCase
 		[[$owner, $topic, $payload]] = $this->transport->calls;
 		Assert::same($this->owner, $owner);
 		Assert::same(8030, $payload['web_push']);
-		Assert::same($message, $payload['notification']['body']);
+		Assert::same($title, $payload['notification']['title']);
+		Assert::same("Alza · První objednávka\nUkázkový box, Hlavní 1", $payload['notification']['body']);
 		Assert::same('https://duck.example.org/app/shipments/' . $this->shipmentId, $payload['notification']['navigate']);
 		Assert::same($payload['notification']['tag'], $topic);
 		Assert::same(ShipmentStatus::Registered, $this->shipments->owned($this->owner, $this->shipmentId)->status);
@@ -66,8 +69,8 @@ final class ShipmentTestNotificationsTest extends ShipmentTestCase
 	protected function kinds(): array
 	{
 		return [
-			'new shipment' => [NotificationKind::NewShipment, 'Nová zásilka'],
-			'ready for pickup' => [NotificationKind::ReadyForPickup, 'Zásilka je k vyzvednutí'],
+			'new shipment' => [NotificationKind::NewShipment, 'Nová zásilka od Alza'],
+			'ready for pickup' => [NotificationKind::ReadyForPickup, 'Zásilka od Alza je k vyzvednutí'],
 		];
 	}
 

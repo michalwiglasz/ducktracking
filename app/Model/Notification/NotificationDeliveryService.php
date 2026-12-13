@@ -179,7 +179,7 @@ final class NotificationDeliveryService
 			return NotificationDeliveryState::Pending;
 		}
 
-		$payload = $this->payloads->create($delivery, $address->baseUrl)->toJson();
+		$payload = $this->payloads->create($delivery, $shipment, $address->baseUrl)->toJson();
 		$timeout = min($timeLeft, 4.0);
 		$result = $this->transport->send($address, $payload, min($remaining, 86400), $this->topic($delivery), $timeout);
 		return $this->applyTransportResult($delivery, $result, $remaining);
