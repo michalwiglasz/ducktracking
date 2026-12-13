@@ -25,16 +25,23 @@ final class ImportedMessageService
 	}
 
 
-	public function receive(#[\SensitiveParameter] IncomingEmail $message): ProcessedMessage
+	public function receive(#[\SensitiveParameter] IncomingEmail $message, bool $retryReview = false): ProcessedMessage
 	{
-		$key = hash_hmac('sha256', "delivery\0" . $message->source . "\0" . $message->deliveryId, $this->key, true);
-		return $this->db->transaction(function () use ($message, $key): ProcessedMessage {
+		if ($retryReview && ($message->source !== 'imap' || $message->mailboxId === null)) {
+			throw new DomainException('Opakovat lze jen zprávu z připojené schránky IMAP.');
+		}
+		$key = $this->deliveryKey($message->source, $message->deliveryId);
+		return $this->db->transaction(function () use ($message, $key, $retryReview): ProcessedMessage {
 			if (!$this->users->lock($message->owner)) {
 				throw new DomainException('Neznámý vlastník příjmu.');
 			}
 
-			$previous = $this->messages->previous($message->owner, $key);
-			if ($previous !== null) {
+			$previous = $this->messages->previous($message->owner, $key, $retryReview ? $message->mailboxId : null);
+			if ($retryReview) {
+				if ($previous !== DeliveryOutcome::NeedsReview) {
+					return new ProcessedMessage($previous ?? DeliveryOutcome::NeedsReview);
+				}
+			} elseif ($previous !== null) {
 				return new ProcessedMessage($previous);
 			}
 
@@ -44,17 +51,49 @@ final class ImportedMessageService
 				ImportOutcome::Updated => DeliveryOutcome::Updated,
 				ImportOutcome::AlreadyImported => DeliveryOutcome::Duplicate,
 			};
-			$this->messages->record([
-				'user_id' => $message->owner,
-				'delivery_key' => $key,
-				'source' => $message->source,
-				'mailbox_id' => $message->mailboxId,
-				'shipment_id' => $result instanceof ImportResult ? $result->shipmentId : null,
-				'received_at' => $message->receivedAt?->setTimezone(new \DateTimeZone('UTC')),
-				'outcome' => $outcome->value,
-			] + $message->getHistoryHeaders());
+			$shipmentId = $result instanceof ImportResult ? $result->shipmentId : null;
+			if ($retryReview) {
+				$this->messages->updateReview($message->owner, $message->mailboxId, $key, $outcome, $shipmentId);
+			} else {
+				$this->messages->record([
+					'user_id' => $message->owner,
+					'delivery_key' => $key,
+					'source' => $message->source,
+					'mailbox_id' => $message->mailboxId,
+					'shipment_id' => $shipmentId,
+					'received_at' => $message->receivedAt?->setTimezone(new \DateTimeZone('UTC')),
+					'outcome' => $outcome->value,
+				] + $message->getHistoryHeaders());
+			}
 			return new ProcessedMessage($outcome, $result instanceof ImportResult ? $result->notificationIds : []);
 		});
+	}
+
+
+	/**
+	 * @param iterable<int> $uids
+	 * @return list<int>
+	 */
+	public function reviewUids(Mailbox $box, int $validity, iterable $uids): array
+	{
+		$keys = $this->messages->reviewKeys($box->owner, $box->id);
+		if ($keys === []) {
+			return [];
+		}
+		$matches = array_fill_keys($keys, null);
+		foreach ($uids as $uid) {
+			$key = $this->deliveryKey('imap', $box->deliveryId($validity, $uid));
+			if (array_key_exists($key, $matches)) {
+				$matches[$key] = $uid;
+			}
+		}
+		return array_values(array_filter($matches, static fn(?int $uid) => $uid !== null));
+	}
+
+
+	private function deliveryKey(string $source, string $deliveryId): string
+	{
+		return hash_hmac('sha256', "delivery\0" . $source . "\0" . $deliveryId, $this->key, true);
 	}
 
 

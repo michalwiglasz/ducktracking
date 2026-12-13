@@ -134,6 +134,8 @@ Pokud z hlaviček nelze vybrat jednu adresu, automatický import zprávu odmítn
 3. Otevřete **Historii příjmu**. Podle schránky uvidíte doručení, čas zpracování, předmět, vnější adresy Od a Komu a výsledek. Pokud se zpráva přiřadila k zásilce, je u ní odkaz na detail. Při hlášce **Přeposílatel není povolen** zkontrolujte hlavičky a seznam povolených adres, pak zkušební zprávu přepošlete znovu. **Zpráva vyžaduje ruční kontrolu** znamená, že import avízo nedokázal jednoznačně zpracovat. Ve schránce vyhledejte původní zprávu a zkuste ji nahrát jako EML nebo zadejte zásilku ručně.
 4. Po ověření nastavte [URL cron](#plánování-přes-url-cron). **Vypnout příjem** schránku pozastaví a uchová pozici importu. **Zapnout příjem** ji obnoví. **Smazat** po potvrzení odstraní uložené připojení a pozici. Při změně hesla znovu uložte shodný server, adresu a složku, aby zůstala zachována pozice importu.
 
+Tlačítko **Zkontrolovat** zkusí zpracovat i dřívější zprávy s výsledkem **Zpráva vyžaduje ruční kontrolu**, pokud jsou stále ve stejné připojené složce. Pokusy o opakování se počítají do limitu dávky a výsledek se přepíše v původním řádku historie. Pravidelný cron pokračuje od uložené pozice.
+
 Při chybě připojení ověřte, že webové PHP na hostingu dosáhne na IMAP server přes TLS a že schránku lze otevřít se stejnými údaji. Pro Seznam je k dispozici [samostatný test IMAP](tools/imap-test.md).
 
 ## Plánování přes URL cron

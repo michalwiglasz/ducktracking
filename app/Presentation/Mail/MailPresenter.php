@@ -138,7 +138,7 @@ final class MailPresenter extends BasePresenter
 			$count = $this->runner->checkMailbox((int) $this->getUser()->getId(), $id);
 			$message = match ($count) {
 				null => 'Právě probíhá jiná kontrola pošty. Zkuste to za chvíli.',
-				0 => 'Ve schránce nejsou nové zprávy.',
+				0 => 'Ve schránce nejsou nové zprávy ani dostupná avíza k opakování.',
 				default => "Počet zpracovaných zpráv: $count.",
 			};
 		} catch (DomainException $e) {

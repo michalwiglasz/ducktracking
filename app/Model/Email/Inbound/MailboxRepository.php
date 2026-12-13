@@ -80,7 +80,7 @@ final class MailboxRepository
 				return null;
 			}
 			$result = $receive();
-			$this->db->query('UPDATE mailboxes SET last_uid=? WHERE id=? AND user_id=?', $uid, $box->id, $box->owner);
+			$this->db->query('UPDATE mailboxes SET last_uid=GREATEST(last_uid, ?) WHERE id=? AND user_id=?', $uid, $box->id, $box->owner);
 			return $result;
 		});
 	}

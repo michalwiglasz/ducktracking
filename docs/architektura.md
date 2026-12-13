@@ -27,7 +27,7 @@ Vstupem pro IMAP, webhook a další zdroje je služba `ImportedMessageService::r
 
 Adaptér vybere adresu pro kontrolu podle způsobu doručení. Při nejednoznačné adrese předá null. Povolené adresy spravuje přihlášený vlastník v **Nastavení → Příjem pošty** (`/settings/mail`). Prázdný seznam automatický příjem odmítá.
 
-Služba zamkne řádek vlastníka. Opakování potvrzeného doručení vrací původní výsledek, včetně zamítnutí. Nové doručení projde kontrolou adresy a velikosti a stejnou službou EmailImport jako ruční nahrání. Neznámá šablona nebo nejednoznačná zásilka dostane výsledek needs_review. Evidence výsledku, zásilka, historie i PIN sdílejí transakci. Technická chyba se propaguje volajícímu a umožní nový pokus. Adaptér může stejnou transakci rozšířit o vlastní kurzor. Ve společné evidenci se neukládá MIME ani heslo pro vyzvednutí.
+Služba zamkne řádek vlastníka. Opakování potvrzeného doručení vrací původní výsledek, včetně zamítnutí. Ruční kontrola schránky může znovu zpracovat výsledek `needs_review` ve stejné schránce. Starší zprávu vybere podle shody uloženého otisku s UID a aktuálním UIDVALIDITY. Pokus aktualizuje původní řádek historie a nesnižuje kurzor. Každé nové zpracování projde kontrolou adresy a velikosti a stejnou službou EmailImport jako ruční nahrání. Neznámá šablona nebo nejednoznačná zásilka dostane výsledek `needs_review`. Evidence výsledku, zásilka, historie i PIN sdílejí transakci. Technická chyba se propaguje volajícímu a umožní nový pokus. Adaptér může stejnou transakci rozšířit o vlastní kurzor. Ve společné evidenci se neukládá MIME ani heslo pro vyzvednutí.
 
 ## Spouštění přes URL cron
 

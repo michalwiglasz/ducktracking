@@ -58,9 +58,23 @@ final class ImapClient
 	/** @return list<int> */
 	public function searchAfter(int $uid): array
 	{
-		$response = $this->command('UID SEARCH UID ' . ($uid + 1) . ':*');
+		return array_values(array_filter($this->searchUids(($uid + 1) . ':*'), static fn(int $value) => $value > $uid));
+	}
+
+
+	/** @return \Generator<int, int> */
+	public function searchThrough(int $uid): \Generator
+	{
+		yield from $this->searchUids('1:' . $uid);
+	}
+
+
+	/** @return list<int> */
+	private function searchUids(string $range): array
+	{
+		$response = $this->command('UID SEARCH UID ' . $range);
 		preg_match('/\* SEARCH(?: ([0-9 ]+))?/', $response, $match);
-		$uids = array_filter(array_map('intval', explode(' ', $match[1] ?? '')), static fn(int $value) => $value > $uid);
+		$uids = array_filter(array_map('intval', explode(' ', $match[1] ?? '')), static fn(int $value) => $value > 0);
 		sort($uids, SORT_NUMERIC);
 		return $uids;
 	}

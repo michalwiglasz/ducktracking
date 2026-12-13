@@ -16,6 +16,8 @@ final class ImapImportRunner
 	private const UnlimitedPhpBudget = 18;
 	private const PhpExitReserve = 2;
 	private const FinishCurrentWorkReserve = 2;
+	private const BatchLimit = 20;
+	private const ReviewReserve = 5;
 
 
 	public function __construct(
@@ -63,12 +65,12 @@ final class ImapImportRunner
 					?? throw new DomainException('Zapnutá schránka nebyla nalezena.')];
 			}
 			foreach ($boxes as $box) {
-				if ($count >= 20 || microtime(true) >= $deadline - self::FinishCurrentWorkReserve) {
+				if ($count >= self::BatchLimit || microtime(true) >= $deadline - self::FinishCurrentWorkReserve) {
 					break;
 				}
 				$this->mailboxes->attempted($box);
 				try {
-					$this->poll($box, $count, $deadline, $notificationIds);
+					$this->poll($box, $count, $deadline, $notificationIds, retryReview: $owner !== null);
 					$this->mailboxes->succeeded($box);
 				} catch (Throwable) {
 					$failed = true;
@@ -93,7 +95,7 @@ final class ImapImportRunner
 
 
 	/** @param list<int> $notificationIds */
-	private function poll(Mailbox $box, int &$count, float $deadline, array &$notificationIds): void
+	private function poll(Mailbox $box, int &$count, float $deadline, array &$notificationIds, bool $retryReview): void
 	{
 		$profile = $this->settings->decrypt($box);
 		$client = new ImapClient($deadline);
@@ -105,14 +107,17 @@ final class ImapImportRunner
 				$last = 0;
 				$this->mailboxes->resetCursor($box, $validity);
 			}
-			foreach ($client->searchAfter($last) as $uid) {
-				if ($count >= 20 || microtime(true) >= $deadline - self::FinishCurrentWorkReserve) {
+			$reviewUids = $retryReview && $last > 0 ? $this->import->reviewUids($box, $validity, $client->searchThrough($last)) : [];
+			$newLimit = self::BatchLimit - $count - min(self::ReviewReserve, count($reviewUids));
+			$uids = [...array_slice($client->searchAfter($last), 0, $newLimit), ...$reviewUids];
+			foreach ($uids as $uid) {
+				if ($count >= self::BatchLimit || microtime(true) >= $deadline - self::FinishCurrentWorkReserve) {
 					break;
 				}
 				$message = $client->fetch($uid);
 				$processed = $this->mailboxes->processUid($box, $uid, fn() =>
-					$this->import->receive(IncomingEmail::fromImap($box->owner, "$box->id/$validity/$uid",
-						$profile['username'], $message->eml, $message->receivedAt, $box->id)));
+					$this->import->receive(IncomingEmail::fromImap($box->owner, $box->deliveryId($validity, $uid),
+						$profile['username'], $message->eml, $message->receivedAt, $box->id), retryReview: $uid <= $last));
 				if (!$processed) {
 					break;
 				}

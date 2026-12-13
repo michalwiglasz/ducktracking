@@ -20,6 +20,12 @@ final readonly class Mailbox
 	) {}
 
 
+	public function deliveryId(int $validity, int $uid): string
+	{
+		return "$this->id/$validity/$uid";
+	}
+
+
 	public static function fromRow(Row $row): self
 	{
 		return new self(
