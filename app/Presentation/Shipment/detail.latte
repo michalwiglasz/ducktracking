@@ -1,3 +1,4 @@
+{block title}{$row->getDescription()}{/block}
 {block content}
 <a n:href="default" class="d-inline-block mb-3 link-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Moje zásilky</a>
 {include '_card.latte', row: $row, detail: true}

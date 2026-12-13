@@ -1,5 +1,5 @@
 {block content}
-<h1 class="h3 mb-3">Archiv zásilek</h1>
+<h1 class="h3 mb-3">{block title}Archiv zásilek{/block}</h1>
 <p n:if="!$rows" class="text-body-secondary">V archivu zatím nejsou žádné zásilky.</p>
 {include '_emailUpload.latte', overview: true}
 {include '_cards.latte', rows: $rows}

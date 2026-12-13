@@ -1,7 +1,7 @@
 {block content}
 {include '../@settingsTabs.latte'}
 <a n:href="default" class="d-inline-block mb-3 link-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Příjem pošty</a>
-<h1 class="h3 mt-2">Historie příjmu</h1>
+<h1 class="h3 mt-2">{block title}Historie příjmu{/block}</h1>
 {if $groups}
 	{foreach $groups as $group}
 	<h2 class="h5 mt-4 text-break">{$group['title']}</h2>
