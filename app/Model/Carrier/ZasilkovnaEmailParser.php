@@ -23,7 +23,7 @@ final class ZasilkovnaEmailParser extends CarrierEmailParser
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
 		$kind = match ($message->subject) {
-			'Převzali jsme zásilku', 'Zásilka byla převzata' => 'shipped',
+			'Převzali jsme zásilku', 'Zásilka byla převzata', 'Vaše zásilka byla přijata k přepravě' => 'shipped',
 			'Zásilka je připravena k výdeji', 'Vaše zásilka je připravena k vyzvednutí' => 'ready_for_pickup',
 			'Připomenutí nevyzvednuté zásilky', 'Upozornění: Zásilka připravena k výdeji', 'Poslední den uložení zásilky' => 'pickup_reminder',
 			default => null,
@@ -42,6 +42,7 @@ final class ZasilkovnaEmailParser extends CarrierEmailParser
 				?? $message->field('/od odes[ií]latele (.{1,255}?) (?:je pro vás|připraven)/iu')
 				?? $message->field('/zásilk[au] od (.{1,255}?) (?:a brzy|právě dorazila|už netrpělivě)/iu'),
 			pickupCode: $status === ShipmentStatus::ReadyForPickup && $code !== null ? str_replace(' ', '', $code) : null,
+			deliveryAddress: $message->field('/\bpro doručení na vaši adresu:\s*(.{1,255}?)\s+Cestu zásilky můžete sledovat\b/iu'),
 			pickupAddress: $message->field('/Adresa: (.{1,255}?) Zobrazit na mapě/iu')
 				?? $message->field('/\b(Z-BOX .{1,248}?) Zobrazit na mapě/u'),
 			pickupUntil: $this->deadline($message),
