@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Shipment;
 
 use DomainException;
 use DuckTracking\Model\Carrier\CarrierRegistry;
+use DuckTracking\Model\Email\UrlCleaner;
 use Nette\Database\Connection;
 use Nette\Database\UniqueConstraintViolationException;
 
@@ -44,24 +45,34 @@ final class ShipmentService
 		$carrier = $this->carriers->get($fields['carrier']);
 		$number = preg_replace('/\s+/u', '', $fields['tracking_number'])
 			?? throw new DomainException('Neplatné číslo zásilky.');
-		$order = trim($fields['order_reference']);
-		$url = trim($fields['tracking_url']);
-		$carrier->validateReference($number, $order);
-		$carrier->validateTrackingUrl($url);
+
+		$fields['order_reference'] = trim($fields['order_reference']);
+		$fields['label'] = trim($fields['label']);
+		$fields['sender'] = trim($fields['sender']);
+		$fields['tracking_url'] = $fields['tracking_url'] ? trim($fields['tracking_url']) :null;
+		if ($fields['tracking_url']) {
+			$fields['tracking_url'] = UrlCleaner::cleanUrl($fields['tracking_url']);
+		}
+
+		if ($id === null) {
+			$fields = $carrier->beforeCreate($fields);
+		}
+		$carrier->validateReference($number, $fields['order_reference']);
+		$carrier->validateTrackingUrl($fields['tracking_url']);
+
 		$values = [
 			'carrier' => $carrier->code,
 			'tracking_number' => $number === '' ? null : $number,
 			'tracking_key' => $number === '' ? null : $number,
-			'order_reference' => $order === '' ? null : $order,
-			'label' => trim($fields['label']),
-			'sender' => trim($fields['sender']),
-			'tracking_url' => $url ?: null,
+			'order_reference' => $fields['order_reference'] === '' ? null : $fields['order_reference'],
+			'label' => $fields['label'] === '' ? null : $fields['label'],
+			'sender' => $fields['sender'] === '' ? null : $fields['sender'],
+			'tracking_url' => $fields['tracking_url'] ?: null,
+			'status' => $fields['status'] ?? ShipmentStatus::Registered->value,
 		];
+
 		try {
-			return $this->db->transaction(function () use ($owner, $id, $values, $fields, $carrier) {
-				if ($id === null) {
-					$values = $carrier->beforeCreate($values);
-				}
+			return $this->db->transaction(function () use ($owner, $id, $values, $fields) {
 				$saved = $this->shipments->save($owner, $id, $values);
 				if ($id === null) {
 					$this->events->recordManualEvent($saved, ShipmentStatus::from($values['status'] ?? ShipmentStatus::Registered->value));
