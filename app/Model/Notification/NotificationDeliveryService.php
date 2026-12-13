@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Notification;
 
 use DateTimeImmutable;
+use DateTimeInterface;
 use DomainException;
 use DuckTracking\Model\Shipment\ShipmentRepository;
 use DuckTracking\Model\Shipment\ShipmentStatus;
@@ -51,7 +52,7 @@ final class NotificationDeliveryService
 
 
 	/** @return list<int> */
-	public function enqueue(int $owner, int $shipmentId, ?ShipmentStatus $before, ShipmentStatus $after, ?DateTimeImmutable $pickupUntil): array
+	public function enqueue(int $owner, int $shipmentId, ?ShipmentStatus $before, ShipmentStatus $after, ?DateTimeInterface $pickupUntil): array
 	{
 		if (!$this->enabled) {
 			return [];
@@ -71,7 +72,7 @@ final class NotificationDeliveryService
 		$now = new DateTimeImmutable;
 		$expiresAt = $now->modify('+24 hours');
 		if ($kind === NotificationKind::ReadyForPickup && $pickupUntil !== null && $pickupUntil < $expiresAt) {
-			$expiresAt = $pickupUntil;
+			$expiresAt = DateTimeImmutable::createFromInterface($pickupUntil);
 		}
 		if ($expiresAt <= $now) {
 			return [];
@@ -217,7 +218,7 @@ final class NotificationDeliveryService
 	}
 
 
-	private function kindFor(NotificationPreference $preference, ?ShipmentStatus $before, ShipmentStatus $after, ?DateTimeImmutable $pickupUntil): ?NotificationKind
+	private function kindFor(NotificationPreference $preference, ?ShipmentStatus $before, ShipmentStatus $after, ?DateTimeInterface $pickupUntil): ?NotificationKind
 	{
 		if ($before === null) {
 			if ($after === ShipmentStatus::ReadyForPickup && $preference->readyForPickup && ($pickupUntil === null || $pickupUntil > new DateTimeImmutable)) {
@@ -242,7 +243,7 @@ final class NotificationDeliveryService
 	}
 
 
-	private function isPickupCurrent(ShipmentStatus $status, ?\DateTimeInterface $pickupUntil, DateTimeImmutable $now): bool
+	private function isPickupCurrent(ShipmentStatus $status, ?DateTimeInterface $pickupUntil, DateTimeImmutable $now): bool
 	{
 		return $status === ShipmentStatus::ReadyForPickup && ($pickupUntil === null || $pickupUntil > $now);
 	}

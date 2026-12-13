@@ -89,6 +89,22 @@ final class NotificationImapTest extends Tester\TestCase
 	}
 
 
+	public function testPickupWithoutNewDeadlineUsesStoredDeadline(): void
+	{
+		$initial = $this->notice(1, 'Převzali jsme vaši zásilku');
+		$shipment = $this->email->import($this->owner, $initial->eml);
+		$deadline = new DateTimeImmutable('+1 hour');
+		$this->db->query('UPDATE shipments SET pickup_until=? WHERE id=? AND user_id=?', $deadline, $shipment->shipmentId, $this->owner);
+
+		$ready = $this->inbound->receive($this->notice(2, 'Vaše zásilka na vás čeká ve výdejním místě', day: 2));
+		Assert::same(DeliveryOutcome::Updated, $ready->outcome);
+		Assert::count(1, $ready->notificationIds);
+		$delivery = $this->db->fetch('SELECT kind,expires_at FROM notification_deliveries WHERE user_id=? AND id=?', $this->owner, $ready->notificationIds[0]);
+		Assert::same('ready_for_pickup', $delivery->kind);
+		Assert::same($deadline->getTimestamp(), $delivery->expires_at->getTimestamp());
+	}
+
+
 	public function testRollbackIncludesTheCursorAndNotificationQueue(): void
 	{
 		Assert::exception(function (): void {
