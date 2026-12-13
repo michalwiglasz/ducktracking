@@ -5,6 +5,7 @@ namespace DuckTracking\Presentation\Notification;
 
 use DomainException;
 use DuckTracking\Model\Notification\NotificationPreferenceService;
+use DuckTracking\Model\Notification\NotificationTestService;
 use DuckTracking\Model\Notification\WebPushSubscriptionService;
 use DuckTracking\Model\Notification\WebPushSubscriptionConflict;
 use DuckTracking\Presentation\BasePresenter;
@@ -19,6 +20,7 @@ final class NotificationPresenter extends BasePresenter
 	public function __construct(
 		private NotificationPreferenceService $preferences,
 		private WebPushSubscriptionService $subscriptions,
+		private NotificationTestService $testNotifications,
 		private WebPushBrowserCookie $browserCookie,
 		private bool $notificationsEnabled,
 		private string $webPushVapidPublicKey,
@@ -132,5 +134,20 @@ final class NotificationPresenter extends BasePresenter
 		$this->browserCookie->forget();
 		$this->browserCookie->expire();
 		$this->sendJson(['registered' => false]);
+	}
+
+
+	public function actionTest(): void
+	{
+		$this->requirePost();
+		if (!$this->notificationsEnabled) {
+			$this->error('Oznámení nejsou na tomto serveru zapnutá.', 503);
+		}
+		$report = $this->testNotifications->send((int) $this->getUser()->getId());
+		$total = $report->sent + $report->failed + $report->skipped;
+		$this->flashMessage($total === 0
+			? 'K účtu zatím není připojené žádné zařízení.'
+			: sprintf('Push služba přijala %d z %d zkušebních oznámení. Selhalo %d, přeskočeno %d.', $report->sent, $total, $report->failed, $report->skipped));
+		$this->redirect('default');
 	}
 }

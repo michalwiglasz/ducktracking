@@ -111,6 +111,7 @@ services:
 	- DuckTracking\Model\Notification\WebPushSubscriptionService(key: %secretKey%, allowLocalHttp: %debugMode%)
 	- DuckTracking\Model\Notification\NotificationDeliveryRepository
 	- DuckTracking\Model\Notification\NotificationDeliveryService(enabled: %notificationsEnabled%)
+	- DuckTracking\Model\Notification\NotificationTestService
 	- DuckTracking\Model\Notification\NotificationPayloadFactory(allowLocalHttp: %debugMode%)
 	- DuckTracking\Model\Notification\MinishlinkWebPushTransport(vapidSubject: %webPushVapidSubject%, vapidPublicKey: %webPushVapidPublicKey%, vapidPrivateKey: %webPushVapidPrivateKey%)
 	- DuckTracking\Presentation\Notification\WebPushBrowserCookie(allowLocalHttp: %debugMode%)

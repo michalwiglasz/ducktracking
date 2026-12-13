@@ -65,6 +65,7 @@ final class NotificationSettingsHttpTest extends HttpTestCase
 			Assert::same(200, $status);
 			Assert::contains('Oznámení', $page);
 			Assert::contains('Co chceš dostávat', $page);
+			Assert::contains('Poslat zkušební oznámení na všechna zařízení', $page);
 			Assert::contains('web-push-connect', $page);
 			Assert::contains('Příjem pošty', $page);
 		} else {
@@ -80,6 +81,26 @@ final class NotificationSettingsHttpTest extends HttpTestCase
 		[$status] = $this->browser->request(null, '/settings/notifications/register');
 
 		Assert::same(405, $status);
+	}
+
+
+	public function testSendingATestNotificationRequiresLoginAndSameOriginPost(): void
+	{
+		$url = '/settings/notifications/test';
+		Assert::same(303, $this->browser->request([], $url)[0]);
+		Assert::same('/login', $this->locationPath()['path']);
+
+		$this->browser->login($this->accounts);
+		Assert::same(405, $this->browser->request(null, $url)[0]);
+		Assert::same(403, $this->browser->request([], $url, 'cross-site')[0]);
+		[$status] = $this->browser->request([], $url);
+		if (!$this->container->getParameter('notificationsEnabled')) {
+			Assert::same(503, $status);
+			return;
+		}
+		Assert::same(303, $status);
+		[, $page] = $this->browser->request(null, $this->locationPath()['url']);
+		Assert::contains('K účtu zatím není připojené žádné zařízení.', $page);
 	}
 
 

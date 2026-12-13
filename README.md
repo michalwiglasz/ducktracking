@@ -159,7 +159,9 @@ Stačí plánovač, který umí zavolat URL. Úspěšný běh vypíše souhrn, H
 
 Při lokálním vývoji s `development: true` funguje registrace i přes HTTP na `127.0.0.1`, `localhost` nebo `[::1]`, pokud prohlížeč pro tuto adresu nabízí Web Push. Z jiného zařízení v místní síti otevřete HTTPS adresu s certifikátem, kterému zařízení důvěřuje. Na iPhonu otevřete tuto HTTPS adresu v Safari a přidejte ji na plochu. U vlastní certifikační autority nainstalujte její kořenový certifikát a v iOS mu povolte plnou důvěru. [MDN – zabezpečený kontext](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) · [Apple – důvěra certifikátu](https://support.apple.com/en-us/102390)
 
-Po dokončení importu z IMAP aplikace zkusí oznámení krátce odesílat. Zbytek fronty a oznámení z webového trackingu zpracuje samostatný cron. Přijetí push službou nemusí znamenat zobrazení na zařízení. Při ověřování zkontrolujte souhrn cronu, systémové povolení a na iOS spuštění z plochy. Při hlášení chyby vynechte klíče, adresy odběrů a token cronu. Pro dočasné vypnutí použijte `notificationsEnabled: false`. [Podpora prohlížečů](docs/ios-notifikace.md)
+Tlačítko **Poslat zkušební oznámení na všechna zařízení** v nastavení provede okamžitý pokus na připojených zařízeních účtu. Funguje i s vypnutými typy oznámení o zásilkách. Výsledek říká, kolik zpráv přijaly push služby. Zobrazení na zařízení ovlivňuje i systémové povolení oznámení.
+
+Po dokončení importu z IMAP aplikace zkusí oznámení krátce odesílat. Zbytek fronty a oznámení z webového trackingu zpracuje samostatný cron. Při ověřování zkontrolujte souhrn cronu, systémové povolení a na iOS spuštění z plochy. Při hlášení chyby vynechte klíče, adresy odběrů a token cronu. Pro dočasné vypnutí použijte `notificationsEnabled: false`. [Podpora prohlížečů](docs/ios-notifikace.md)
 
 ## Diagnostika a vývoj
 
