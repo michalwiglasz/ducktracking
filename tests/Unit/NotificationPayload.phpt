@@ -23,8 +23,8 @@ final class NotificationPayloadTest extends Tester\TestCase
 		$data = json_decode($payload->toJson(), true, flags: JSON_THROW_ON_ERROR);
 
 		Assert::same(8030, $data['web_push']);
-		Assert::same('Zásilka od PPL je k vyzvednutí', $data['notification']['title']);
-		Assert::same("Ukázkový obchod · Kniha\nBox Centrum, Hlavní 1", $data['notification']['body']);
+		Assert::same('K vyzvednutí: Ukázkový obchod · Kniha', $data['notification']['title']);
+		Assert::same('PPL: Hlavní 1', $data['notification']['body']);
 		Assert::same('https://duck.example/app/shipments/3107', $data['notification']['navigate']);
 		Assert::same($payload->tag, $data['notification']['tag']);
 		Assert::same(false, $data['notification']['silent']);
@@ -32,7 +32,7 @@ final class NotificationPayloadTest extends Tester\TestCase
 
 
 	/** @dataProvider titleCases */
-	public function testTitleUsesTheSameOptionalSubtitleAsTheCard(NotificationKind $kind, ?string $sender, ?string $label, string $title): void
+	public function testTitleUsesTheShipmentDescription(NotificationKind $kind, ?string $sender, ?string $label, string $title): void
 	{
 		$shipment = $this->shipment(27, sender: $sender, label: $label);
 		$payload = (new NotificationPayloadFactory)->create($this->delivery(1, 27, $kind), $shipment, 'https://duck.example');
@@ -42,15 +42,15 @@ final class NotificationPayloadTest extends Tester\TestCase
 	protected function titleCases(): array
 	{
 		return [
-			'new with sender' => [NotificationKind::NewShipment, 'Ukázkový obchod', null, 'Nová zásilka od PPL'],
-			'pickup with label' => [NotificationKind::ReadyForPickup, null, 'Kniha', 'Zásilka od PPL je k vyzvednutí'],
-			'new without subtitle' => [NotificationKind::NewShipment, null, null, 'Nová zásilka'],
-			'pickup without subtitle' => [NotificationKind::ReadyForPickup, null, null, 'Zásilka je k vyzvednutí'],
+			'new with sender' => [NotificationKind::NewShipment, 'Ukázkový obchod', null, 'Nová zásilka: Ukázkový obchod'],
+			'pickup with label' => [NotificationKind::ReadyForPickup, null, 'Kniha', 'K vyzvednutí: Kniha'],
+			'new with carrier fallback' => [NotificationKind::NewShipment, null, null, 'Nová zásilka: PPL'],
+			'pickup with carrier fallback' => [NotificationKind::ReadyForPickup, null, null, 'K vyzvednutí: PPL'],
 		];
 	}
 
 	/** @dataProvider pickupPlaces */
-	public function testPickupPlaceUsesOnlyAvailableDistinctParts(ShipmentStatus $status, ?string $name, ?string $address, string $body): void
+	public function testBodyShowsTheCarrierAndPrefersThePickupAddress(ShipmentStatus $status, ?string $name, ?string $address, string $body): void
 	{
 		$shipment = $this->shipment(27, pickupName: $name, pickupAddress: $address, status: $status);
 		$payload = (new NotificationPayloadFactory)->create($this->delivery(1, 27, NotificationKind::NewShipment), $shipment, 'https://duck.example');
@@ -60,10 +60,11 @@ final class NotificationPayloadTest extends Tester\TestCase
 	protected function pickupPlaces(): array
 	{
 		return [
-			'duplicate parts' => [ShipmentStatus::InTransit, 'Box Centrum', 'Box Centrum', "Ukázkový obchod · Kniha\nBox Centrum"],
-			'pickup address only' => [ShipmentStatus::ReadyForPickup, null, 'Hlavní 1', "Ukázkový obchod · Kniha\nHlavní 1"],
-			'home delivery address' => [ShipmentStatus::InTransit, null, 'Hlavní 1', 'Ukázkový obchod · Kniha'],
-			'without a pickup place' => [ShipmentStatus::ReadyForPickup, null, null, 'Ukázkový obchod · Kniha'],
+			'known point in transit' => [ShipmentStatus::InTransit, 'Box Centrum', 'Hlavní 1', 'PPL: Hlavní 1'],
+			'pickup address only' => [ShipmentStatus::ReadyForPickup, null, 'Hlavní 1', 'PPL: Hlavní 1'],
+			'pickup name only' => [ShipmentStatus::ReadyForPickup, 'Box Centrum', null, 'PPL: Box Centrum'],
+			'home delivery address' => [ShipmentStatus::InTransit, null, 'Hlavní 1', 'PPL'],
+			'without a pickup place' => [ShipmentStatus::ReadyForPickup, null, null, 'PPL'],
 		];
 	}
 
@@ -73,11 +74,9 @@ final class NotificationPayloadTest extends Tester\TestCase
 			sender: str_repeat('📦', 255), label: str_repeat('📖', 255),
 			pickupName: str_repeat('🏠', 255), pickupAddress: str_repeat('📍', 255));
 		$payload = (new NotificationPayloadFactory)->create($this->delivery(1, 27, NotificationKind::ReadyForPickup), $shipment, 'https://duck.example');
-		[$description, $place] = explode("\n", $payload->body);
-		Assert::contains('📦', $description);
-		Assert::contains('🏠', $place);
-		Assert::contains('…', $description);
-		Assert::contains('…', $place);
+		Assert::contains('📦', $payload->title);
+		Assert::same('PPL: ' . str_repeat('📍', 255), $payload->body);
+		Assert::contains('…', $payload->title);
 		Assert::true(strlen($payload->toJson()) < Encryption::MAX_COMPATIBILITY_PAYLOAD_LENGTH);
 	}
 

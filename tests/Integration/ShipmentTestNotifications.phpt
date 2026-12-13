@@ -59,7 +59,7 @@ final class ShipmentTestNotificationsTest extends ShipmentTestCase
 		Assert::same($this->owner, $owner);
 		Assert::same(8030, $payload['web_push']);
 		Assert::same($title, $payload['notification']['title']);
-		Assert::same("Alza · První objednávka\nUkázkový box, Hlavní 1", $payload['notification']['body']);
+		Assert::same('Alza: Hlavní 1', $payload['notification']['body']);
 		Assert::same('https://duck.example.org/app/shipments/' . $this->shipmentId, $payload['notification']['navigate']);
 		Assert::same($payload['notification']['tag'], $topic);
 		Assert::same(ShipmentStatus::Registered, $this->shipments->owned($this->owner, $this->shipmentId)->status);
@@ -69,8 +69,8 @@ final class ShipmentTestNotificationsTest extends ShipmentTestCase
 	protected function kinds(): array
 	{
 		return [
-			'new shipment' => [NotificationKind::NewShipment, 'Nová zásilka od Alza'],
-			'ready for pickup' => [NotificationKind::ReadyForPickup, 'Zásilka od Alza je k vyzvednutí'],
+			'new shipment' => [NotificationKind::NewShipment, 'Nová zásilka: Alza · První objednávka'],
+			'ready for pickup' => [NotificationKind::ReadyForPickup, 'K vyzvednutí: Alza · První objednávka'],
 		];
 	}
 

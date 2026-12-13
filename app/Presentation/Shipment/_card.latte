@@ -67,7 +67,7 @@
 								<div class="dropdown-header">Zkušební oznámení</div>
 								<form action="{link testNotification $row->id}" method="post">
 									<button n:foreach="$testNotificationKinds as $kind" type="submit" name="kind" value="{$kind->value}" class="dropdown-item">
-										<i class="bi bi-bell" aria-hidden="true"></i> {$kind->title()}
+										<i class="bi bi-bell" aria-hidden="true"></i> {$kind->label()}
 									</button>
 								</form>
 							{/if}

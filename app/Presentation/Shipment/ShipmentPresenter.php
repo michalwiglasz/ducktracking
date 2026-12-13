@@ -249,7 +249,7 @@ final class ShipmentPresenter extends BasePresenter
 		} else {
 			$report = $this->notifications->dispatch($ids);
 			$this->flashMessage(sprintf('Zkušební oznámení „%s“ bylo zařazeno pro %d zařízení. Push služba nyní přijala %d, trvale selhalo %d.',
-				$kind->title(), count($ids), $report->sent, $report->failed));
+				$kind->label(), count($ids), $report->sent, $report->failed));
 		}
 		$this->redirect('detail', $id);
 	}

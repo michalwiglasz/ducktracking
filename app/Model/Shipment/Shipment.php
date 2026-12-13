@@ -82,13 +82,13 @@ final readonly class Shipment
 	}
 
 
-	public function getPickupPlace(): string
+	public function getPickupPlace(): ?string
 	{
 		// Import also stores home delivery addresses in pickupAddress.
 		return $this->pickupName || $this->pickupUntil !== null || $this->status === ShipmentStatus::ReadyForPickup
 			|| $this->carrier::UsesPickupWindow
-			? $this->getDeliveryPlace()
-			: '';
+			? ($this->pickupAddress ?: $this->pickupName ?: null)
+			: null;
 	}
 
 
