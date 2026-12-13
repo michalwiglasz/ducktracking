@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class ZasilkovnaEmailParser extends CarrierEmailParser
 {
@@ -28,7 +29,7 @@ final class ZasilkovnaEmailParser extends CarrierEmailParser
 			'Připomenutí nevyzvednuté zásilky', 'Upozornění: Zásilka připravena k výdeji', 'Poslední den uložení zásilky' => 'pickup_reminder',
 			default => null,
 		};
-		preg_match_all('/\bZ\s*\d(?:\s*\d){9}\b(?!\s*\d)/u', $message->text, $matches);
+		$matches = Strings::matchAll($message->text, '/\bZ\s*\d(?:\s*\d){9}\b(?!\s*\d)/u', patternOrder: true);
 		$numbers = array_unique(array_map(static fn(string $n) => str_replace(' ', '', $n), $matches[0]));
 		if (!$kind || count($numbers) !== 1) {
 			return null;
@@ -52,7 +53,7 @@ final class ZasilkovnaEmailParser extends CarrierEmailParser
 	private function deadline(EmailMessage $message): ?\DateTimeImmutable
 	{
 		$date = $message->field('/K vyzvednutí do (\d{1,2}\.\d{1,2}\.\d{4} \d{1,2}:\d{2})/iu');
-		if (!$date && preg_match('/nejpozději dne (\d{1,2})\. (\p{L}+)/iu', $message->text, $m)) {
+		if (!$date && ($m = Strings::match($message->text, '/nejpozději dne (\d{1,2})\. (\p{L}+)/iu')) !== null) {
 			$index = array_search(mb_strtolower($m[2]), self::MONTHS, true);
 			if ($index !== false) {
 				$date = $m[1] . '.' . ($index + 1) . '.';

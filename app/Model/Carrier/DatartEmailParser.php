@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class DatartEmailParser extends CarrierEmailParser
 {
@@ -29,11 +30,11 @@ final class DatartEmailParser extends CarrierEmailParser
 		}
 
 		[$status, $kind] = match (true) {
-			preg_match('~^Potvrzení objednávky číslo (\d{1,100})$~iuD', $message->subject, $subject) === 1 => [ShipmentStatus::Preparing, 'order_confirmation'],
-			preg_match('~^Máte zaplaceno! Přijatá platba k objednávce (\d{1,100})$~iuD', $message->subject, $subject) === 1 => [ShipmentStatus::Preparing, 'payment_received'],
-			preg_match('~^Objednávka č\. (\d{1,100}) je na cestě na prodejnu$~iuD', $message->subject, $subject) === 1 => [ShipmentStatus::InTransit, 'in_transit'],
-			preg_match('~^Vaše objednávka (\d{1,100}) je připravena k vyzvednutí$~iuD', $message->subject, $subject) === 1 => [ShipmentStatus::ReadyForPickup, 'pickup_ready'],
-			preg_match('~^(?:Daňový doklad k objednávce|Faktura k Vaší objednávce) (\d{1,100})$~iuD', $message->subject, $subject) === 1 => [ShipmentStatus::Delivered, 'pickup_collected'],
+			($subject = Strings::match($message->subject, '~^Potvrzení objednávky číslo (\d{1,100})$~iuD')) !== null => [ShipmentStatus::Preparing, 'order_confirmation'],
+			($subject = Strings::match($message->subject, '~^Máte zaplaceno! Přijatá platba k objednávce (\d{1,100})$~iuD')) !== null => [ShipmentStatus::Preparing, 'payment_received'],
+			($subject = Strings::match($message->subject, '~^Objednávka č\. (\d{1,100}) je na cestě na prodejnu$~iuD')) !== null => [ShipmentStatus::InTransit, 'in_transit'],
+			($subject = Strings::match($message->subject, '~^Vaše objednávka (\d{1,100}) je připravena k vyzvednutí$~iuD')) !== null => [ShipmentStatus::ReadyForPickup, 'pickup_ready'],
+			($subject = Strings::match($message->subject, '~^(?:Daňový doklad k objednávce|Faktura k Vaší objednávce) (\d{1,100})$~iuD')) !== null => [ShipmentStatus::Delivered, 'pickup_collected'],
 			default => [null, null],
 		};
 		if ($status === null) {
@@ -73,13 +74,16 @@ final class DatartEmailParser extends CarrierEmailParser
 
 	private function isStorePickup(EmailMessage $message, bool $readyAtStore): bool
 	{
-		preg_match_all('~(?:Způsob doručení|Zvolený způsob dopravy) ([^:]{1,120}?)(?= Způsob platby| Dodací adresa| CELKEM| Potřebujete poradit|$)~iu',
-			$message->text, $delivery);
+		$delivery = Strings::matchAll(
+			$message->text,
+			'~(?:Způsob doručení|Zvolený způsob dopravy) ([^:]{1,120}?)(?= Způsob platby| Dodací adresa| CELKEM| Potřebujete poradit|$)~iu',
+			patternOrder: true,
+		);
 		if (!$delivery[1]) {
-			return $readyAtStore && !preg_match('~Způsob doručení|Zvolený způsob dopravy~iu', $message->text);
+			return $readyAtStore && Strings::match($message->text, '~Způsob doručení|Zvolený způsob dopravy~iu') === null;
 		}
 		foreach ($delivery[1] as $method) {
-			if (!preg_match('~^(?:Osobní odběr|RYCHL\s*ART\s*[-–]\s*vyzvednutí do 30 minut)$~iuD', trim($method))) {
+			if (Strings::match(trim($method), '~^(?:Osobní odběr|RYCHL\s*ART\s*[-–]\s*vyzvednutí do 30 minut)$~iuD') === null) {
 				return false;
 			}
 		}
@@ -92,7 +96,7 @@ final class DatartEmailParser extends CarrierEmailParser
 		$links = [];
 		foreach ($message->links as $url => $caption) {
 			if ($caption === 'Detail objednávky'
-				&& preg_match('~^https://(?:www\.)?datart\.cz/zakaznicka-sekce/detail-objednavky\?orderId=[\w%-]+$~D', $url)) {
+				&& Strings::match($url, '~^https://(?:www\.)?datart\.cz/zakaznicka-sekce/detail-objednavky\?orderId=[\w%-]+$~D') !== null) {
 				$links[] = $url;
 			}
 		}
@@ -102,13 +106,15 @@ final class DatartEmailParser extends CarrierEmailParser
 
 	private function productLabel(string $text): ?string
 	{
-		if (!preg_match('~Název produktu Počet kusů Cena (.+?) Dopravné~iu', $text, $table)) {
+		if (($table = Strings::match($text, '~Název produktu Počet kusů Cena (.+?) Dopravné~iu')) === null) {
 			return null;
 		}
 		$price = OrderProducts::Price;
 		$products = new OrderProducts;
-		preg_match_all("~\\G\\s*(.{1,255}?) (?:skladem|připravujeme|připraveno k odběru|fakturováno) (\\d+)(?: ks)? ($price) Kč\\b~iu",
-			$table[1], $rows, PREG_SET_ORDER);
+		$rows = Strings::matchAll(
+			$table[1],
+			"~\\G\\s*(.{1,255}?) (?:skladem|připravujeme|připraveno k odběru|fakturováno) (\\d+)(?: ks)? ($price) Kč\\b~iu",
+		);
 		foreach ($rows as [, $name, $quantity, $linePrice]) {
 			$products->add($name, $linePrice, (int) $quantity);
 		}

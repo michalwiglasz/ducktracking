@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Email;
 
 use Nette\Http\Url;
+use Nette\Utils\Strings;
 
 final class UrlCleaner
 {
@@ -75,7 +76,7 @@ final class UrlCleaner
 	{
 		if ($url->getHost() === 'safelinks.protection.outlook.com' || str_ends_with($url->getHost(), '.safelinks.protection.outlook.com')) {
 			$originalUrl = $url->getQueryParameter('url');
-			if (is_string($originalUrl) && preg_match('~^https?://~i', $originalUrl)) {
+			if (is_string($originalUrl) && Strings::match($originalUrl, '~^https?://~i') !== null) {
 				return new Url($originalUrl);
 			}
 		}

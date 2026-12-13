@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Shipment;
 
 use DomainException;
+use Nette\Utils\Strings;
 
 final class PickupCredentialService
 {
@@ -25,7 +26,7 @@ final class PickupCredentialService
 	{
 		$nonce = random_bytes(24);
 		$cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($pin, (string) $id, $nonce, $this->key);
-		$this->credentials->store($owner, $id, preg_replace('/[^ ]/us', '*', $pin), $cipher, $nonce, $source, $at);
+		$this->credentials->store($owner, $id, Strings::replace($pin, '/[^ ]/s', '*', utf8: true), $cipher, $nonce, $source, $at);
 	}
 
 	public function reveal(int $owner, int $id): string

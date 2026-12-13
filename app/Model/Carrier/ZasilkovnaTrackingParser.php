@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Shipment\ShipmentStatus;
 use DuckTracking\Model\Tracking\{TrackingDocument, TrackingFailure, TrackingObservation, TrackingParser};
+use Nette\Utils\Strings;
 
 final class ZasilkovnaTrackingParser implements TrackingParser
 {
@@ -31,7 +32,7 @@ final class ZasilkovnaTrackingParser implements TrackingParser
 				continue;
 			}
 			$barcode = $this->field($pool, $record, 'barcode');
-			if ((is_string($barcode) || is_int($barcode)) && preg_replace('/^Z/i', '', (string) $barcode) === preg_replace('/^Z/i', '', $number)) {
+			if ((is_string($barcode) || is_int($barcode)) && Strings::replace((string) $barcode, '/^Z/i') === Strings::replace($number, '/^Z/i')) {
 				$matches[] = $record;
 			}
 		}

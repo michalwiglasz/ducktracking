@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class PeneriniEmailParser extends CarrierEmailParser
 {
@@ -20,15 +21,15 @@ final class PeneriniEmailParser extends CarrierEmailParser
 
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
-		$ready = preg_match('~^Objednávka (\d{1,100}) připravena k vyzvednutí$~iuD', $message->subject, $subject) === 1;
-		if (!$ready && !preg_match('~^Přijatá objednávka č\. (\d{1,100})$~iuD', $message->subject, $subject)) {
+		$ready = ($subject = Strings::match($message->subject, '~^Objednávka (\d{1,100}) připravena k vyzvednutí$~iuD')) !== null;
+		if (!$ready && ($subject = Strings::match($message->subject, '~^Přijatá objednávka č\. (\d{1,100})$~iuD')) === null) {
 			return null;
 		}
 		$order = $message->field('~Kód objednávky:\s*(\d+)\b~iu');
 		$price = OrderProducts::Price;
 		$summary = $message->field('~Obsah objednávky Kód Položka Mn\. Cena za (?:kus|m\.\s*j\.) (?:Sleva )?Cena (.+?) CENA CELKEM:~iu');
 		if ($order !== $subject[1] || $summary === null
-			|| !preg_match("~^(.+?) Osobní odběr na prodejně v Brně 1 $price Kč(?: 0\\s*%)? $price Kč\\b~iu", $summary, $table)) {
+			|| ($table = Strings::match($summary, "~^(.+?) Osobní odběr na prodejně v Brně 1 $price Kč(?: 0\\s*%)? $price Kč\\b~iu")) === null) {
 			return null;
 		}
 
@@ -51,10 +52,10 @@ final class PeneriniEmailParser extends CarrierEmailParser
 	private function productLabel(string $table): ?string
 	{
 		// Plain-text conversions of HTML may interleave link targets and image markers with the rows.
-		$table = preg_replace('~(?:<https?://[^>]+>|\[{1,2}https?://\S+)~i', '', $table) ?? $table;
+		$table = Strings::replace($table, '~(?:<https?://[^>]+>|\[{1,2}https?://\S+)~i');
 		$price = OrderProducts::Price;
 		$products = new OrderProducts;
-		preg_match_all("~\\G\\s*[A-Z0-9][A-Z0-9_./-]* (.{1,255}?) \\d+(?: ks)? ($price) Kč(?: \\d+(?:[,.]\\d+)?\\s*%)? $price Kč\\b~u", $table, $rows, PREG_SET_ORDER);
+		$rows = Strings::matchAll($table, "~\\G\\s*[A-Z0-9][A-Z0-9_./-]* (.{1,255}?) \\d+(?: ks)? ($price) Kč(?: \\d+(?:[,.]\\d+)?\\s*%)? $price Kč\\b~u");
 		foreach ($rows as [, $name, $unitPrice]) {
 			$products->add($name, $unitPrice);
 		}

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /** @testCase */
 
+use Nette\Utils\Strings;
 use Tester\Assert;
 
 require __DIR__ . '/../bootstrap.php';
@@ -45,7 +46,7 @@ final class DatabaseConfigurationTest extends Tester\TestCase
 		$connection = $this->container->getByType(Nette\Database\Connection::class);
 		$db = $connection->getPdo();
 		$schema = $db->query("SHOW COLUMNS FROM shipments LIKE 'status'")->fetch(PDO::FETCH_ASSOC);
-		preg_match_all("/'([^']+)'/", $schema['Type'], $states);
+		$states = Strings::matchAll($schema['Type'], "/'([^']+)'/", patternOrder: true);
 		Assert::same(array_column(DuckTracking\Model\Shipment\ShipmentStatus::cases(), 'value'), $states[1], 'Stavy PHP a databáze se liší.');
 	}
 }

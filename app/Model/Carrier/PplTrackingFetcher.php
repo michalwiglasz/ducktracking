@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Tracking\{TrackingDocument, TrackingFailure, TrackingFetcher, TrackingHttpClient};
 use Nette\Caching\{Cache, Storage};
+use Nette\Utils\Strings;
 
 final class PplTrackingFetcher implements TrackingFetcher
 {
@@ -43,8 +44,8 @@ final class PplTrackingFetcher implements TrackingFetcher
 	{
 		$this->refreshed = true;
 		$config = $this->http->request('https://www.ppl.cz/shipmenttrackingwidget/configuration.js', '*/*', $deadline);
-		if (!preg_match('~"WIDGET_API_URL"\s*:\s*"([^"]+)"~', $config->body, $base) || $base[1] !== self::Base
-			|| !preg_match('~"APIGEE_WIDGET_KEY"\s*:\s*"([a-zA-Z0-9_-]{1,256})"~', $config->body, $key)) {
+		if (($base = Strings::match($config->body, '~"WIDGET_API_URL"\s*:\s*"([^"]+)"~')) === null || $base[1] !== self::Base
+			|| ($key = Strings::match($config->body, '~"APIGEE_WIDGET_KEY"\s*:\s*"([a-zA-Z0-9_-]{1,256})"~')) === null) {
 			throw new TrackingFailure('invalid_widget');
 		}
 		$this->cache->save('key', $key[1], [Cache::Expire => '6 hours']);

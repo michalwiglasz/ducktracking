@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class GlsEmailParser extends CarrierEmailParser
 {
@@ -21,9 +22,9 @@ final class GlsEmailParser extends CarrierEmailParser
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
 		$status = match (true) {
-			(bool) preg_match('/^GLS - Převzali jsme váš balík od (.+)$/iuD', $message->subject, $shop) => ShipmentStatus::Shipped,
-			(bool) preg_match('/^GLS - Váš balík od (.+) je připraven k vyzvednutí$/iuD', $message->subject, $shop) => ShipmentStatus::ReadyForPickup,
-			(bool) preg_match('/^GLS - Doručili jsme váš balík od (.+)$/iuD', $message->subject, $shop) => ShipmentStatus::Delivered,
+			($shop = Strings::match($message->subject, '/^GLS - Převzali jsme váš balík od (.+)$/iuD')) !== null => ShipmentStatus::Shipped,
+			($shop = Strings::match($message->subject, '/^GLS - Váš balík od (.+) je připraven k vyzvednutí$/iuD')) !== null => ShipmentStatus::ReadyForPickup,
+			($shop = Strings::match($message->subject, '/^GLS - Doručili jsme váš balík od (.+)$/iuD')) !== null => ShipmentStatus::Delivered,
 			default => null,
 		};
 		$number = $message->field('/(?:Číslo balíku:|Potvrzujeme doručení balíku|jsme doručili balík) (\d+)\b/iu');

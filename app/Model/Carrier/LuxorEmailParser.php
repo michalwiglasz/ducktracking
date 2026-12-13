@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class LuxorEmailParser extends CarrierEmailParser
 {
@@ -20,7 +21,7 @@ final class LuxorEmailParser extends CarrierEmailParser
 
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
-		if (preg_match('~^Daňový doklad k objednávce č\. (\d{1,100})$~iuD', $message->subject, $subject)) {
+		if (($subject = Strings::match($message->subject, '~^Daňový doklad k objednávce č\. (\d{1,100})$~iuD')) !== null) {
 			$order = $message->field('~\bobjednávce (?:č\. )?(\d+)\b~iu');
 			return $order === $subject[1]
 				? new ShipmentNotice($this->carrier->code, null, ShipmentStatus::Delivered, 'pickup_collected', $message->utcDate(),
@@ -28,14 +29,14 @@ final class LuxorEmailParser extends CarrierEmailParser
 				: null;
 		}
 
-		if (!preg_match('~^Vaše objednávka č\. (\d{1,100}) (byla přijata|je připravena na prodejně)$~iuD', $message->subject, $subject)) {
+		if (($subject = Strings::match($message->subject, '~^Vaše objednávka č\. (\d{1,100}) (byla přijata|je připravena na prodejně)$~iuD')) === null) {
 			return null;
 		}
 		$order = $message->field('~(?:Číslo vaší objednávky je |objednávk[ay] (?:pod )?č\. )(\d+)\b~iu');
 		$shop = $message->field('~Informace o prodejně (Knihkupectví Luxor\b.{1,235}?)(?= Otevírací doba| Jak se k nám dostanete|$)~iu');
 		$summary = $message->field('~(?:Vaše objednávka obsahuje|Na prodejně je připraveno):? (.+?) Celková cena~iu');
 		if ($order !== $subject[1] || $shop === null || $summary === null
-			|| !preg_match('~^(.+?) Vyzvednutí v prodejně \d+(?:[,.]\d{2})? Kč\b~iu', $summary, $items)) {
+			|| ($items = Strings::match($summary, '~^(.+?) Vyzvednutí v prodejně \d+(?:[,.]\d{2})? Kč\b~iu')) === null) {
 			return null;
 		}
 
@@ -44,7 +45,7 @@ final class LuxorEmailParser extends CarrierEmailParser
 		$pickupDays = $ready ? $message->field('~Objednávka na vás počká (\d{1,3}) pracovn(?:í|ích) (?:den|dny|dní|dnů)\b~iu') : null;
 		$links = [];
 		foreach ($message->links as $url => $caption) {
-			if ($caption === $order && preg_match('~^https://(?:www\.)?luxor\.cz/detail-objednavky/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$~iD', $url)) {
+			if ($caption === $order && Strings::match($url, '~^https://(?:www\.)?luxor\.cz/detail-objednavky/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$~iD') !== null) {
 				$links[] = $url;
 			}
 		}
@@ -59,10 +60,10 @@ final class LuxorEmailParser extends CarrierEmailParser
 	{
 		$products = new OrderProducts;
 		$price = OrderProducts::Price;
-		preg_match_all("~\\G\\s*(.{1,255}?) ($price) Kč Počet:\\s*\\d+\\b~iu", $items, $rows, PREG_SET_ORDER);
+		$rows = Strings::matchAll($items, "~\\G\\s*(.{1,255}?) ($price) Kč Počet:\\s*\\d+\\b~iu");
 		foreach ($rows as [, $name, $price]) {
 			foreach ($links as $url => $caption) {
-				if (preg_match('~^https://(?:www\.)?luxor\.cz/v/\d+/~i', $url)
+				if (Strings::match($url, '~^https://(?:www\.)?luxor\.cz/v/\d+/~i') !== null
 					&& ($name === $caption || str_starts_with($name, "$caption "))) {
 					$name = $caption;
 					break;

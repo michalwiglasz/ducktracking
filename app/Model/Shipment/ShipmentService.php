@@ -9,6 +9,7 @@ use DuckTracking\Model\Email\UrlCleaner;
 use Nette\Database\Connection;
 use Nette\Database\UniqueConstraintViolationException;
 use Nette\InvalidArgumentException;
+use Nette\Utils\Strings;
 
 final class ShipmentService
 {
@@ -59,8 +60,14 @@ final class ShipmentService
 		if ($id === null) {
 			$fields = $carrier->beforeCreate($fields);
 		}
-		$number = preg_replace('/\s+/u', '', $fields['tracking_number'])
-			?? throw new DomainException('Neplatné číslo zásilky.');
+		try {
+			$number = Strings::replace($fields['tracking_number'], '/\s+/', '', utf8: true);
+		} catch (\Nette\Utils\RegexpException $e) {
+			if ($e->getCode() !== PREG_BAD_UTF8_ERROR) {
+				throw $e;
+			}
+			throw new DomainException('Neplatné číslo zásilky.', previous: $e);
+		}
 		$carrier->validateReference($number, $fields['order_reference']);
 		$carrier->validateTrackingUrl($fields['tracking_url']);
 

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Nette\DI\Container;
+use Nette\Utils\Strings;
 use Tester\Assert;
 
 final class Browser
@@ -99,7 +100,7 @@ final class Browser
 		$page = stream_get_contents($stream);
 		fclose($stream);
 		foreach ($response as $header) {
-			if (preg_match('/^Set-Cookie: ([^=]+)=([^;]*)/i', $header, $match)) {
+			if (($match = Strings::match($header, '/^Set-Cookie: ([^=]+)=([^;]*)/i')) !== null) {
 				$this->cookies[$match[1]] = $match[1] . '=' . $match[2];
 			}
 		}

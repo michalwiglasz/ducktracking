@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class AlzaEmailParser extends CarrierEmailParser
 {
@@ -20,22 +21,26 @@ final class AlzaEmailParser extends CarrierEmailParser
 
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
-		if (preg_match('~^Objednávka (\d{1,100}) byla zrušena$~iuD', $message->subject, $subject)) {
+		if (($subject = Strings::match($message->subject, '~^Objednávka (\d{1,100}) byla zrušena$~iuD')) !== null) {
 			$order = $message->field('~\bobjednávka (\d+) byla zrušena(?=[,.!]|$)~iu');
 			return $this->cancellation($message, $subject[1], $order);
 		}
-		if (preg_match('~^Zrušení objednávky (\d{1,100})$~iuD', $message->subject, $subject)) {
+		if (($subject = Strings::match($message->subject, '~^Zrušení objednávky (\d{1,100})$~iuD')) !== null) {
 			$order = $message->field('~\b(\d+) Potvrzujeme zrušení objednávky\b~iu');
-			if (!preg_match('~\bpotvrzujeme, že je objednávka zrušena(?=[.!]|$)~iu', $message->text)) {
+			if (Strings::match($message->text, '~\bpotvrzujeme, že je objednávka zrušena(?=[.!]|$)~iu') === null) {
 				return null;
 			}
 			return $this->cancellation($message, $subject[1], $order);
 		}
-		if (!preg_match('/^(Už to chystáme\. \/ Obj\. č\.|Informace o zpoždění objednávky č\.|Připraveno v AlzaBoxu \/ Obj\. č\.) (\d+)$/uD', $message->subject, $subject)) {
+		$subject = Strings::match(
+			$message->subject,
+			'/^(Už to chystáme\. \/ Obj\. č\.|Informace o zpoždění objednávky č\.|Připraveno v AlzaBoxu \/ Obj\. č\.) (\d+)$/uD',
+		);
+		if ($subject === null) {
 			return null;
 		}
 		$order = $message->field('/\bobjednávk[au] (\d+)\b/iu');
-		if ($order !== $subject[2] || !preg_match('/(?:Doprava\s*[-–]\s*AlzaBox|právě dorazila do AlzaBoxu)/iu', $message->text)) {
+		if ($order !== $subject[2] || Strings::match($message->text, '/(?:Doprava\s*[-–]\s*AlzaBox|právě dorazila do AlzaBoxu)/iu') === null) {
 			return null;
 		}
 		$status = match ($subject[1]) {
@@ -44,7 +49,7 @@ final class AlzaEmailParser extends CarrierEmailParser
 			default => null,
 		};
 		$eta = null;
-		if (preg_match('/Předpokládaný termín doručení (?:je nejpozději |\p{L}+ )(\d{1,2}\.\s*\d{1,2}\.) (?:do )?(\d{1,2}:\d{2})/iu', $message->text, $m)) {
+		if (($m = Strings::match($message->text, '/Předpokládaný termín doručení (?:je nejpozději |\p{L}+ )(\d{1,2}\.\s*\d{1,2}\.) (?:do )?(\d{1,2}:\d{2})/iu')) !== null) {
 			$eta = NoticeDate::local("$m[1] $m[2]", $message->sentAt);
 		}
 		$code = $status === ShipmentStatus::ReadyForPickup ? $this->pickupCode($message) : null;
@@ -71,7 +76,7 @@ final class AlzaEmailParser extends CarrierEmailParser
 
 	private function pickupCode(EmailMessage $message): ?string
 	{
-		preg_match_all('/\bKód pro vyzvednutí\s*:?\s*(?:(?:Částka k úhradě )?K vyzvednutí do )?(\d{3} ?\d{3})\b(?!\s*Kč)/iu', $message->text, $matches);
+		$matches = Strings::matchAll($message->text, '/\bKód pro vyzvednutí\s*:?\s*(?:(?:Částka k úhradě )?K vyzvednutí do )?(\d{3} ?\d{3})\b(?!\s*Kč)/iu', patternOrder: true);
 		$codes = array_unique(str_replace(' ', '', $matches[1]));
 		return count($codes) === 1 ? reset($codes) : null;
 	}
@@ -82,23 +87,24 @@ final class AlzaEmailParser extends CarrierEmailParser
 		$price = OrderProducts::Price;
 		$seen = [];
 		foreach ($message->links as $url => $caption) {
-			if (!preg_match('~^https://www\.alza\.cz/kod/([a-z0-9_-]+)(?:\?|$)~i', $url, $code)) {
+			if (($code = Strings::match($url, '~^https://www\.alza\.cz/kod/([a-z0-9_-]+)(?:\?|$)~i')) === null) {
 				continue;
 			}
-			$name = preg_replace('/^\d+\s*[x×]\s+/u', '', $caption);
-			if (preg_match('/^(?:Doprava|Sleva)\b/iu', $name) || isset($seen[strtolower($code[1])])) {
+			$name = Strings::replace($caption, '/^\d+\s*[x×]\s+/u');
+			if (Strings::match($name, '/^(?:Doprava|Sleva)\b/iu') !== null || isset($seen[strtolower($code[1])])) {
 				continue;
 			}
 			$seen[strtolower($code[1])] = true;
 			$pos = strpos($message->text, $caption);
 			$amount = null;
-			if ($pos !== false && preg_match("~\\G (?:\\d+\\s*[x×] )?($price) Kč~u", $message->text, $match, 0, $pos + strlen($caption))) {
+			if ($pos !== false
+				&& ($match = Strings::match($message->text, "~\\G (?:\\d+\\s*[x×] )?($price) Kč~u", offset: $pos + strlen($caption))) !== null) {
 				$amount = $match[1];
 			}
 			$products->add($name, $amount);
 		}
 		if (!$seen) {
-			preg_match_all("~\\b\\d+\\s*[x×] (?!Doprava\\b|Sleva\\b)([^<>]{1,255}?) ($price) Kč~iu", $message->text, $rows, PREG_SET_ORDER);
+			$rows = Strings::matchAll($message->text, "~\\b\\d+\\s*[x×] (?!Doprava\\b|Sleva\\b)([^<>]{1,255}?) ($price) Kč~iu");
 			foreach ($rows as [, $name, $amount]) {
 				$products->add($name, $amount);
 			}
@@ -109,7 +115,7 @@ final class AlzaEmailParser extends CarrierEmailParser
 	private function orderUrl(EmailMessage $message): ?string
 	{
 		foreach (array_keys($message->links) as $url) {
-			if (preg_match('~^https://www\.alza\.cz/((?:my-account|muj-ucet)/(?:order-details|objednavka)-\d+\.htm)\?([^#]+)$~D', $url, $parts)) {
+			if (($parts = Strings::match($url, '~^https://www\.alza\.cz/((?:my-account|muj-ucet)/(?:order-details|objednavka)-\d+\.htm)\?([^#]+)$~D')) !== null) {
 				parse_str($parts[2], $query);
 				if (is_string($query['x'] ?? null) && $query['x'] !== '' && !isset($query['aopid'])) {
 					return 'https://www.alza.cz/' . $parts[1] . '?x=' . rawurlencode($query['x']);

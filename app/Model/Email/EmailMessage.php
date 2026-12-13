@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Email;
 
+use Nette\Utils\Strings;
+
 final readonly class EmailMessage
 {
 	public function __construct(
@@ -16,7 +18,7 @@ final readonly class EmailMessage
 	/** Returns a field only if every occurrence agrees. */
 	public function field(string $pattern): ?string
 	{
-		preg_match_all($pattern, $this->text, $matches);
+		$matches = Strings::matchAll($this->text, $pattern, patternOrder: true);
 		$values = array_unique(array_map('trim', $matches[1]));
 		return count($values) === 1 ? reset($values) : null;
 	}

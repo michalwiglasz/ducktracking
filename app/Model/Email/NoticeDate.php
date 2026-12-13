@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Email;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Nette\Utils\Strings;
 
 final class NoticeDate
 {
@@ -31,10 +32,10 @@ final class NoticeDate
 		}
 
 		if (is_string($date)) {
-			$date = preg_replace_callback('/' . self::monthsPattern() . '/iu', function ($matches) {
+			$date = Strings::replace($date, '/' . self::monthsPattern() . '/i', function ($matches) {
 				return self::$months[mb_strtolower($matches[1])] . '.';
-			}, $date);
-			if (!preg_match('/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})?(?:\s*(\d{1,2}:\d{2}))?$/D', $date, $m)) {
+			}, utf8: true);
+			if (($m = Strings::match($date, '/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})?(?:\s*(\d{1,2}:\d{2}))?$/D')) === null) {
 				return null;
 			}
 			$zone = new DateTimeZone('Europe/Prague');

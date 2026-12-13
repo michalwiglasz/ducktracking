@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Notification;
 
 use DomainException;
 use Nette\Database\UniqueConstraintViolationException;
+use Nette\Utils\Strings;
 
 final class WebPushSubscriptionService
 {
@@ -134,7 +135,7 @@ final class WebPushSubscriptionService
 
 	private function browserKey(#[\SensitiveParameter] string $browserToken): string
 	{
-		if (preg_match('/^[a-f0-9]{64}$/D', $browserToken) !== 1) {
+		if (Strings::match($browserToken, '/^[a-f0-9]{64}$/D') === null) {
 			throw new DomainException('Registraci zařízení se nepodařilo ověřit.');
 		}
 

@@ -7,6 +7,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class PplEmailParser extends CarrierEmailParser
 {
@@ -22,7 +23,7 @@ final class PplEmailParser extends CarrierEmailParser
 
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
-		$subject = preg_replace('/^ppl\s*[–—-]\s*/u', '', mb_strtolower($message->subject));
+		$subject = Strings::replace(mb_strtolower($message->subject), '/^ppl\s*[–—-]\s*/u');
 		$phase = match ($subject) {
 			'převzali jsme vaši zásilku' => [ShipmentStatus::Shipped, 'shipped'],
 			'doručení vaší zásilky se nezdařilo' => [ShipmentStatus::InTransit, 'delivery_attempt_failed'],
@@ -33,7 +34,7 @@ final class PplEmailParser extends CarrierEmailParser
 			default => null,
 		};
 		$text = $message->text;
-		preg_match_all('/Číslo zásilky:\s*(\d+)\b/iu', $text, $matches);
+		$matches = Strings::matchAll($text, '/Číslo zásilky:\s*(\d+)\b/iu', patternOrder: true);
 		$numbers = array_values(array_unique($matches[1]));
 		if ($phase === null || count($numbers) !== 1) {
 			return null;
@@ -42,7 +43,7 @@ final class PplEmailParser extends CarrierEmailParser
 		$zone = new DateTimeZone('Europe/Prague');
 		$start = $end = null;
 		if ($kind === 'out_for_delivery' && $message->sentAt
-			&& preg_match('/dnes vám budeme v čase (\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2}) doručovat/iu', $text, $window)) {
+			&& ($window = Strings::match($text, '/dnes vám budeme v čase (\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2}) doručovat/iu')) !== null) {
 			$day = $message->sentAt->setTimezone($zone)->format('d.m.Y');
 			$start = $this->date("$day $window[1]", $zone);
 			$end = $this->date("$day $window[2]", $zone);
@@ -71,7 +72,7 @@ final class PplEmailParser extends CarrierEmailParser
 
 	private function field(string $pattern, string $text): ?string
 	{
-		return preg_match($pattern, $text, $match) ? trim($match[1]) : null;
+		return ($match = Strings::match($text, $pattern)) !== null ? trim($match[1]) : null;
 	}
 
 	private function date(string $value, DateTimeZone $zone): ?DateTimeImmutable

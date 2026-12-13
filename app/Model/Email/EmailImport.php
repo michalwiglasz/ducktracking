@@ -9,6 +9,7 @@ use DuckTracking\Model\Calendar\CzechWorkingDays;
 use DuckTracking\Model\Notification\NotificationDeliveryService;
 use DuckTracking\Model\Shipment\{PickupCredentialService, ShipmentEventService, ShipmentObservationService, ShipmentRepository, ShipmentStatus};
 use Nette\Database\Connection;
+use Nette\Utils\Strings;
 use ZBateson\MailMimeParser\Header\ReceivedHeader;
 use ZBateson\MailMimeParser\MailMimeParser;
 
@@ -50,7 +51,7 @@ final class EmailImport
 			}
 		}
 		return $this->db->transaction(function () use ($owner, $notice, $eventKey, $pickupUntil, $source): ImportResult {
-			$number = $notice->trackingNumber === null ? null : preg_replace('/\s+/u', '', $notice->trackingNumber);
+			$number = $notice->trackingNumber === null ? null : Strings::replace($notice->trackingNumber, '/\s+/', '', utf8: true);
 			$row = $this->shipments->findForImport($owner, $notice->carrier, $number, $notice->orderReference);
 			if (!$row && $notice->requiresExistingShipment) {
 				throw new NoticeNeedsReview('Avízo lze přiřadit pouze k již evidované objednávce.');
@@ -130,7 +131,7 @@ final class EmailImport
 
 	private function emlReceivedAt(#[\SensitiveParameter] string $eml): ?DateTimeImmutable
 	{
-		[$headers] = preg_split('/\r\n\r\n|\n\n|\r\r/', $eml, 2);
+		[$headers] = Strings::split($eml, '/\r\n\r\n|\n\n|\r\r/', limit: 2);
 		$message = (new MailMimeParser)->parse($headers . "\r\n\r\n", false);
 		foreach ($message->getAllHeadersByName('Received') as $header) {
 			if ($header instanceof ReceivedHeader && ($date = $header->getDateTime()) !== null) {

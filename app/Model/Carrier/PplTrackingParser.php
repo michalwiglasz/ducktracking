@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Shipment\ShipmentStatus;
 use DuckTracking\Model\Tracking\{TrackingDocument, TrackingFailure, TrackingObservation, TrackingParser};
+use Nette\Utils\Strings;
 
 final class PplTrackingParser implements TrackingParser
 {
@@ -73,7 +74,7 @@ final class PplTrackingParser implements TrackingParser
 
 	private function date(mixed $value): \DateTimeImmutable
 	{
-		if (!is_string($value) || !preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/D', $value)) {
+		if (!is_string($value) || Strings::match($value, '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/D') === null) {
 			throw new TrackingFailure('invalid_date');
 		}
 		try {

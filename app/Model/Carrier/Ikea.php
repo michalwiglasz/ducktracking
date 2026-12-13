@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Carrier;
 
+use Nette\Utils\Strings;
+
 final class Ikea extends Carrier
 {
 	public const UsesOrderReference = true;
@@ -19,7 +21,7 @@ final class Ikea extends Carrier
 		if ($provided !== null && $provided !== '') {
 			return $provided;
 		}
-		return preg_match('/^\d{10}$/D', $orderReference ?? '')
+		return Strings::match($orderReference ?? '', '/^\d{10}$/D') !== null
 			? 'https://order.ikea.com/cz/history/#/lookup?orderId=' . $orderReference
 			: null;
 	}

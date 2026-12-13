@@ -6,6 +6,7 @@ namespace DuckTracking\Model\Carrier;
 use DateTimeZone;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class VaseKrmivoEmailParser extends CarrierEmailParser
 {
@@ -21,7 +22,7 @@ final class VaseKrmivoEmailParser extends CarrierEmailParser
 
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
-		if (!preg_match('/^(Potvrzení|Stav) Vaší objednávky na www\.vase-krmivo\.cz, číslo: (\d{1,100})$/iuD', $message->subject, $subject)) {
+		if (($subject = Strings::match($message->subject, '/^(Potvrzení|Stav) Vaší objednávky na www\.vase-krmivo\.cz, číslo: (\d{1,100})$/iuD')) === null) {
 			return null;
 		}
 		$order = $message->field('/(?:Číslo Vaší objednávky je|k Vaší objednávce|Vaše objednávka)\s+(\d+)\b/iu');
@@ -39,7 +40,7 @@ final class VaseKrmivoEmailParser extends CarrierEmailParser
 			if (isset($table[1])) {
 				$price = OrderProducts::Price;
 				// The last column is the line total including VAT.
-				preg_match_all("~\\G\\s*(.{1,255}?) \\(skladem\\) (\\d+) ($price) Kč(?: ($price) Kč)?~iu", $table[1], $rows, PREG_SET_ORDER);
+				$rows = Strings::matchAll($table[1], "~\\G\\s*(.{1,255}?) \\(skladem\\) (\\d+) ($price) Kč(?: ($price) Kč)?~iu");
 				foreach ($rows as $row) {
 					$products->add($row[1], $row[4] ?? $row[3], (int) $row[2]);
 				}

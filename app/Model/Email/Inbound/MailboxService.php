@@ -6,6 +6,7 @@ namespace DuckTracking\Model\Email\Inbound;
 use DomainException;
 use Nette\Database\Connection;
 use Nette\Database\UniqueConstraintViolationException;
+use Nette\Utils\Strings;
 
 final class MailboxService
 {
@@ -76,7 +77,7 @@ final class MailboxService
 		['host' => $host, 'username' => $username, 'folder' => $folder] = $settings;
 		if (!filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) || !str_contains($host, '.')
 			|| !filter_var($username, FILTER_VALIDATE_EMAIL) || strlen($username) > 254 || $password === '' || strlen($password) > 2048
-			|| $folder === '' || strlen($folder) > 255 || preg_match('/[[:cntrl:]]/', $username . $folder)
+			|| $folder === '' || strlen($folder) > 255 || Strings::match($username . $folder, '/[[:cntrl:]]/') !== null
 			|| str_contains($password, "\0")) {
 			throw new DomainException('Zkontrolujte server, adresu schránky, heslo a složku.');
 		}

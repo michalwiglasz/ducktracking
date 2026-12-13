@@ -7,6 +7,7 @@ use DuckTracking\Model\Notification\WebPushAddress;
 use Nette\Http\IRequest;
 use Nette\Http\IResponse;
 use Nette\Http\Session;
+use Nette\Utils\Strings;
 
 final class WebPushBrowserCookie
 {
@@ -22,12 +23,12 @@ final class WebPushBrowserCookie
 	public function token(): ?string
 	{
 		$token = $this->request->getCookie(self::Name);
-		if (is_string($token) && preg_match('/\A[a-f0-9]{64}\z/D', $token) === 1) {
+		if (is_string($token) && Strings::match($token, '/\A[a-f0-9]{64}\z/D') !== null) {
 			return $token;
 		}
 
 		$token = $this->session->getSection('ducktracking.webpush')->browserToken;
-		return is_string($token) && preg_match('/\A[a-f0-9]{64}\z/D', $token) === 1 ? $token : null;
+		return is_string($token) && Strings::match($token, '/\A[a-f0-9]{64}\z/D') !== null ? $token : null;
 	}
 
 	public function remember(string $token): void

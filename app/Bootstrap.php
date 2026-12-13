@@ -8,6 +8,7 @@ use Nette\Bootstrap\Configurator;
 use Nette\DI\Container;
 use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
+use Nette\Utils\Strings;
 use Tracy\Debugger;
 
 final class Bootstrap
@@ -75,7 +76,7 @@ final class Bootstrap
 			return;
 		}
 		$token = $local['notificationsCronToken'] ?? '';
-		if (!is_string($token) || !preg_match('/\A[A-Za-z0-9_-]{32,}\z/', $token)
+		if (!is_string($token) || Strings::match($token, '/\A[A-Za-z0-9_-]{32,}\z/') === null
 			|| in_array($token, [$local['imapCronToken'] ?? '', $local['trackingCronToken'] ?? ''], true)) {
 			throw new \RuntimeException('Pro oznámení nastavte samostatný dlouhý token cronu.');
 		}
@@ -86,8 +87,8 @@ final class Bootstrap
 		if (!is_string($subject) || !is_string($publicKey) || !is_string($privateKey)
 			|| !(self::isHttpsUrl($subject) || (str_starts_with($subject, 'mailto:')
 				&& filter_var(substr($subject, 7), FILTER_VALIDATE_EMAIL)))
-			|| !preg_match('/\A[A-Za-z0-9_-]{87}\z/', $publicKey)
-			|| !preg_match('/\A[A-Za-z0-9_-]{43}\z/', $privateKey)) {
+			|| Strings::match($publicKey, '/\A[A-Za-z0-9_-]{87}\z/') === null
+			|| Strings::match($privateKey, '/\A[A-Za-z0-9_-]{43}\z/') === null) {
 			throw new \RuntimeException('Nastavte platný kontakt a dvojici klíčů VAPID.');
 		}
 		try {
@@ -111,7 +112,7 @@ final class Bootstrap
 		return ($parts['scheme'] ?? null) === 'https'
 			&& isset($parts['host'])
 			&& !array_intersect_key($parts, array_flip(['user', 'pass', 'query', 'fragment']))
-			&& preg_match('#\A(?:/[A-Za-z0-9._~-]+)*/?\z#D', $path) === 1
+			&& Strings::match($path, '#\A(?:/[A-Za-z0-9._~-]+)*/?\z#D') !== null
 			&& !array_intersect(explode('/', $path), ['.', '..']);
 	}
 }

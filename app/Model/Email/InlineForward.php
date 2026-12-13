@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Email;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Nette\Utils\Strings;
 
 final class InlineForward
 {
@@ -30,8 +31,8 @@ final class InlineForward
 			if (!$from || !$date) {
 				return null;
 			}
-			$text = preg_replace('~<https?://[^<>\s]*>~iu', ' ', $text);
-			return new EmailMessage(strtolower($from), $subject, $date, trim(preg_replace('/\s+/u', ' ', $text)), $links);
+			$text = Strings::replace($text, '~<https?://[^<>\s]*>~', ' ', utf8: true);
+			return new EmailMessage(strtolower($from), $subject, $date, trim(Strings::replace($text, '/\s+/', ' ', utf8: true)), $links);
 		}
 		return null;
 	}
@@ -40,8 +41,8 @@ final class InlineForward
 	private static function date(string $value): ?DateTimeImmutable
 	{
 		$zone = new DateTimeZone('Europe/Prague');
-		$value = preg_replace('/\h+/u', ' ', $value);
-		if (preg_match('/^(\d{1,2})\. (\p{L}+) (\d{4}) v (\d{1,2}:\d{2}:\d{2}) (SEČ|SELČ)$/uD', $value, $m)) {
+		$value = Strings::replace($value, '/\h+/', ' ', utf8: true);
+		if (($m = Strings::match($value, '/^(\d{1,2})\. (\p{L}+) (\d{4}) v (\d{1,2}:\d{2}:\d{2}) (SEČ|SELČ)$/D', utf8: true)) !== null) {
 			$months = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
 			$month = array_search($m[2], $months, true);
 			if ($month === false || !checkdate($month + 1, (int) $m[1], (int) $m[3])) {
@@ -50,7 +51,7 @@ final class InlineForward
 			$date = DateTimeImmutable::createFromFormat('!j.n.Y G:i:s', $m[1] . '.' . ($month + 1) . ".$m[3] $m[4]", new DateTimeZone($m[5] === 'SEČ' ? '+01:00' : '+02:00'));
 			return $date && !DateTimeImmutable::getLastErrors() ? $date : null;
 		}
-		if (preg_match('/^(?:(?:po|út|st|čt|pá|so|ne) )?(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4}) (?:v )?(\d{1,2}:\d{2})$/iuD', $value, $m)) {
+		if (($m = Strings::match($value, '/^(?:(?:po|út|st|čt|pá|so|ne) )?(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4}) (?:v )?(\d{1,2}:\d{2})$/iD', utf8: true)) !== null) {
 			$date = DateTimeImmutable::createFromFormat('!j.n.Y G:i', "$m[1].$m[2].$m[3] $m[4]", $zone);
 			return $date && !DateTimeImmutable::getLastErrors() ? $date : null;
 		}

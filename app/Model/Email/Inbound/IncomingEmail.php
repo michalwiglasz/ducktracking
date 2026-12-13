@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Email\Inbound;
 
 use InvalidArgumentException;
+use Nette\Utils\RegexpException;
+use Nette\Utils\Strings;
 use ZBateson\MailMimeParser\Header\AddressHeader;
 use ZBateson\MailMimeParser\MailMimeParser;
 
@@ -18,7 +20,7 @@ final readonly class IncomingEmail
 		public ?\DateTimeImmutable $receivedAt = null,
 		public ?int $mailboxId = null,
 	) {
-		if ($owner < 1 || !preg_match('~^[a-z0-9][a-z0-9._-]{0,63}$~D', $source) || $deliveryId === '') {
+		if ($owner < 1 || Strings::match($source, '~^[a-z0-9][a-z0-9._-]{0,63}$~D') === null || $deliveryId === '') {
 			throw new InvalidArgumentException('Neplatná identita doručení.');
 		}
 	}
@@ -28,16 +30,9 @@ final readonly class IncomingEmail
 	{
 		// Read only the outer header block, including for rejected or oversized deliveries.
 		$prefix = substr($this->eml, 0, 65536);
-		[$headers] = preg_split('/\r\n\r\n|\n\n|\r\r/', $prefix, 2);
+		[$headers] = Strings::split($prefix, '/\r\n\r\n|\n\n|\r\r/', limit: 2);
 		$message = (new MailMimeParser)->parse($headers . "\r\n\r\n", false);
-		$subject = trim(preg_replace('/[\p{C}\s]+/u', ' ', $message->getHeaderValue('Subject') ?? '') ?? '');
-		if (preg_match('/\b(pin|k[oó]d|heslo|password|passcode|code)\b/iu', $subject)) {
-			$subject = 'Předmět může obsahovat výdejní kód';
-		} else {
-			$subject = preg_replace_callback('/[\p{L}\p{N}_-]+/u',
-				static fn(array $token) => preg_match('/\p{N}/u', $token[0]) ? '…' : $token[0], $subject);
-		}
-		$result = ['subject' => $subject === '' ? null : mb_substr($subject, 0, 512)];
+		$result = ['subject' => self::historySubject($message->getHeaderValue('Subject') ?? '')];
 		foreach (['From' => 'from_addresses', 'To' => 'to_addresses'] as $name => $column) {
 			$addresses = [];
 			foreach ($message->getAllHeadersByName($name) as $header) {
@@ -53,6 +48,25 @@ final readonly class IncomingEmail
 			$result[$column] = $addresses ? mb_strimwidth(implode(', ', array_unique($addresses)), 0, 1024, '…') : null;
 		}
 		return $result;
+	}
+
+
+	private static function historySubject(string $subject): ?string
+	{
+		try {
+			$subject = trim(Strings::replace($subject, '/[\p{C}\s]+/u', ' '));
+			if (Strings::match($subject, '/\b(pin|k[oó]d|heslo|password|passcode|code)\b/iu') !== null) {
+				return 'Předmět může obsahovat výdejní kód';
+			}
+			$subject = Strings::replace($subject, '/[\p{L}\p{N}_-]+/u',
+				static fn(array $token) => Strings::match($token[0], '/\p{N}/u') !== null ? '…' : $token[0]);
+			return $subject === '' ? null : mb_substr($subject, 0, 512);
+		} catch (RegexpException $e) {
+			if ($e->getCode() === PREG_NO_ERROR) {
+				throw $e;
+			}
+			return null;
+		}
 	}
 
 

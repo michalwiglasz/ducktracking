@@ -7,6 +7,7 @@ use DomainException;
 use DuckTracking\Model\Shipment\Shipment;
 use DuckTracking\Presentation\Accessory\QrErrorCorrectionLevel;
 use Nette\Http\UrlValidator;
+use Nette\Utils\Strings;
 
 abstract class Carrier
 {
@@ -37,7 +38,7 @@ abstract class Carrier
 		if ($provided !== null && $provided !== '') {
 			return $provided;
 		}
-		if ($this->trackingPrefix === null || !preg_match('/^[A-Za-z0-9][A-Za-z0-9-]*$/D', $number ?? '')) {
+		if ($this->trackingPrefix === null || Strings::match($number ?? '', '/^[A-Za-z0-9][A-Za-z0-9-]*$/D') === null) {
 			return null;
 		}
 		return $this->trackingPrefix . rawurlencode($number);

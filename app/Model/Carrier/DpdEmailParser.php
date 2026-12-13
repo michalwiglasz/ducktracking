@@ -5,6 +5,7 @@ namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class DpdEmailParser extends CarrierEmailParser
 {
@@ -32,7 +33,8 @@ final class DpdEmailParser extends CarrierEmailParser
 			return null;
 		}
 		$start = $end = null;
-		if ($kind === 'out_for_delivery' && $message->sentAt && preg_match('/doručíme dnes mezi (\d{1,2}:\d{2})\s*(?:[-–]| a )\s*(\d{1,2}:\d{2})/iu', $message->text, $m)) {
+		if ($kind === 'out_for_delivery' && $message->sentAt
+			&& ($m = Strings::match($message->text, '/doručíme dnes mezi (\d{1,2}:\d{2})\s*(?:[-–]| a )\s*(\d{1,2}:\d{2})/iu')) !== null) {
 			$day = $message->sentAt->setTimezone(new \DateTimeZone('Europe/Prague'))->format('j.n.Y');
 			$start = NoticeDate::local("$day $m[1]", $message->sentAt);
 			$end = NoticeDate::local("$day $m[2]", $message->sentAt);
@@ -40,7 +42,8 @@ final class DpdEmailParser extends CarrierEmailParser
 				$start = $end = null;
 			}
 		}
-		if ($kind === 'out_for_delivery' && $message->sentAt && preg_match('/doručíme na adresu (.{1,255}?) mezi (\d{1,2}:\d{2})(?:[-–]| a )(\d{1,2}:\d{2})/iu', $message->text, $m)) {
+		if ($kind === 'out_for_delivery' && $message->sentAt
+			&& ($m = Strings::match($message->text, '/doručíme na adresu (.{1,255}?) mezi (\d{1,2}:\d{2})(?:[-–]| a )(\d{1,2}:\d{2})/iu')) !== null) {
 			$day = $message->sentAt->setTimezone(new \DateTimeZone('Europe/Prague'))->format('j.n.Y');
 			$start = NoticeDate::local("$day $m[2]", $message->sentAt);
 			$end = NoticeDate::local("$day $m[3]", $message->sentAt);

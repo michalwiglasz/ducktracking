@@ -6,6 +6,7 @@ namespace DuckTracking\Model\Carrier;
 use DateTimeZone;
 use DuckTracking\Model\Email\{CarrierEmailParser, EmailMessage, NoticeDate, OrderProducts, ShipmentNotice};
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Utils\Strings;
 
 final class IkeaEmailParser extends CarrierEmailParser
 {
@@ -32,7 +33,7 @@ final class IkeaEmailParser extends CarrierEmailParser
 			};
 		}
 		if ($message->from === self::PickupSender
-			&& preg_match('/^Vaš[ae] objednávka (\d{10}) je připravena k vyzvednutí$/iuD', $message->subject, $match)) {
+			&& ($match = Strings::match($message->subject, '/^Vaš[ae] objednávka (\d{10}) je připravena k vyzvednutí$/iuD')) !== null) {
 			return $this->ready($message, $match[1]);
 		}
 		return null;
@@ -44,7 +45,7 @@ final class IkeaEmailParser extends CarrierEmailParser
 		// Read every address before testing the operator, including third-party collection points.
 		$place = $message->field('/Adresa výdejního místa \(\d+ of \d+\)\*? (.{1,255}?) CZ\b/iu');
 		if (!$order || !$this->isIkeaLocation($place) || !str_contains($message->text, 'Klikni a vyzvedni')
-			|| preg_match('/Adresa výdejního místa \((?!1 of 1\))/iu', $message->text)) {
+			|| Strings::match($message->text, '/Adresa výdejního místa \((?!1 of 1\))/iu') !== null) {
 			return null;
 		}
 		[$start, $end] = $this->slot($message);
@@ -81,7 +82,7 @@ final class IkeaEmailParser extends CarrierEmailParser
 		}
 		$list = explode($end, $parts[1], 2)[0];
 		$price = OrderProducts::Price;
-		preg_match_all("~$itemMarker ([^\\[\\]]+?) ($price) Kč~u", $list, $rows, PREG_SET_ORDER);
+		$rows = Strings::matchAll($list, "~$itemMarker ([^\\[\\]]+?) ($price) Kč~u");
 		$products = new OrderProducts;
 		foreach ($rows as [, $name, $amount]) {
 			$products->add($name, $amount);
@@ -107,12 +108,16 @@ final class IkeaEmailParser extends CarrierEmailParser
 	{
 		return $place !== null && str_starts_with($place, 'IKEA ')
 			&& !str_contains($place, ';')
-			&& !preg_match('/\b(?:PPL|AlzaBox|DPD|GLS|Zásilkovna|Balíkovna|Z-BOX)\b/iu', $place);
+			&& Strings::match($place, '/\b(?:PPL|AlzaBox|DPD|GLS|Zásilkovna|Balíkovna|Z-BOX)\b/iu') === null;
 	}
 
 	private function slot(EmailMessage $message): array
 	{
-		if (!preg_match('/(?:Datum vyzvednutí:|Váš zvolený časový slot:) \p{L}+,? (\d{1,2}\.\s*\p{L}+ \d{4}) (?:od )?(\d{1,2}:\d{2})\s*(?:–|-|do)\s*(\d{1,2}:\d{2})/iu', $message->text, $match)) {
+		$match = Strings::match(
+			$message->text,
+			'/(?:Datum vyzvednutí:|Váš zvolený časový slot:) \p{L}+,? (\d{1,2}\.\s*\p{L}+ \d{4}) (?:od )?(\d{1,2}:\d{2})\s*(?:–|-|do)\s*(\d{1,2}:\d{2})/iu',
+		);
+		if ($match === null) {
 			return [null, null];
 		}
 		$start = NoticeDate::local("$match[1] $match[2]", $message->sentAt);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Notification;
 
 use DomainException;
+use Nette\Utils\Strings;
 
 final class PushEndpointPolicy
 {
@@ -16,7 +17,7 @@ final class PushEndpointPolicy
 
 	public function validateEndpoint(#[\SensitiveParameter] string $endpoint): string
 	{
-		if ($endpoint === '' || strlen($endpoint) > 2048 || preg_match('/[^\x21-\x7e]/', $endpoint)) {
+		if ($endpoint === '' || strlen($endpoint) > 2048 || Strings::match($endpoint, '/[^\x21-\x7e]/') !== null) {
 			throw new DomainException('Registraci oznámení se nepodařilo ověřit.');
 		}
 
@@ -54,13 +55,13 @@ final class PushEndpointPolicy
 			return true;
 		}
 
-		return preg_match('/^wns[0-9]+-[a-z0-9-]+\.notify\.windows\.com$/D', $host) === 1;
+		return Strings::match($host, '/^wns[0-9]+-[a-z0-9-]+\.notify\.windows\.com$/D') !== null;
 	}
 
 
 	private function decodeBase64Url(#[\SensitiveParameter] string $value): string
 	{
-		if ($value === '' || preg_match('/^[A-Za-z0-9_-]+$/D', $value) !== 1) {
+		if ($value === '' || Strings::match($value, '/^[A-Za-z0-9_-]+$/D') === null) {
 			throw new DomainException('Registraci oznámení se nepodařilo ověřit.');
 		}
 

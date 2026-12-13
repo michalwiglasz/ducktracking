@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Email\Inbound;
 
 use RuntimeException;
+use Nette\Utils\Strings;
 
 final class ImapClient
 {
@@ -39,7 +40,7 @@ final class ImapClient
 		$this->readTagged($tag);
 		$folder = '"' . addcslashes($folder, "\\\"") . '"';
 		$select = $this->command('EXAMINE ' . $folder);
-		if (!preg_match('/\[UIDVALIDITY (\d+)\]/', $select, $match)) {
+		if (($match = Strings::match($select, '/\[UIDVALIDITY (\d+)\]/')) === null) {
 			throw new RuntimeException('imap_uidvalidity_missing');
 		}
 		$this->uidValidity = (int) $match[1];
@@ -73,7 +74,7 @@ final class ImapClient
 	private function searchUids(string $range): array
 	{
 		$response = $this->command('UID SEARCH UID ' . $range);
-		preg_match('/\* SEARCH(?: ([0-9 ]+))?/', $response, $match);
+		$match = Strings::match($response, '/\* SEARCH(?: ([0-9 ]+))?/');
 		$uids = array_filter(array_map('intval', explode(' ', $match[1] ?? '')), static fn(int $value) => $value > 0);
 		sort($uids, SORT_NUMERIC);
 		return $uids;
@@ -88,17 +89,17 @@ final class ImapClient
 		$receivedAt = null;
 		while (true) {
 			$line = $this->readLine();
-			if (preg_match('/\bINTERNALDATE "([^"]+)"/i', $line, $date)) {
+			if (($date = Strings::match($line, '/\bINTERNALDATE "([^"]+)"/i')) !== null) {
 				$receivedAt = \DateTimeImmutable::createFromFormat('!j-M-Y H:i:s O', trim($date[1]));
 			}
-			if (preg_match('/\{(\d+)\}\r?\n$/', $line, $match)) {
+			if (($match = Strings::match($line, '/\{(\d+)\}\r?\n$/')) !== null) {
 				if ((int) $match[1] > \DuckTracking\Model\Email\EmailImport::MAX_BYTES + 1) {
 					throw new RuntimeException('imap_literal_too_large');
 				}
 				$message = $this->readBytes((int) $match[1]);
 				continue;
 			}
-			if (preg_match('/^' . $tag . ' (OK|NO|BAD)\b/i', $line, $match)) {
+			if (($match = Strings::match($line, '/^' . $tag . ' (OK|NO|BAD)\b/i')) !== null) {
 				if (strtoupper($match[1]) !== 'OK' || !$receivedAt || $message === null) {
 					throw new RuntimeException('imap_fetch_failed');
 				}
@@ -122,7 +123,7 @@ final class ImapClient
 		while (true) {
 			$line = $this->readLine();
 			$result .= $line;
-			if (preg_match('/^' . preg_quote($tag, '/') . ' (OK|NO|BAD)\b/i', $line, $match)) {
+			if (($match = Strings::match($line, '/^' . preg_quote($tag, '/') . ' (OK|NO|BAD)\b/i')) !== null) {
 				if ($match[1] !== 'OK') {
 					throw new RuntimeException('imap_command_failed');
 				}

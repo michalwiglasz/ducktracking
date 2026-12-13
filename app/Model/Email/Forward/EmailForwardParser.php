@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Email\Forward;
 
+use Nette\Utils\Strings;
+
 // PHP port of Crisp IM SAS email-forward-parser 1.8.5. See LICENSE.
 final class EmailForwardParser
 {
@@ -43,13 +45,13 @@ final class EmailForwardParser
 			return $this->emptyResult($originalSubject !== null, $originalSubject);
 		}
 
-		$email = trim(preg_replace(['/^(?:>\h*)+/m', '/^ {4}/m'], '', substr($text, $start)));
+		$email = trim(Strings::replace(substr($text, $start), ['/^(?:>\h*)+/m', '/^ {4}/m']));
 		$bodyStart = 0;
 		foreach (['original_subject', 'original_cc', 'original_to', 'original_reply_to', 'original_date'] as $name) {
 			$match = $this->first($name, $email);
 			if ($match) {
 				$end = $match[0][1] + strlen($match[0][0]);
-				if (preg_match('/^\n\h*\n/', substr($email, $end))) {
+				if (Strings::match(substr($email, $end), '/^\n\h*\n/') !== null) {
 					$bodyStart = $end;
 					break;
 				}
@@ -64,7 +66,7 @@ final class EmailForwardParser
 			if (trim($line) === '' && $offset > 0) {
 				break;
 			}
-			if (!preg_match('/^\*?[\p{L} -]{1,24}\h*:/u', ltrim($line))) {
+			if (Strings::match(ltrim($line), '/^\*?[\p{L} -]{1,24}\h*:/u') === null) {
 				break;
 			}
 			$offset += strlen($line) + 1;
@@ -105,7 +107,8 @@ final class EmailForwardParser
 	{
 		$first = [];
 		foreach ($this->rules[$name] ?? [] as $pattern) {
-			if (preg_match($pattern, $text, $match, PREG_OFFSET_CAPTURE) && (!$first || $match[0][1] < $first[0][1])) {
+			$match = Strings::match($text, $pattern, captureOffset: true);
+			if ($match !== null && (!$first || $match[0][1] < $first[0][1])) {
 				$first = $match;
 				if (!$match[0][1]) {
 					break;

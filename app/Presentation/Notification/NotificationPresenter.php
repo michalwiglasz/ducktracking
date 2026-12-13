@@ -15,6 +15,7 @@ use Nette\Assets\Registry as AssetRegistry;
 use Nette\Utils\Html;
 use Nette\Utils\Json;
 use Nette\Utils\JsonException;
+use Nette\Utils\Strings;
 
 final class NotificationPresenter extends BasePresenter
 {
@@ -126,7 +127,7 @@ final class NotificationPresenter extends BasePresenter
 		$contentLength = $request->getHeader('Content-Length');
 		$contentType = $request->getHeader('Content-Type');
 		if (($contentLength !== null && ctype_digit($contentLength) && (int) $contentLength > self::MaxPayloadBytes)
-			|| $contentType === null || preg_match('/\Aapplication\/json(?:\s*;|$)/i', $contentType) !== 1) {
+			|| $contentType === null || Strings::match($contentType, '/\Aapplication\/json(?:\s*;|$)/i') === null) {
 			$this->error('Registrace zařízení není platná.', 400);
 		}
 		$body = file_get_contents('php://input', false, null, 0, self::MaxPayloadBytes + 1);

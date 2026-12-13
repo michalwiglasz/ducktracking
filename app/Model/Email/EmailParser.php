@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace DuckTracking\Model\Email;
 
+use Nette\Utils\RegexpException;
+
 final class EmailParser
 {
 	/** @param list<CarrierEmailParser> $parsers */
@@ -30,14 +32,21 @@ final class EmailParser
 
 	public function parse(string $eml): ?ShipmentNotice
 	{
-		$message = $this->decoder->decode($eml);
-		if (!$message) {
-			return null;
-		}
-		$message = UrlCleaner::cleanMessage($message);
-		foreach ($this->parsers as $parser) {
-			if (($notice = $parser->parse($message)) !== null) {
-				return $notice;
+		try {
+			$message = $this->decoder->decode($eml);
+			if (!$message) {
+				return null;
+			}
+			$message = UrlCleaner::cleanMessage($message);
+			foreach ($this->parsers as $parser) {
+				if (($notice = $parser->parse($message)) !== null) {
+					return $notice;
+				}
+			}
+		} catch (RegexpException $e) {
+			// A processing error on the input sends this notice to manual review.
+			if ($e->getCode() === PREG_NO_ERROR) {
+				throw $e;
 			}
 		}
 		return null;
