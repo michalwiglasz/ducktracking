@@ -34,7 +34,7 @@ final class MinishlinkWebPushTransportTest extends Tester\TestCase
 				return $this->client;
 			}
 		};
-		$transport = new MinishlinkWebPushTransport($accessor, $timeout);
+		$transport = new MinishlinkWebPushTransport($accessor, $timeout, new NullLogger);
 		$address = new WebPushAddress(1, 1, 'https://fcm.googleapis.com/fcm/send/synthetic', VAPID::createVapidKeys()['publicKey'], 'AAAAAAAAAAAAAAAAAAAAAA', 'https://duck.example.org');
 		Assert::same(0, $accessor->calls);
 

@@ -20,7 +20,7 @@ final class NotificationPayloadFactory
 	public function createTest(string $baseUrl): NotificationPushPayload
 	{
 		$navigate = $this->buildUrl($baseUrl, '/settings/notifications');
-		return new NotificationPushPayload('DuckTracking', 'Zkušební oznámení', $navigate, 'ducktracking-test');
+		return new NotificationPushPayload('DuckTracking', 'Zkušební oznámení', $navigate, $this->createTag('ducktracking-test'));
 	}
 
 
@@ -36,6 +36,12 @@ final class NotificationPayloadFactory
 
 	public function tagFor(NotificationDelivery $delivery): string
 	{
-		return substr(hash('sha256', $delivery->id . ':' . $delivery->kind->value), 0, 32);
+		return $this->createTag($delivery->id . ':' . $delivery->kind->value);
+	}
+
+
+	private function createTag(string $key): string
+	{
+		return substr(hash('sha256', $key), 0, 32);
 	}
 }

@@ -39,6 +39,17 @@ final class NotificationPayloadTest extends Tester\TestCase
 	}
 
 
+	public function testTestNotificationUsesAStableAlphanumericTopic(): void
+	{
+		$factory = new NotificationPayloadFactory;
+		$first = $factory->createTest('https://duck.example');
+		$second = $factory->createTest('https://duck.example/app/');
+
+		Assert::match('~\A[a-f0-9]{32}\z~', $first->tag);
+		Assert::same($first->tag, $second->tag);
+	}
+
+
 	/** @dataProvider invalidBaseUrls */
 	public function testRequiresHttpsBaseUrl(string $baseUrl): void
 	{

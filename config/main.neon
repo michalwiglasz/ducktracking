@@ -132,7 +132,7 @@ services:
 				verify: true
 			logger: @webPushLogger
 	- DuckTracking\Model\Notification\WebPushAccessor
-	- DuckTracking\Model\Notification\MinishlinkWebPushTransport
+	- DuckTracking\Model\Notification\MinishlinkWebPushTransport(logger: @webPushLogger)
 	- DuckTracking\Presentation\Notification\WebPushBrowserCookie(allowLocalHttp: %debugMode%)
 	- DuckTracking\Presentation\Notification\NotificationPresenter(notificationsEnabled: %notificationsEnabled%, webPushVapidPublicKey: %webPushVapidPublicKey%)
 
