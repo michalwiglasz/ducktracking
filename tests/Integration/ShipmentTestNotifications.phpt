@@ -59,7 +59,7 @@ final class ShipmentTestNotificationsTest extends ShipmentTestCase
 		Assert::same($this->owner, $owner);
 		Assert::same(8030, $payload['web_push']);
 		Assert::same($title, $payload['notification']['title']);
-		Assert::same('Alza: Hlavní 1', $payload['notification']['body']);
+		Assert::same('Alza · Hlavní 1', $payload['notification']['body']);
 		Assert::same('https://duck.example.org/app/shipments/' . $this->shipmentId, $payload['notification']['navigate']);
 		Assert::same($payload['notification']['tag'], $topic);
 		Assert::same(ShipmentStatus::Registered, $this->shipments->owned($this->owner, $this->shipmentId)->status);

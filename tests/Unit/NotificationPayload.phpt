@@ -24,7 +24,7 @@ final class NotificationPayloadTest extends Tester\TestCase
 
 		Assert::same(8030, $data['web_push']);
 		Assert::same('K vyzvednutí: Ukázkový obchod · Kniha', $data['notification']['title']);
-		Assert::same('PPL: Hlavní 1', $data['notification']['body']);
+		Assert::same('PPL · Hlavní 1', $data['notification']['body']);
 		Assert::same('https://duck.example/app/shipments/3107', $data['notification']['navigate']);
 		Assert::same($payload->tag, $data['notification']['tag']);
 		Assert::same(false, $data['notification']['silent']);
@@ -60,9 +60,9 @@ final class NotificationPayloadTest extends Tester\TestCase
 	protected function pickupPlaces(): array
 	{
 		return [
-			'known point in transit' => [ShipmentStatus::InTransit, 'Box Centrum', 'Hlavní 1', 'PPL: Hlavní 1'],
-			'pickup address only' => [ShipmentStatus::ReadyForPickup, null, 'Hlavní 1', 'PPL: Hlavní 1'],
-			'pickup name only' => [ShipmentStatus::ReadyForPickup, 'Box Centrum', null, 'PPL: Box Centrum'],
+			'known point in transit' => [ShipmentStatus::InTransit, 'Box Centrum', 'Hlavní 1', 'PPL · Hlavní 1'],
+			'pickup address only' => [ShipmentStatus::ReadyForPickup, null, 'Hlavní 1', 'PPL · Hlavní 1'],
+			'pickup name only' => [ShipmentStatus::ReadyForPickup, 'Box Centrum', null, 'PPL · Box Centrum'],
 			'home delivery address' => [ShipmentStatus::InTransit, null, 'Hlavní 1', 'PPL'],
 			'without a pickup place' => [ShipmentStatus::ReadyForPickup, null, null, 'PPL'],
 		];
@@ -75,7 +75,7 @@ final class NotificationPayloadTest extends Tester\TestCase
 			pickupName: str_repeat('🏠', 255), pickupAddress: str_repeat('📍', 255));
 		$payload = (new NotificationPayloadFactory)->create($this->delivery(1, 27, NotificationKind::ReadyForPickup), $shipment, 'https://duck.example');
 		Assert::contains('📦', $payload->title);
-		Assert::same('PPL: ' . str_repeat('📍', 255), $payload->body);
+		Assert::same('PPL · ' . str_repeat('📍', 255), $payload->body);
 		Assert::contains('…', $payload->title);
 		Assert::true(strlen($payload->toJson()) < Encryption::MAX_COMPATIBILITY_PAYLOAD_LENGTH);
 	}
