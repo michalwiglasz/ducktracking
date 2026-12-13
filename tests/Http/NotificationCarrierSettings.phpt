@@ -31,16 +31,19 @@ final class NotificationCarrierSettingsHttpTest extends HttpTestCase
 	{
 		[$status, $page] = $this->browser->request(null, self::Url);
 		Assert::same(200, $status);
-		$carrierLabels = $this->container->getByType(CarrierRegistry::class)->labels();
-		natcasesort($carrierLabels);
-		$controls = DomQuery::fromHtml($page)->find('#frm-preferences fieldset input');
-		Assert::same(array_keys($carrierLabels), array_map(static fn(DomQuery $input): string => (string) $input['value'], $controls));
-		Assert::same([], $this->checkedCarriers($page));
+		$dom = DomQuery::fromHtml($page);
+		$controls = $dom->find('#frm-preferences fieldset input');
+		Assert::same($this->carrierCodes(), array_map(static fn(DomQuery $input): string => (string) $input['value'], $controls));
+		Assert::same($this->carrierCodes(), $this->checkedCarriers($page));
+		[$logo] = $dom->find('label[for="frm-preferences-enabledCarriers-ppl"] img');
+		Assert::contains('/carriers/ppl.svg', (string) $logo['src']);
+		Assert::same('', (string) $logo['alt']);
 	}
 
 	public function testSavesAndReloadsGlobalChoicesAndCarrierExclusions(): void
 	{
-		Assert::same(303, $this->submit(['newShipment' => '1', 'disabledCarriers' => ['ppl']]));
+		$enabled = array_values(array_diff($this->carrierCodes(), ['ppl']));
+		Assert::same(303, $this->submit(['newShipment' => '1', 'enabledCarriers' => $enabled])[0]);
 		$preference = $this->preferences->get($this->owner);
 		Assert::true($preference->newShipment);
 		Assert::false($preference->readyForPickup);
@@ -48,8 +51,8 @@ final class NotificationCarrierSettingsHttpTest extends HttpTestCase
 
 		[$status, $page] = $this->browser->request(null, self::Url);
 		Assert::same(200, $status);
-		Assert::same(['ppl'], $this->checkedCarriers($page));
-		Assert::same(303, $this->submit(['readyForPickup' => '1']));
+		Assert::same($enabled, $this->checkedCarriers($page));
+		Assert::same(303, $this->submit(['readyForPickup' => '1', 'enabledCarriers' => $this->carrierCodes()])[0]);
 		$preference = $this->preferences->get($this->owner);
 		Assert::false($preference->newShipment);
 		Assert::true($preference->readyForPickup);
@@ -58,21 +61,44 @@ final class NotificationCarrierSettingsHttpTest extends HttpTestCase
 
 	public function testRepeatedSubmissionsSaveCarriersWithoutDuplicates(): void
 	{
-		$values = ['disabledCarriers' => ['ppl', 'ppl']];
-		Assert::same(303, $this->submit($values));
-		Assert::same(303, $this->submit($values));
+		$values = ['enabledCarriers' => [...array_diff($this->carrierCodes(), ['ppl']), 'gls']];
+		Assert::same(303, $this->submit($values)[0]);
+		Assert::same(303, $this->submit($values)[0]);
 		Assert::same(['ppl'], $this->preferences->get($this->owner)->disabledCarriers);
 	}
 
-	public function testUnknownCarrierDoesNotChangePreferences(): void
+	public function testUncheckingEveryCarrierDisablesAllCarriers(): void
+	{
+		Assert::same(303, $this->submit(['newShipment' => '1'])[0]);
+		$disabled = $this->carrierCodes();
+		sort($disabled, SORT_STRING);
+		Assert::same($disabled, $this->preferences->get($this->owner)->disabledCarriers);
+	}
+
+	public function testOutdatedFormDoesNotChangePreferences(): void
 	{
 		$this->preferences->save($this->owner, false, true, ['gls']);
 		[$status, $page] = $this->browser->request([
 			'_do' => 'preferences-submit',
 			'submit' => 'Uložit nastavení',
 			'newShipment' => '1',
-			'disabledCarriers' => ['ppl', 'unknown-carrier'],
+			'disabledCarriers' => ['ppl'],
 		], self::Url);
+		Assert::same(200, $status);
+		Assert::contains('Obnov stránku a ulož nastavení znovu.', $page);
+		$preference = $this->preferences->get($this->owner);
+		Assert::false($preference->newShipment);
+		Assert::true($preference->readyForPickup);
+		Assert::same(['gls'], $preference->disabledCarriers);
+	}
+
+	public function testUnknownCarrierDoesNotChangePreferences(): void
+	{
+		$this->preferences->save($this->owner, false, true, ['gls']);
+		[$status, $page] = $this->submit([
+			'newShipment' => '1',
+			'enabledCarriers' => ['ppl', 'unknown-carrier'],
+		]);
 		Assert::same(200, $status);
 		Assert::contains('Některé volby dopravců už nejsou dostupné.', $page);
 		$preference = $this->preferences->get($this->owner);
@@ -84,7 +110,8 @@ final class NotificationCarrierSettingsHttpTest extends HttpTestCase
 	public function testFormCanOnlyChangeTheLoggedInAccountsPreferences(): void
 	{
 		$this->preferences->save($this->otherOwner, true, false, ['gls']);
-		Assert::same(303, $this->submit(['owner' => $this->otherOwner, 'disabledCarriers' => ['ppl']]));
+		$enabled = array_values(array_diff($this->carrierCodes(), ['ppl']));
+		Assert::same(303, $this->submit(['owner' => $this->otherOwner, 'enabledCarriers' => $enabled])[0]);
 		Assert::same(['ppl'], $this->preferences->get($this->owner)->disabledCarriers);
 		$otherPreference = $this->preferences->get($this->otherOwner);
 		Assert::true($otherPreference->newShipment);
@@ -94,17 +121,31 @@ final class NotificationCarrierSettingsHttpTest extends HttpTestCase
 	public function testCrossSitePostCannotChangeCarrierPreferences(): void
 	{
 		$this->preferences->save($this->owner, false, true, ['gls']);
-		Assert::same(403, $this->submit(['newShipment' => '1', 'disabledCarriers' => ['ppl']], 'cross-site'));
+		Assert::same(403, $this->submit(['newShipment' => '1', 'enabledCarriers' => ['ppl']], 'cross-site')[0]);
 		$preference = $this->preferences->get($this->owner);
 		Assert::false($preference->newShipment);
 		Assert::true($preference->readyForPickup);
 		Assert::same(['gls'], $preference->disabledCarriers);
 	}
 
-	private function submit(array $values, string $site = 'same-origin'): int
+	private function submit(array $values, string $site = 'same-origin'): array
 	{
-		[$status] = $this->browser->request($values + ['_do' => 'preferences-submit', 'submit' => 'Uložit nastavení'], self::Url, $site);
-		return $status;
+		[$status, $page] = $this->browser->request(null, self::Url);
+		Assert::same(200, $status);
+		[$catalog] = DomQuery::fromHtml($page)->find('#frm-preferences input[name="carrierCatalog"]');
+		return $this->browser->request($values + [
+			'_do' => 'preferences-submit',
+			'submit' => 'Uložit nastavení',
+			'carrierCatalog' => (string) $catalog['value'],
+		], self::Url, $site);
+	}
+
+	/** @return list<string> */
+	private function carrierCodes(): array
+	{
+		$labels = $this->container->getByType(CarrierRegistry::class)->labels();
+		natcasesort($labels);
+		return array_keys($labels);
 	}
 
 	/** @return list<string> */

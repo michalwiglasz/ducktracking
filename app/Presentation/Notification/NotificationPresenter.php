@@ -11,6 +11,8 @@ use DuckTracking\Model\Notification\WebPushSubscriptionService;
 use DuckTracking\Model\Notification\WebPushSubscriptionConflict;
 use DuckTracking\Presentation\BasePresenter;
 use Nette\Application\UI\Form;
+use Nette\Assets\Registry as AssetRegistry;
+use Nette\Utils\Html;
 use Nette\Utils\Json;
 use Nette\Utils\JsonException;
 
@@ -24,6 +26,7 @@ final class NotificationPresenter extends BasePresenter
 		private NotificationTestService $testNotifications,
 		private WebPushBrowserCookie $browserCookie,
 		private CarrierRegistry $carriers,
+		private AssetRegistry $assets,
 		private bool $notificationsEnabled,
 		private string $webPushVapidPublicKey,
 	) {}
@@ -65,26 +68,45 @@ final class NotificationPresenter extends BasePresenter
 		$form->addCheckbox('readyForPickup', 'Zásilka je k vyzvednutí');
 		$carrierLabels = $this->carriers->labels();
 		natcasesort($carrierLabels);
-		$disabledCarriers = $form->addCheckboxList('disabledCarriers', 'Vypnout oznámení pro', $carrierLabels);
+		$carrierCodes = array_keys($carrierLabels);
+		$carrierCatalog = hash('sha256', implode("\n", $carrierCodes));
+		$catalogField = $form->addHidden('carrierCatalog');
+		foreach ($carrierLabels as $code => $label) {
+			$carrierLabels[$code] = $this->carrierLabel($code, $label);
+		}
+		$enabledCarriers = $form->addCheckboxList('enabledCarriers', 'Přijímat oznámení od', $carrierLabels);
 		$this->addSubmitButton($form, 'Uložit nastavení', 'check-lg');
 		$owner = (int) $this->getUser()->getId();
 		$preference = $this->preferences->get($owner);
 		$form->setDefaults([
 			'newShipment' => $preference->newShipment,
 			'readyForPickup' => $preference->readyForPickup,
-			'disabledCarriers' => array_values(array_intersect($preference->disabledCarriers, array_keys($carrierLabels))),
+			'carrierCatalog' => $carrierCatalog,
+			'enabledCarriers' => array_values(array_diff($carrierCodes, $preference->disabledCarriers)),
 		]);
-		$form->onValidate[] = static function (Form $form) use ($disabledCarriers): void {
-			if ($disabledCarriers->getRawValue() !== $disabledCarriers->getValue()) {
+		$form->onValidate[] = static function (Form $form) use ($enabledCarriers, $catalogField, $carrierCatalog): void {
+			if ($catalogField->getValue() !== $carrierCatalog) {
+				$form->addError('Seznam dopravců se změnil. Obnov stránku a ulož nastavení znovu.');
+			} elseif ($enabledCarriers->getRawValue() !== $enabledCarriers->getValue()) {
 				$form->addError('Některé volby dopravců už nejsou dostupné. Zkontroluj výběr a ulož nastavení znovu.');
 			}
 		};
-		$form->onSuccess[] = function (Form $form, \stdClass $values) use ($owner): void {
-			$this->preferences->save($owner, $values->newShipment, $values->readyForPickup, $values->disabledCarriers);
+		$form->onSuccess[] = function (Form $form, \stdClass $values) use ($owner, $carrierCodes): void {
+			$disabledCarriers = array_values(array_diff($carrierCodes, $values->enabledCarriers));
+			$this->preferences->save($owner, $values->newShipment, $values->readyForPickup, $disabledCarriers);
 			$this->flashMessage('Nastavení oznámení bylo uloženo.');
 			$this->redirect('default');
 		};
 		return $form;
+	}
+
+	private function carrierLabel(string $code, string $label): Html
+	{
+		$asset = $this->assets->tryGetAsset(['carriers', $code]);
+		$icon = $asset === null
+			? Html::el('i', ['class' => 'bi bi-box-seam me-1', 'aria-hidden' => 'true'])
+			: Html::el('img', ['class' => 'object-fit-contain me-1', 'src' => $asset->url, 'alt' => '', 'width' => 20, 'height' => 20]);
+		return Html::el()->addHtml($icon)->addText($label);
 	}
 
 	public function actionRegister(): void

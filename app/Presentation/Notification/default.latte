@@ -19,13 +19,13 @@
 			{label readyForPickup:, class: form-check-label /}
 		</div>
 		<fieldset class="my-3" aria-describedby="notification-carriers-help">
-			<legend class="h6">{$form['disabledCarriers']->getCaption()}</legend>
-			<p class="form-text mt-0" id="notification-carriers-help">Zaškrtnutím dopravce nebo obchodu vypneš oba typy automatických oznámení. Nově přidaní dopravci a obchody zůstávají povolení.</p>
+			<legend class="h6">{$form['enabledCarriers']->getCaption()}</legend>
+			<p class="form-text mt-0" id="notification-carriers-help">Výběr dopravců a obchodů platí pro oba typy oznámení.</p>
 			<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-1">
-				<div class="col" n:foreach="array_keys($form['disabledCarriers']->getItems()) as $code">
+				<div class="col" n:foreach="array_keys($form['enabledCarriers']->getItems()) as $code">
 					<div class="form-check">
-						{input disabledCarriers:$code, class: form-check-input}
-						{label disabledCarriers:$code, class: form-check-label /}
+						{input enabledCarriers:$code, class: form-check-input}
+						{label enabledCarriers:$code, class: form-check-label /}
 					</div>
 				</div>
 			</div>
