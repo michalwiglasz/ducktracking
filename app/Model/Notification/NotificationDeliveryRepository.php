@@ -12,15 +12,37 @@ final class NotificationDeliveryRepository
 	public function __construct(private Connection $db) {}
 
 
-	public function enqueue(int $owner, int $shipmentId, int $subscriptionId, NotificationKind $kind, DateTimeImmutable $expiresAt): ?int
+	/**
+	 * @param list<int> $subscriptionIds
+	 * @return list<int>
+	 */
+	public function enqueue(int $owner, int $shipmentId, array $subscriptionIds, NotificationKind $kind, DateTimeImmutable $expiresAt, string $testRunId = ''): array
+	{
+		if ($subscriptionIds === []) {
+			return [];
+		}
+		return $this->db->transaction(function () use ($owner, $shipmentId, $subscriptionIds, $kind, $expiresAt, $testRunId): array {
+			$created = [];
+			foreach ($subscriptionIds as $subscriptionId) {
+				$id = $this->insert($owner, $shipmentId, $subscriptionId, $kind, $expiresAt, $testRunId);
+				if ($id !== null) {
+					$created[] = $id;
+				}
+			}
+			return $created;
+		});
+	}
+
+
+	private function insert(int $owner, int $shipmentId, int $subscriptionId, NotificationKind $kind, DateTimeImmutable $expiresAt, string $testRunId): ?int
 	{
 		try {
 			$result = $this->db->query('INSERT INTO notification_deliveries
-				(user_id, shipment_id, subscription_id, kind, state, attempts, available_at, expires_at)
-				SELECT ?, s.id, w.id, ?, ?, 0, UTC_TIMESTAMP(), ?
+				(user_id, shipment_id, subscription_id, kind, test_run_id, state, attempts, available_at, expires_at)
+				SELECT ?, s.id, w.id, ?, ?, ?, 0, UTC_TIMESTAMP(), ?
 				FROM shipments s JOIN web_push_subscriptions w ON w.user_id=s.user_id
 				WHERE s.user_id=? AND s.id=? AND w.user_id=? AND w.id=?',
-				$owner, $kind->value, NotificationDeliveryState::Pending->value, $expiresAt,
+				$owner, $kind->value, $testRunId, NotificationDeliveryState::Pending->value, $expiresAt,
 				$owner, $shipmentId, $owner, $subscriptionId);
 			if (!$result->getRowCount()) {
 				return null;
@@ -57,7 +79,7 @@ final class NotificationDeliveryRepository
 
 			$this->db->query('UPDATE notification_deliveries SET lease_token=?, lease_until=TIMESTAMPADD(SECOND, ?, UTC_TIMESTAMP()) WHERE id=?',
 				$leaseToken, $leaseSeconds, $row->id);
-			$claimed = $this->db->fetch('SELECT id,user_id,shipment_id,subscription_id,kind,attempts,expires_at,lease_token
+			$claimed = $this->db->fetch('SELECT id,user_id,shipment_id,subscription_id,kind,attempts,expires_at,lease_token,test_run_id
 				FROM notification_deliveries WHERE id=? AND lease_token=? AND state=?',
 				$row->id, $leaseToken, NotificationDeliveryState::Pending->value);
 			return $claimed === null ? null : NotificationDelivery::fromRow($claimed);

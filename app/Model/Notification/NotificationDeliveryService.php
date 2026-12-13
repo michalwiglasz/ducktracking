@@ -22,7 +22,32 @@ final class NotificationDeliveryService
 		private NotificationPushTransport $transport,
 		private NotificationPayloadFactory $payloads,
 		private bool $enabled,
+		private bool $allowTestDeliveries = false,
 	) {}
+
+
+	public function allowsTestDeliveries(): bool
+	{
+		return $this->enabled && $this->allowTestDeliveries;
+	}
+
+
+	/** @return list<int> */
+	public function enqueueTest(int $owner, int $shipmentId, NotificationKind $kind): array
+	{
+		if (!$this->allowsTestDeliveries()) {
+			return [];
+		}
+		$this->shipments->owned($owner, $shipmentId);
+		return $this->deliveries->enqueue(
+			$owner,
+			$shipmentId,
+			$this->subscriptions->idsForOwner($owner),
+			$kind,
+			new DateTimeImmutable('+10 minutes'),
+			bin2hex(random_bytes(16)),
+		);
+	}
 
 
 	/** @return list<int> */
@@ -47,14 +72,7 @@ final class NotificationDeliveryService
 			return [];
 		}
 
-		$created = [];
-		foreach ($this->subscriptions->idsForOwner($owner) as $subscriptionId) {
-			$id = $this->deliveries->enqueue($owner, $shipmentId, $subscriptionId, $kind, $expiresAt);
-			if ($id !== null) {
-				$created[] = $id;
-			}
-		}
-		return $created;
+		return $this->deliveries->enqueue($owner, $shipmentId, $this->subscriptions->idsForOwner($owner), $kind, $expiresAt);
 	}
 
 
@@ -105,8 +123,11 @@ final class NotificationDeliveryService
 			return NotificationDeliveryState::Expired;
 		}
 
-		$preference = $this->preferences->get($delivery->owner);
-		if (!$this->preferenceAllows($preference, $delivery->kind)) {
+		if ($delivery->isTest && !$this->allowTestDeliveries) {
+			$this->deliveries->finish($delivery, NotificationDeliveryState::Disabled, 'test_delivery_disabled');
+			return NotificationDeliveryState::Disabled;
+		}
+		if (!$delivery->isTest && !$this->preferenceAllows($this->preferences->get($delivery->owner), $delivery->kind)) {
 			$this->deliveries->finish($delivery, NotificationDeliveryState::Disabled, 'preference_disabled');
 			return NotificationDeliveryState::Disabled;
 		}
@@ -117,7 +138,8 @@ final class NotificationDeliveryService
 			$this->deliveries->finish($delivery, NotificationDeliveryState::Expired, 'shipment_missing');
 			return NotificationDeliveryState::Expired;
 		}
-		if ($delivery->kind === NotificationKind::ReadyForPickup && !$this->isPickupCurrent($shipment->status, $shipment->pickupUntil, $now)) {
+		if (!$delivery->isTest && $delivery->kind === NotificationKind::ReadyForPickup
+			&& !$this->isPickupCurrent($shipment->status, $shipment->pickupUntil, $now)) {
 			$this->deliveries->finish($delivery, NotificationDeliveryState::Disabled, 'pickup_no_longer_current');
 			return NotificationDeliveryState::Disabled;
 		}

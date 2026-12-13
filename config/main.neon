@@ -110,7 +110,7 @@ services:
 	- DuckTracking\Model\Notification\WebPushSubscriptionRepository
 	- DuckTracking\Model\Notification\WebPushSubscriptionService(key: %secretKey%, allowLocalHttp: %debugMode%)
 	- DuckTracking\Model\Notification\NotificationDeliveryRepository
-	- DuckTracking\Model\Notification\NotificationDeliveryService(enabled: %notificationsEnabled%)
+	- DuckTracking\Model\Notification\NotificationDeliveryService(enabled: %notificationsEnabled%, allowTestDeliveries: %debugMode%)
 	- DuckTracking\Model\Notification\NotificationTestService
 	- DuckTracking\Model\Notification\NotificationPayloadFactory(allowLocalHttp: %debugMode%)
 	webPushRequestTimeout: DuckTracking\Model\Notification\WebPushRequestTimeout

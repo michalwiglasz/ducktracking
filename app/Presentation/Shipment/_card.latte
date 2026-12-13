@@ -62,6 +62,15 @@
 							{include '_delivery.latte', row: $row, status: $status, inMenu: true, modalAttributes: $modalAttributes}
 							<div class="dropdown-divider"></div>
 							{include '_delete.latte', row: $row, status: $status, inMenu: true, modalAttributes: $modalAttributes}
+							{if $testNotificationKinds}
+								<div class="dropdown-divider"></div>
+								<div class="dropdown-header">Zkušební oznámení</div>
+								<form action="{link testNotification $row->id}" method="post">
+									<button n:foreach="$testNotificationKinds as $kind" type="submit" name="kind" value="{$kind->value}" class="dropdown-item">
+										<i class="bi bi-bell" aria-hidden="true"></i> {$kind->title()}
+									</button>
+								</form>
+							{/if}
 						</div>
 					</div>
 				</div>

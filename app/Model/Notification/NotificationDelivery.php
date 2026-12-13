@@ -18,6 +18,7 @@ final readonly class NotificationDelivery
 		public int $attempts,
 		public DateTimeImmutable $expiresAt,
 		public string $leaseToken,
+		public bool $isTest = false,
 	) {}
 
 
@@ -32,6 +33,7 @@ final readonly class NotificationDelivery
 			(int) $row->attempts,
 			self::toImmutable($row->expires_at),
 			$row->lease_token,
+			$row->test_run_id !== '',
 		);
 	}
 

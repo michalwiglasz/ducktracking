@@ -6,6 +6,7 @@ namespace DuckTracking\Presentation\Shipment;
 use DomainException;
 use DuckTracking\Model\Email\{EmailImport, ImportOutcome};
 use DuckTracking\Model\Carrier\CarrierRegistry;
+use DuckTracking\Model\Notification\{NotificationDeliveryService, NotificationKind};
 use DuckTracking\Model\Shipment\{PickupCredentialService, Shipment, ShipmentEventService, ShipmentRepository, ShipmentService, ShipmentStatus};
 use DuckTracking\Presentation\Accessory\QrRenderer;
 use DuckTracking\Presentation\BasePresenter;
@@ -23,6 +24,7 @@ final class ShipmentPresenter extends BasePresenter
 		private PickupCredentialService $codes,
 		private EmailImport $emailImport,
 		private QrRenderer $qr,
+		private NotificationDeliveryService $notifications,
 	) {}
 
 	protected function startup(): void
@@ -48,6 +50,7 @@ final class ShipmentPresenter extends BasePresenter
 		$now = new \DateTimeImmutable('now', $tz);
 		$today = $now->setTime(0, 0);
 		$this->template->now = $now;
+		$this->template->testNotificationKinds = $this->notifications->allowsTestDeliveries() ? NotificationKind::cases() : [];
 
 		$this->template->addFilter('pragueDateTime', static fn(\DateTimeInterface $utc): string =>
 			\DateTimeImmutable::createFromInterface($utc)->setTimezone($tz)->format('j. n. Y H:i'));
@@ -223,6 +226,32 @@ final class ShipmentPresenter extends BasePresenter
 			$this->error($e->getMessage(), 404);
 		}
 		$this->redirect('default');
+	}
+
+	public function actionTestNotification(int $id): void
+	{
+		if (!$this->notifications->allowsTestDeliveries()) {
+			$this->error();
+		}
+		$this->requirePost();
+		$value = $this->getHttpRequest()->getPost('kind');
+		$kind = is_string($value) ? NotificationKind::tryFrom($value) : null;
+		if ($kind === null) {
+			$this->error('Neznámý typ oznámení.', 400);
+		}
+		try {
+			$ids = $this->notifications->enqueueTest((int) $this->getUser()->getId(), $id, $kind);
+		} catch (DomainException $e) {
+			$this->error($e->getMessage(), 404);
+		}
+		if ($ids === []) {
+			$this->flashMessage('K účtu zatím není připojené žádné zařízení.');
+		} else {
+			$report = $this->notifications->dispatch($ids);
+			$this->flashMessage(sprintf('Zkušební oznámení „%s“ bylo zařazeno pro %d zařízení. Push služba nyní přijala %d, trvale selhalo %d.',
+				$kind->title(), count($ids), $report->sent, $report->failed));
+		}
+		$this->redirect('detail', $id);
 	}
 
 	public function actionDelete(int $id): void
