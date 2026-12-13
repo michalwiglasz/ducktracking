@@ -10,6 +10,7 @@
 		const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
 			|| (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 		const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+		const needsHomeScreen = isIos && !isStandalone;
 		let pushManager = null;
 		let pushSubscription = null;
 		let confirmRenewal = false;
@@ -46,8 +47,11 @@
 		};
 
 		const preparePushManager = async () => {
-			if (!('Notification' in window) || !window.isSecureContext) {
-				throw new Error('Tento prohlížeč nebo připojení oznámení nepodporuje.');
+			if (!window.isSecureContext) {
+				throw new Error('Oznámení vyžadují důvěryhodné HTTPS. Otevři zabezpečenou adresu DuckTrackingu.');
+			}
+			if (!('Notification' in window)) {
+				throw new Error('Tento prohlížeč Web Push nepodporuje.');
 			}
 			if ('pushManager' in window) {
 				pushManager = window.pushManager;
@@ -67,11 +71,11 @@
 			pushSubscription = await pushManager.getSubscription();
 		};
 
-		const managerReady = isIos && !isStandalone ? Promise.resolve() : preparePushManager();
+		const managerReady = needsHomeScreen && window.isSecureContext ? Promise.resolve() : preparePushManager();
 		if (connectButton) {
 			connectButton.disabled = true;
 			managerReady.then(() => {
-				connectButton.disabled = false;
+				connectButton.disabled = needsHomeScreen;
 			}).catch((error) => {
 				showMessage(error instanceof Error ? error.message : 'Tento prohlížeč Web Push nepodporuje.');
 			});
@@ -79,7 +83,7 @@
 			connectButton.addEventListener('click', async () => {
 				connectButton.disabled = true;
 				try {
-					if (isIos && !isStandalone) {
+					if (needsHomeScreen) {
 						throw new Error('Na iPhonu a iPadu je potřeba DuckTracking nejprve přidat na plochu a otevřít ho z ikony.');
 					}
 					if (!pushManager) {
@@ -152,7 +156,7 @@
 			});
 		}
 
-		if (isIos && !isStandalone) {
+		if (needsHomeScreen && window.isSecureContext) {
 			showMessage('Na iPhonu a iPadu otevři nabídku Sdílet v Safari, přidej DuckTracking na plochu a oznámení zapni po otevření aplikace z ikony.');
 			if (connectButton) {
 				connectButton.disabled = true;
