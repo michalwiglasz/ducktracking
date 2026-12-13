@@ -1,0 +1,6 @@
+{block content}
+{include '../@settingsTabs.latte'}
+<a n:href="default" class="d-inline-block mb-3 link-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Příjem pošty</a>
+<h1 class="h3 mb-2">{block title}Upravit schránku IMAP{/block}</h1>
+<p>Po změně serveru, adresy nebo složky se import nové složky spustí od začátku. Změna samotného hesla pozici importu zachová.</p>
+<div class="card card-body">{control mailbox}</div>

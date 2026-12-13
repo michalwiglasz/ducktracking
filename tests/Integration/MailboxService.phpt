@@ -58,6 +58,49 @@ final class MailboxServiceTest extends Tester\TestCase
 	}
 
 
+	public function testEditingFolderCreatesNewCursorAndKeepsPreviousHistory(): void
+	{
+		$this->settings->setEnabled($this->firstOwner, $this->mailboxId, false);
+		$this->db->query('UPDATE mailboxes SET last_uid=42, uidvalidity=7 WHERE id=?', $this->mailboxId);
+		$this->db->query('INSERT INTO import_messages ?', [
+			'user_id' => $this->firstOwner, 'delivery_key' => random_bytes(32), 'mailbox_id' => $this->mailboxId,
+			'source' => 'imap', 'outcome' => 'needs_review',
+		]);
+		$this->settings->edit($this->firstOwner, $this->mailboxId, '127.0.0.1', 'test@example.org', '', 'Other');
+
+		$repository = $this->container->getByType(MailboxRepository::class);
+		Assert::null($repository->owned($this->firstOwner, $this->mailboxId));
+		[$new] = $repository->forOwner($this->firstOwner);
+		Assert::same(0, $new->lastUid);
+		Assert::null($new->uidValidity);
+		Assert::false($new->enabled);
+		Assert::same('synthetic-password', $this->settings->decrypt($new)['password']);
+		Assert::same($this->mailboxId, $this->db->fetchField('SELECT mailbox_id FROM import_messages WHERE user_id=?', $this->firstOwner));
+	}
+
+
+	public function testEditingToAnExistingMailboxDoesNotReplaceEitherConnection(): void
+	{
+		$this->settings->save($this->firstOwner, '127.0.0.1', 'test@example.org', 'other-password', 'Archive');
+		Assert::exception(fn() => $this->settings->edit($this->firstOwner, $this->mailboxId,
+			'127.0.0.1', 'test@example.org', 'changed-password', 'Archive'), DomainException::class, 'Tuto schránku a složku už máte připojenou.');
+
+		$repository = $this->container->getByType(MailboxRepository::class);
+		[$first, $other] = $repository->forOwner($this->firstOwner);
+		Assert::same($this->mailboxId, $first->id);
+		Assert::same('synthetic-password', $this->settings->decrypt($first)['password']);
+		Assert::same('other-password', $this->settings->decrypt($other)['password']);
+	}
+
+
+	public function testDifferentServerRequiresPassword(): void
+	{
+		Assert::exception(fn() => $this->settings->edit($this->firstOwner, $this->mailboxId,
+			'imap.example.org', 'test@example.org', '', 'INBOX'), DomainException::class, 'Při změně serveru nebo e-mailové adresy zadejte heslo.');
+		Assert::same('127.0.0.1', $this->settings->getFormDefaults($this->firstOwner, $this->mailboxId)['host']);
+	}
+
+
 	public function testRollbackCursor(): void
 	{
 		$this->db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $this->mailboxId);

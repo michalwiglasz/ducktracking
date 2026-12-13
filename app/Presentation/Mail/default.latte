@@ -38,16 +38,21 @@
 				<span class="badge text-bg-secondary">Příjem vypnutý</span>
 			{/if}
 		</span>
-		<span>
-			<form n:if="$box->enabled" method="post" action="{link check, id: $box->id}" class="d-inline">
-				<button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Zkontrolovat</button>
-			</form>
-			<form method="post" action="{link setEnabled, id: $box->id, enabled: (int) !$box->enabled}" class="d-inline">
-				<button class="btn btn-sm btn-outline-secondary">{$box->enabled ? 'Vypnout příjem' : 'Zapnout příjem'}</button>
-			</form>
-			<button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete-mailbox"
-				data-url="{link delete, id: $box->id}" data-label="{$box->label}">Smazat</button>
-		</span>
+		<div class="dropdown">
+			<button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Akce schránky {$box->label}">Akce</button>
+			<div class="dropdown-menu dropdown-menu-end">
+				<form n:if="$box->enabled" method="post" action="{link check, id: $box->id}">
+					<button type="submit" class="dropdown-item"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Zkontrolovat</button>
+				</form>
+				<a class="dropdown-item" n:href="editMailbox, id: $box->id"><i class="bi bi-pencil" aria-hidden="true"></i> Upravit</a>
+				<form method="post" action="{link setEnabled, id: $box->id, enabled: (int) !$box->enabled}">
+					<button type="submit" class="dropdown-item">{$box->enabled ? 'Vypnout příjem' : 'Zapnout příjem'}</button>
+				</form>
+				<div class="dropdown-divider"></div>
+				<button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#delete-mailbox"
+					data-url="{link delete, id: $box->id}" data-label="{$box->label}"><i class="bi bi-trash" aria-hidden="true"></i> Smazat</button>
+			</div>
+		</div>
 	</li>
 </ul>
 <h2 id="notice-senders" class="h5 mt-4">Podporovaní odesílatelé avíz</h2>

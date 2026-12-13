@@ -31,6 +31,24 @@ final class MailboxRepository
 		return array_map(Mailbox::fromRow(...), $this->db->fetchAll('SELECT * FROM mailboxes WHERE user_id = ? ORDER BY id', $owner));
 	}
 
+	public function owned(int $owner, int $id, bool $forUpdate = false): ?Mailbox
+	{
+		$row = $this->db->fetch('SELECT * FROM mailboxes WHERE user_id=? AND id=?' . ($forUpdate ? ' FOR UPDATE' : ''), $owner, $id);
+		return $row ? Mailbox::fromRow($row) : null;
+	}
+
+	public function updateCredentials(Mailbox $box, string $nonce, string $cipher): void
+	{
+		$this->db->query('UPDATE mailboxes SET nonce=?, ciphertext=? WHERE user_id=? AND id=?', $nonce, $cipher, $box->owner, $box->id);
+	}
+
+	public function replace(Mailbox $box, string $identity, string $nonce, string $cipher): void
+	{
+		$this->db->query('INSERT INTO mailboxes (user_id, mailbox_key, nonce, ciphertext, enabled) VALUES (?, ?, ?, ?, ?)',
+			$box->owner, $identity, $nonce, $cipher, $box->enabled);
+		$this->delete($box->owner, $box->id);
+	}
+
 	public function enabledBatch(): array
 	{
 		return array_map(Mailbox::fromRow(...), $this->db->fetchAll('SELECT * FROM mailboxes WHERE enabled=1 ORDER BY last_attempt_at, id LIMIT 20'));

@@ -17,6 +17,8 @@ use Nette\Utils\Paginator;
 
 final class MailPresenter extends BasePresenter
 {
+	private ?int $editMailboxId = null;
+
 	public function __construct(
 		private AllowedForwarderService $forwarders,
 		private MailboxService $mailboxes,
@@ -113,14 +115,25 @@ final class MailPresenter extends BasePresenter
 	protected function createComponentMailbox(): Form
 	{
 		$form = $this->form();
-		$form->addEmail('username', 'E-mailová adresa')->setRequired();
-		$form->addText('host', 'Server IMAP')->setDefaultValue('imap.seznam.cz')->setRequired();
-		$form->addPassword('password', 'Heslo pro IMAP')->setRequired();
+		$form->addEmail('username', 'E-mailová adresa')->setRequired()->setMaxLength(254);
+		$form->addText('host', 'Server IMAP')->setDefaultValue('imap.seznam.cz')->setRequired()->setMaxLength(253);
+		$password = $form->addPassword('password', 'Heslo pro IMAP')->setMaxLength(2048)->setHtmlAttribute('autocomplete', 'new-password');
+		if ($this->editMailboxId === null) {
+			$password->setRequired();
+		} else {
+			$password->setOption('description', 'Prázdné pole zachová heslo. Při změně serveru nebo adresy zadejte heslo znovu.');
+		}
 		$form->addText('folder', 'Složka')->setDefaultValue('INBOX')->setRequired();
 		$this->addSubmitButton($form, 'Uložit schránku', 'envelope');
 		$form->onSuccess[] = function (Form $form, \stdClass $values): void {
+			$owner = (int) $this->getUser()->getId();
 			try {
-				$this->mailboxes->save((int) $this->getUser()->getId(), $values->host, $values->username, $values->password, $values->folder);
+				if ($this->editMailboxId === null) {
+					$this->mailboxes->save($owner, $values->host, $values->username, $values->password, $values->folder);
+				} else {
+					$this->mailboxes->edit($owner, $this->editMailboxId, $values->host, $values->username, $values->password, $values->folder);
+					$this->flashMessage('Nastavení schránky bylo uloženo.');
+				}
 			} catch (DomainException $e) {
 				$form->addError($e->getMessage());
 				return;
@@ -128,6 +141,18 @@ final class MailPresenter extends BasePresenter
 			$this->redirect('default');
 		};
 		return $form;
+	}
+
+
+	public function actionEditMailbox(int $id): void
+	{
+		try {
+			$defaults = $this->mailboxes->getFormDefaults((int) $this->getUser()->getId(), $id);
+		} catch (DomainException $e) {
+			$this->error($e->getMessage(), 404);
+		}
+		$this->editMailboxId = $id;
+		$this['mailbox']->setDefaults($defaults);
 	}
 
 

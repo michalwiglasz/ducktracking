@@ -12,6 +12,7 @@ final class RouterFactory
 		$routes = new RouteList;
 		$routes->addRoute('', 'Shipment:default');
 		$routes->addRoute('cron/<action>', 'Cron:default');
+		$routes->addRoute('settings/mail/mailboxes/<id [1-9][0-9]*>/edit', 'Mail:editMailbox');
 		$routes->addRoute('settings/mail[/<action>]', 'Mail:default');
 		$routes->addRoute('settings', 'Mail:default', oneWay: true);
 		$routes->addRoute('mail[/<action>]', 'Mail:default', oneWay: true);
