@@ -2,6 +2,10 @@
 
 (() => {
 	const modal = document.getElementById('shipment-modal');
+	if (!modal) {
+		return;
+	}
+
 	const form = modal.querySelector('form');
 	const result = modal.querySelector('[data-result]');
 	const titles = {qr: 'Výdejní QR kód', receive: 'Potvrdit doručení?', delete: 'Smazat zásilku?'};

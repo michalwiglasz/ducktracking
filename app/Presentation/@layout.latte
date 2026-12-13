@@ -4,17 +4,18 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="format-detection" content="telephone=no">
+	<meta name="apple-mobile-web-app-title" content="DuckTracking" />
 	<script n:asset="theme.js"></script>
 	<title>DuckTracking</title>
-	<link rel="stylesheet" href="{$basePath}/bootstrap/bootstrap.min.css">
-	<link rel="stylesheet" href="{$basePath}/bootstrap-icons/bootstrap-icons.min.css">
-	<script defer src="{$basePath}/bootstrap/bootstrap.bundle.min.js"></script>
-	<link rel="icon" type="image/png" href="{$basePath}/favicon/favicon-96x96.png?v=20261205" sizes="96x96" />
-	<link rel="icon" type="image/svg+xml" href="{$basePath}/favicon/favicon.svg?v=20261205" />
-	<link rel="shortcut icon" href="{$basePath}/favicon/favicon.ico?v=20261205" />
-	<link rel="apple-touch-icon" sizes="180x180" href="{$basePath}/favicon/apple-touch-icon.png?v=20261205" />
-	<meta name="apple-mobile-web-app-title" content="DuckTracking" />
-	<link rel="manifest" href="{$basePath}/favicon/site.webmanifest?v=20261212" />
+	<link n:asset="bootstrap/bootstrap.min.css">
+	<link n:asset="bootstrap-icons/bootstrap-icons.min.css">
+	<script n:asset="bootstrap/bootstrap.bundle.min.js" defer></script>
+
+	<link rel="icon" type="image/png" sizes="96x96" href="{asset 'favicon:favicon-96x96.png'}" />
+	<link rel="icon" type="image/svg+xml" href="{asset 'favicon:favicon.svg'}" />
+	<link rel="shortcut icon" href="{asset 'favicon:favicon.ico'}" />
+	<link rel="apple-touch-icon" sizes="180x180" href="{asset 'favicon:apple-touch-icon.png'}" />
+	<link rel="manifest" href="{asset 'favicon:site.webmanifest'}" />
 
 	<link n:asset="app.css">
 	<script n:asset="app.js" defer></script>

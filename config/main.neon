@@ -20,6 +20,8 @@ assets:
 		carriers:
 			path: carriers
 			extension: [svg, png, jpg]
+		favicon:
+			path: favicon
 
 session:
 	expiration: 14 days

@@ -6,6 +6,10 @@
 	const codes = document.querySelectorAll('[data-action="code-target"][data-shipment-id]');
 	let pending;
 
+	if (!toggles || toggles.length === 0) {
+		return;
+	}
+
 	function showCodes(toggle, values) {
 		const visible = values !== null;
 		const shipmentId = toggle?.dataset?.shipmentId ?? null;
