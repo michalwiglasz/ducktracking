@@ -6,6 +6,7 @@ namespace DuckTracking\Model\Carrier;
 use DomainException;
 use DuckTracking\Model\Shipment\Shipment;
 use DuckTracking\Presentation\Accessory\QrErrorCorrectionLevel;
+use Nette\Http\UrlValidator;
 
 abstract class Carrier
 {
@@ -14,6 +15,9 @@ abstract class Carrier
 	public const PickupQrCodeErrorCorrectionLevel = QrErrorCorrectionLevel::L;
 	public const UsesPickupWindow = false;
 	public const UsesOrderReference = false;
+	public const AllowAnyHostInTrackingUrl = false;
+
+	private UrlValidator $urlValidator;
 
 	/** @param list<string> $trackingHosts */
 	protected function __construct(
@@ -69,16 +73,42 @@ abstract class Carrier
 		return static::UsesOrderReference ? 'order_reference' : 'tracking_number';
 	}
 
-	final public function validateTrackingUrl(string $url): void
+	final public function validateTrackingUrl(string $url, bool $checkDns = true): void
 	{
 		if ($url === '') {
 			return;
 		}
-		$parts = parse_url($url);
-		if (!filter_var($url, FILTER_VALIDATE_URL) || ($parts['scheme'] ?? '') !== 'https'
-			|| !in_array(strtolower($parts['host'] ?? ''), $this->trackingHosts, true)
-			|| isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || str_contains($url, '\\')) {
-			throw new DomainException('Zadejte HTTPS odkaz na podporovanou doménu dopravce.');
+
+		if (!static::AllowAnyHostInTrackingUrl && !$this->trackingHosts) {
+			throw new DomainException('Tento dopravce nepodporuje odkazy na sledování.');
 		}
+
+		if (str_contains($url, '\\')) {
+			throw new DomainException('Odkaz nesmí obsahovat zpětné lomítko.');
+		}
+
+		$validator = $this->getUrlValidator();
+		$isAllowed = $checkDns ? $validator->allows($url) : $validator->allowsWithoutDns($url);
+		if (!$isAllowed) {
+			throw new DomainException(static::AllowAnyHostInTrackingUrl
+				? 'Zadejte platný odkaz.'
+				: 'Zadejte platný odkaz na podporovanou doménu dopravce (' . implode(', ', $this->trackingHosts) . ').');
+		}
+	}
+
+	final public function getTrackingUrlResolvedIPs(string $url): array
+	{
+		$validator = $this->getUrlValidator();
+		return $validator->getResolvedIPs($url);
+	}
+
+	private function getUrlValidator(): UrlValidator
+	{
+		if (!isset($this->urlValidator)) {
+			$this->urlValidator = new UrlValidator(
+				hostAllowlist: static::AllowAnyHostInTrackingUrl ? null : $this->trackingHosts,
+			);
+		}
+		return $this->urlValidator;
 	}
 }

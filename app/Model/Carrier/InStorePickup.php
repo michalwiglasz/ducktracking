@@ -4,10 +4,12 @@ declare(strict_types=1);
 namespace DuckTracking\Model\Carrier;
 
 use DuckTracking\Model\Shipment\ShipmentStatus;
+use Nette\Http\Url;
 
 final class InStorePickup extends Carrier
 {
 	public const UsesOrderReference = true;
+	public const AllowAnyHostInTrackingUrl = true;
 
 	public function __construct()
 	{
@@ -17,6 +19,12 @@ final class InStorePickup extends Carrier
 	public function beforeCreate(array $fields): array
 	{
 		$fields['status'] = ShipmentStatus::ReadyForPickup->value;
+
+		if (!$fields['sender'] && $fields['tracking_url']) {
+			$url = new Url($fields['tracking_url']);
+			$fields['sender'] = $url->host;
+		}
+
 		return $fields;
 	}
 }
