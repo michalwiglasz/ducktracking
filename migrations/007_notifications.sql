@@ -2,6 +2,7 @@ CREATE TABLE notification_preferences (
     user_id BIGINT UNSIGNED PRIMARY KEY,
     new_shipment TINYINT(1) NOT NULL DEFAULT 0,
     ready_for_pickup TINYINT(1) NOT NULL DEFAULT 0,
+    disabled_carriers JSON NOT NULL DEFAULT '[]',
     updated_at DATETIME NOT NULL DEFAULT (UTC_TIMESTAMP()),
     CONSTRAINT notification_preferences_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

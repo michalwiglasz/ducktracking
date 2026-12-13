@@ -6,7 +6,32 @@
 <div class="card card-body mb-4">
 	<h2 class="h5">Co chceš dostávat</h2>
 	<p class="text-body-secondary">Volby platí pro všechna připojená zařízení tohoto účtu.</p>
-	{control preferences}
+	{form preferences}
+		<ul class="alert alert-danger list-unstyled" n:ifcontent>
+			<li n:foreach="$form->getOwnErrors() as $error">{$error}</li>
+		</ul>
+		<div class="form-check mb-2">
+			{input newShipment:, class: form-check-input}
+			{label newShipment:, class: form-check-label /}
+		</div>
+		<div class="form-check mb-2">
+			{input readyForPickup:, class: form-check-input}
+			{label readyForPickup:, class: form-check-label /}
+		</div>
+		<fieldset class="my-3" aria-describedby="notification-carriers-help">
+			<legend class="h6">{$form['disabledCarriers']->getCaption()}</legend>
+			<p class="form-text mt-0" id="notification-carriers-help">Zaškrtnutím dopravce nebo obchodu vypneš oba typy automatických oznámení. Nově přidaní dopravci a obchody zůstávají povolení.</p>
+			<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-1">
+				<div class="col" n:foreach="array_keys($form['disabledCarriers']->getItems()) as $code">
+					<div class="form-check">
+						{input disabledCarriers:$code, class: form-check-input}
+						{label disabledCarriers:$code, class: form-check-label /}
+					</div>
+				</div>
+			</div>
+		</fieldset>
+		{input submit, class: 'btn btn-primary'}
+	{/form}
 	<form action="{link test}" method="post" class="mt-3">
 		<button type="submit" class="btn btn-outline-primary">
 			<i class="bi bi-bell" aria-hidden="true"></i> Poslat zkušební oznámení na všechna zařízení

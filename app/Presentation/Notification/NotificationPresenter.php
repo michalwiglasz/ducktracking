@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Presentation\Notification;
 
 use DomainException;
+use DuckTracking\Model\Carrier\CarrierRegistry;
 use DuckTracking\Model\Notification\NotificationPreferenceService;
 use DuckTracking\Model\Notification\NotificationTestService;
 use DuckTracking\Model\Notification\WebPushSubscriptionService;
@@ -22,6 +23,7 @@ final class NotificationPresenter extends BasePresenter
 		private WebPushSubscriptionService $subscriptions,
 		private NotificationTestService $testNotifications,
 		private WebPushBrowserCookie $browserCookie,
+		private CarrierRegistry $carriers,
 		private bool $notificationsEnabled,
 		private string $webPushVapidPublicKey,
 	) {}
@@ -61,15 +63,24 @@ final class NotificationPresenter extends BasePresenter
 		$form = $this->form();
 		$form->addCheckbox('newShipment', 'Nová zásilka');
 		$form->addCheckbox('readyForPickup', 'Zásilka je k vyzvednutí');
+		$carrierLabels = $this->carriers->labels();
+		natcasesort($carrierLabels);
+		$disabledCarriers = $form->addCheckboxList('disabledCarriers', 'Vypnout oznámení pro', $carrierLabels);
 		$this->addSubmitButton($form, 'Uložit nastavení', 'check-lg');
 		$owner = (int) $this->getUser()->getId();
 		$preference = $this->preferences->get($owner);
 		$form->setDefaults([
 			'newShipment' => $preference->newShipment,
 			'readyForPickup' => $preference->readyForPickup,
+			'disabledCarriers' => array_values(array_intersect($preference->disabledCarriers, array_keys($carrierLabels))),
 		]);
+		$form->onValidate[] = static function (Form $form) use ($disabledCarriers): void {
+			if ($disabledCarriers->getRawValue() !== $disabledCarriers->getValue()) {
+				$form->addError('Některé volby dopravců už nejsou dostupné. Zkontroluj výběr a ulož nastavení znovu.');
+			}
+		};
 		$form->onSuccess[] = function (Form $form, \stdClass $values) use ($owner): void {
-			$this->preferences->save($owner, (bool) $values->newShipment, (bool) $values->readyForPickup);
+			$this->preferences->save($owner, $values->newShipment, $values->readyForPickup, $values->disabledCarriers);
 			$this->flashMessage('Nastavení oznámení bylo uloženo.');
 			$this->redirect('default');
 		};

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 /** @testCase */
 
-use DuckTracking\Model\Notification\NotificationPreferenceRepository;
 use DuckTracking\Model\Notification\NotificationPreferenceService;
 use DuckTracking\Model\Notification\PushEndpointPolicy;
 use DuckTracking\Model\Notification\WebPushSubscriptionRepository;
@@ -34,7 +33,7 @@ final class NotificationSettingsTest extends Tester\TestCase
 		$this->owner = $accounts->owner;
 		$this->other = $accounts->other;
 		$this->key = $container->getParameter('secretKey');
-		$this->preferences = new NotificationPreferenceService(new NotificationPreferenceRepository($this->db));
+		$this->preferences = $container->getByType(NotificationPreferenceService::class);
 		$this->subscriptions = new WebPushSubscriptionService(
 			new WebPushSubscriptionRepository($this->db),
 			new PushEndpointPolicy,

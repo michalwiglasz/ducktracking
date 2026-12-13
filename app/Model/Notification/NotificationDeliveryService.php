@@ -63,6 +63,11 @@ final class NotificationDeliveryService
 			return [];
 		}
 
+		$carrierCode = $this->shipments->findCarrierCode($owner, $shipmentId);
+		if ($carrierCode === null || !$preference->allowsCarrier($carrierCode)) {
+			return [];
+		}
+
 		$now = new DateTimeImmutable;
 		$expiresAt = $now->modify('+24 hours');
 		if ($kind === NotificationKind::ReadyForPickup && $pickupUntil !== null && $pickupUntil < $expiresAt) {
@@ -127,7 +132,8 @@ final class NotificationDeliveryService
 			$this->deliveries->finish($delivery, NotificationDeliveryState::Disabled, 'test_delivery_disabled');
 			return NotificationDeliveryState::Disabled;
 		}
-		if (!$delivery->isTest && !$this->preferenceAllows($this->preferences->get($delivery->owner), $delivery->kind)) {
+		$preference = $delivery->isTest ? null : $this->preferences->get($delivery->owner);
+		if ($preference !== null && !$this->preferenceAllows($preference, $delivery->kind)) {
 			$this->deliveries->finish($delivery, NotificationDeliveryState::Disabled, 'preference_disabled');
 			return NotificationDeliveryState::Disabled;
 		}
@@ -137,6 +143,10 @@ final class NotificationDeliveryService
 		} catch (DomainException) {
 			$this->deliveries->finish($delivery, NotificationDeliveryState::Expired, 'shipment_missing');
 			return NotificationDeliveryState::Expired;
+		}
+		if ($preference !== null && !$preference->allowsCarrier($shipment->carrier->code)) {
+			$this->deliveries->finish($delivery, NotificationDeliveryState::Disabled, 'carrier_preference_disabled');
+			return NotificationDeliveryState::Disabled;
 		}
 		if (!$delivery->isTest && $delivery->kind === NotificationKind::ReadyForPickup
 			&& !$this->isPickupCurrent($shipment->status, $shipment->pickupUntil, $now)) {

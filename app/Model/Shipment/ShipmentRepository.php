@@ -55,6 +55,11 @@ final class ShipmentRepository
 		return $this->mapShipment($row);
 	}
 
+	public function findCarrierCode(int $owner, int $id): ?string
+	{
+		return $this->db->fetchField('SELECT carrier FROM shipments WHERE user_id = ? AND id = ?', $owner, $id);
+	}
+
 	public function findForImport(int $owner, string $carrier, ?string $number, ?string $order): ?Shipment
 	{
 		$this->users->lock($owner);
