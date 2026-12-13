@@ -8,6 +8,7 @@ use DuckTracking\Model\Carrier\CarrierRegistry;
 use DuckTracking\Model\Email\UrlCleaner;
 use Nette\Database\Connection;
 use Nette\Database\UniqueConstraintViolationException;
+use Nette\InvalidArgumentException;
 
 final class ShipmentService
 {
@@ -43,20 +44,23 @@ final class ShipmentService
 	public function save(int $owner, ?int $id, array $fields): int
 	{
 		$carrier = $this->carriers->get($fields['carrier']);
-		$number = preg_replace('/\s+/u', '', $fields['tracking_number'])
-			?? throw new DomainException('Neplatné číslo zásilky.');
-
 		$fields['order_reference'] = trim($fields['order_reference']);
 		$fields['label'] = trim($fields['label']);
 		$fields['sender'] = trim($fields['sender']);
-		$fields['tracking_url'] = $fields['tracking_url'] ? trim($fields['tracking_url']) :null;
-		if ($fields['tracking_url']) {
-			$fields['tracking_url'] = UrlCleaner::cleanUrl($fields['tracking_url']);
+		$fields['tracking_url'] = trim($fields['tracking_url'] ?? '');
+		if ($fields['tracking_url'] !== '') {
+			try {
+				$fields['tracking_url'] = UrlCleaner::cleanUrl($fields['tracking_url']);
+			} catch (InvalidArgumentException $e) {
+				throw new DomainException('Zadejte platný odkaz.', previous: $e);
+			}
 		}
 
 		if ($id === null) {
 			$fields = $carrier->beforeCreate($fields);
 		}
+		$number = preg_replace('/\s+/u', '', $fields['tracking_number'])
+			?? throw new DomainException('Neplatné číslo zásilky.');
 		$carrier->validateReference($number, $fields['order_reference']);
 		$carrier->validateTrackingUrl($fields['tracking_url']);
 
@@ -68,14 +72,16 @@ final class ShipmentService
 			'label' => $fields['label'] === '' ? null : $fields['label'],
 			'sender' => $fields['sender'] === '' ? null : $fields['sender'],
 			'tracking_url' => $fields['tracking_url'] ?: null,
-			'status' => $fields['status'] ?? ShipmentStatus::Registered->value,
 		];
+		if ($id === null) {
+			$values['status'] = $fields['status'] ?? ShipmentStatus::Registered->value;
+		}
 
 		try {
 			return $this->db->transaction(function () use ($owner, $id, $values, $fields) {
 				$saved = $this->shipments->save($owner, $id, $values);
 				if ($id === null) {
-					$this->events->recordManualEvent($saved, ShipmentStatus::from($values['status'] ?? ShipmentStatus::Registered->value));
+					$this->events->recordManualEvent($saved, ShipmentStatus::from($values['status']));
 				}
 				if ($fields['pin'] !== '') {
 					$this->codes->save($owner, $saved, $fields['pin']);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 /** @testCase */
 
+use DuckTracking\Model\Shipment\ShipmentStatus;
 use Tester\Assert;
 
 require __DIR__ . '/../bootstrap.php';
@@ -55,6 +56,39 @@ final class ShipmentServiceTest extends ShipmentTestCase
 		$this->service->save($this->owner, $id, array_replace($fields, ['label' => 'Změna', 'pin' => '']));
 		Assert::same('Změna', $this->shipments->owned($this->owner, $id)->label);
 		Assert::same('001234', $this->codes->reveal($this->owner, $id));
+	}
+
+	public function testEditPreservesDeliveryStatusAndHistory(): void
+	{
+		$fields = pplShipmentFields();
+		$id = $this->service->save($this->owner, null, $fields);
+		$this->service->receive($this->owner, $id);
+		$this->service->save($this->owner, $id, array_replace($fields, ['label' => 'Změna', 'pin' => '']));
+
+		Assert::same(ShipmentStatus::Delivered, $this->shipments->owned($this->owner, $id)->status);
+		Assert::count(2, $this->events->history($this->owner, $id));
+	}
+
+	public function testMalformedTrackingUrlIsAFormError(): void
+	{
+		$fields = array_replace(pplShipmentFields(), ['tracking_url' => 'https:///parcel']);
+		Assert::exception(fn() => $this->service->save($this->owner, null, $fields), DomainException::class, 'Zadejte platný odkaz.');
+	}
+
+	public function testStorePickupUsesTheCleanedTrackingUrlAndItsHost(): void
+	{
+		$trackingUrl = 'https://1.1.1.1/orders?id=42&utm_source=example';
+		$fields = array_replace(shipmentFields(), [
+			'carrier' => 'in_store_pickup',
+			'sender' => '',
+			'tracking_url' => 'https://eur.safelinks.protection.outlook.com/?url=' . rawurlencode($trackingUrl),
+		]);
+		$id = $this->service->save($this->owner, null, $fields);
+		$shipment = $this->shipments->owned($this->owner, $id);
+
+		Assert::same('https://1.1.1.1/orders?id=42', $shipment->trackingUrl);
+		Assert::same('1.1.1.1', $shipment->sender);
+		Assert::same(ShipmentStatus::ReadyForPickup, $shipment->status);
 	}
 
 
