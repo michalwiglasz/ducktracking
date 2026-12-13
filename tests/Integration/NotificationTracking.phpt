@@ -4,7 +4,6 @@ declare(strict_types=1);
 use DuckTracking\Model\Carrier\ZasilkovnaTrackingParser;
 use DuckTracking\Model\Shipment\{ShipmentEventRepository, ShipmentObservationService, ShipmentRepository, ShipmentService};
 use DuckTracking\Model\Tracking\{ShipmentTrackingCheckRepository, ShipmentTrackingCheckService};
-use Nette\Database\Connection;
 use Tester\Assert;
 
 require __DIR__ . '/../bootstrap.php';
@@ -13,8 +12,9 @@ require __DIR__ . '/../Support/notifications.php';
 require __DIR__ . '/../Support/tracking.php';
 
 $container = developmentContainer();
-$db = $container->getByType(Connection::class);
-$accounts = new TestAccounts($db);
+// The tracking repository selects from the entire due queue.
+$db = temporaryDatabase($container, 'notification_preferences', 'web_push_subscriptions', 'notification_deliveries');
+$owner = 1;
 $checks = $container->getByType(ShipmentTrackingCheckRepository::class);
 $service = new ShipmentTrackingCheckService(
 	$db,
@@ -22,9 +22,9 @@ $service = new ShipmentTrackingCheckService(
 	$container->getByType(ShipmentRepository::class),
 	$container->getByType(ShipmentEventRepository::class),
 	$container->getByType(ShipmentObservationService::class),
-	notificationsWithTestDevice($container, $accounts->owner),
+	notificationsWithTestDevice($container, $owner),
 );
-$id = $container->getByType(ShipmentService::class)->save($accounts->owner, null, [
+$id = $container->getByType(ShipmentService::class)->save($owner, null, [
 	'carrier' => 'zasilkovna', 'tracking_number' => 'Z0123', 'tracking_url' => '', 'order_reference' => '',
 	'pin' => '', 'sender' => '', 'label' => '',
 ]);
@@ -37,4 +37,4 @@ foreach ([$deadline, $deadline, $deadline->modify('+1 day')] as $date) {
 	$document = packeta($date->format('Y-m-d'));
 	Assert::true($service->apply($check, $document, $parser->parse($document, 'Z0123')));
 }
-Assert::same(['ready_for_pickup'], array_column($db->fetchAll('SELECT kind FROM notification_deliveries WHERE user_id=? AND shipment_id=?', $accounts->owner, $id), 'kind'));
+Assert::same(['ready_for_pickup'], array_column($db->fetchAll('SELECT kind FROM notification_deliveries WHERE user_id=? AND shipment_id=?', $owner, $id), 'kind'));

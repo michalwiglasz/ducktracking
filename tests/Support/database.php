@@ -16,12 +16,14 @@ function developmentContainer(): Container
 	return $container;
 }
 
-function temporaryDatabase(Container $container): Connection
+function temporaryDatabase(Container $container, string ...$additionalTables): Connection
 {
 	$db = $container->getByType(Connection::class);
-	foreach (['users', 'shipments', 'shipment_events', 'shipment_tracking_checks', 'shipment_pickup_credentials'] as $table) {
-		$db->query("CREATE TEMPORARY TABLE template_$table LIKE $table");
-		$db->query("CREATE TEMPORARY TABLE $table LIKE template_$table");
+	$tables = ['users', 'shipments', 'shipment_events', 'shipment_tracking_checks', 'shipment_pickup_credentials', ...$additionalTables];
+	foreach ($tables as $table) {
+		$template = "template_$table";
+		$db->query('CREATE TEMPORARY TABLE ?name LIKE ?name', $template, $table);
+		$db->query('CREATE TEMPORARY TABLE ?name LIKE ?name', $table, $template);
 	}
 	foreach ([1, 2] as $owner) {
 		$db->query('INSERT INTO users ?', ['id' => $owner, 'username' => "test$owner", 'password_hash' => 'unused']);
