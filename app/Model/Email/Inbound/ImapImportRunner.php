@@ -13,6 +13,11 @@ use Tracy\ILogger;
 
 final class ImapImportRunner
 {
+	private const UnlimitedPhpBudget = 18;
+	private const PhpExitReserve = 2;
+	private const FinishCurrentWorkReserve = 2;
+
+
 	public function __construct(
 		private MailboxRepository $mailboxes,
 		private PickupCredentialService $codes,
@@ -36,7 +41,12 @@ final class ImapImportRunner
 
 	private function runBatch(?int $owner, ?int $mailboxId): ?int
 	{
-		$deadline = microtime(true) + 18;
+		$now = microtime(true);
+		$phpLimit = (int) ini_get('max_execution_time');
+		$requestStarted = min($now, (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? $now));
+		$deadline = $phpLimit > 0
+			? $requestStarted + $phpLimit - self::PhpExitReserve
+			: $now + self::UnlimitedPhpBudget;
 		if (!$this->mailboxes->tryLock()) {
 			return null;
 		}
@@ -53,7 +63,7 @@ final class ImapImportRunner
 					?? throw new DomainException('Zapnutá schránka nebyla nalezena.')];
 			}
 			foreach ($boxes as $box) {
-				if ($count >= 20 || microtime(true) >= $deadline - 2) {
+				if ($count >= 20 || microtime(true) >= $deadline - self::FinishCurrentWorkReserve) {
 					break;
 				}
 				$this->mailboxes->attempted($box);
@@ -96,7 +106,7 @@ final class ImapImportRunner
 				$this->mailboxes->resetCursor($box, $validity);
 			}
 			foreach ($client->searchAfter($last) as $uid) {
-				if ($count >= 20 || microtime(true) >= $deadline - 2) {
+				if ($count >= 20 || microtime(true) >= $deadline - self::FinishCurrentWorkReserve) {
 					break;
 				}
 				$message = $client->fetch($uid);

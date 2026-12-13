@@ -85,6 +85,43 @@ final class MailboxServiceTest extends Tester\TestCase
 	}
 
 
+	/** @dataProvider executionLimits */
+	public function testImportUsesTheCurrentExecutionLimit(int $limit, float $elapsed, bool $attempted): void
+	{
+		$runner = $this->container->getByType(ImapImportRunner::class);
+		$originalLimit = (string) ini_get('max_execution_time');
+		$originalStart = $_SERVER['REQUEST_TIME_FLOAT'] ?? null;
+		try {
+			ini_set('max_execution_time', (string) $limit);
+			$_SERVER['REQUEST_TIME_FLOAT'] = microtime(true) - $elapsed;
+			if ($attempted) {
+				Assert::exception(fn() => $runner->checkMailbox($this->firstOwner, $this->mailboxId), RuntimeException::class, 'imap_import_failed');
+				Assert::notNull($this->db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $this->mailboxId));
+			} else {
+				Assert::same(0, $runner->checkMailbox($this->firstOwner, $this->mailboxId));
+				Assert::null($this->db->fetchField('SELECT last_attempt_at FROM mailboxes WHERE id=?', $this->mailboxId));
+			}
+		} finally {
+			ini_set('max_execution_time', $originalLimit);
+			if ($originalStart === null) {
+				unset($_SERVER['REQUEST_TIME_FLOAT']);
+			} else {
+				$_SERVER['REQUEST_TIME_FLOAT'] = $originalStart;
+			}
+		}
+	}
+
+
+	protected function executionLimits(): array
+	{
+		return [
+			'short and partly spent' => [5, 3.0, false],
+			'higher with time remaining' => [40, 22.0, true],
+			'unlimited PHP' => [0, 100.0, true],
+		];
+	}
+
+
 	public function testDisableAndRestore(): void
 	{
 		$this->db->query('UPDATE mailboxes SET last_uid=42 WHERE id=?', $this->mailboxId);
