@@ -13,13 +13,8 @@ final class NotificationPayloadFactory
 
 	public function create(NotificationDelivery $delivery, Shipment $shipment, string $baseUrl): NotificationPushPayload
 	{
-		$body = $shipment->carrier->label;
-		$place = $shipment->getPickupPlace();
-		if ($place !== null) {
-			$body .= ': ' . $place;
-		}
 		$navigate = $this->buildUrl($baseUrl, '/shipments/' . $shipment->id);
-		return new NotificationPushPayload($delivery->kind->title($shipment), $body, $navigate, $this->tagFor($delivery));
+		return new NotificationPushPayload($delivery->kind->title($shipment), $delivery->kind->body($shipment), $navigate, $this->tagFor($delivery));
 	}
 
 

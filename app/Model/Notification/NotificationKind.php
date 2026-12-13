@@ -28,4 +28,15 @@ enum NotificationKind: string
 		$prefix = $this === self::ReadyForPickup ? 'K vyzvednutí' : $this->label();
 		return $prefix . ': ' . Strings::truncate($shipment->getDescription(), self::DescriptionLengthLimit);
 	}
+
+
+	public function body(Shipment $shipment): string
+	{
+		$body = $shipment->carrier->label;
+		$place = $shipment->getPickupPlace();
+		if ($place !== null) {
+			$body .= ' · ' . $place;
+		}
+		return $body;
+	}
 }
