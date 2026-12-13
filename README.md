@@ -1,10 +1,10 @@
 # DuckTracking
 
-Soukromý přehled příchozích zásilek pro PHP 8.3+ a MariaDB 10.11. Zásilky lze zadávat ručně, importovat ze souboru EML nebo automaticky načítat z pošty přes IMAP. Volitelná kontrola webů dopravců doplňuje stav i bez dalšího e-mailu.
+Soukromý přehled příchozích zásilek pro PHP 8.3+ a MariaDB 10.11. Zásilky lze zadávat ručně, importovat ze souboru EML nebo automaticky načítat z pošty přes IMAP. Volitelná kontrola webů dopravců doplňuje stav i bez dalšího e-mailu. Verze `v1.4.0` přidává Web Push oznámení o nových zásilkách a zásilkách k vyzvednutí.
 
 ## Zprovoznění
 
-Potřebujete PHP s rozšířeními Calendar, cURL, DOM, mbstring, PDO MySQL, Sodium a XMLWriter, databázi MariaDB a závislosti z Composeru. Pro příjem pošty musí webové PHP umět odchozí spojení přes TLS na portu 993. Aplikace se připojuje přes OpenSSL a síťové streamy.
+Potřebujete PHP s rozšířeními Calendar, cURL, DOM, mbstring, OpenSSL, PDO MySQL, Sodium a XMLWriter, databázi MariaDB a závislosti z Composeru. Pro příjem pošty musí webové PHP dosáhnout na IMAP server přes TLS na portu 993. Pro Web Push potřebuje OpenSSL s podporou P-256 a odchozí HTTPS. GMP nebo BCMath zrychlují výpočty Web Push. Docker má BCMath zapnutý.
 
 ### Lokálně v Dockeru
 
@@ -46,7 +46,7 @@ Vytvořte účet podle návodu níže a přihlaste se na [http://127.0.0.1:8083/
 5. Ověřte, že PHP může zapisovat do pracovního adresáře a do `var/log`. Vlastní cesty lze nastavit v `config-local.neon` pomocí `tempDir` a `logDir`. Uložte je mimo veřejný adresář stejně jako aplikační kód a konfiguraci.
 6. Vytvořte účet a podle potřeby nastavte [příjem pošty](#automatický-import-přes-imap) a [URL cron](#plánování-přes-url-cron).
 
-Web i CLI čtou konfiguraci z `config-local.neon`. Git tento soubor ignoruje. Existující instalace mohou používat původní `config/local.neon`, dokud nevytvoříte nový soubor. Bezpečně zálohujte databázi i původní `secretKeyBase64`. Po výměně klíče aplikace nepřečte dříve uložené výdejní kódy a nastavení IMAP schránek.
+Web i CLI čtou konfiguraci z `config-local.neon`. Pokud soubor chybí, hledají `config/local.neon`. Git oba soubory ignoruje. Zálohujte databázi a původní `secretKeyBase64`. Tímto klíčem aplikace chrání výdejní kódy, přihlašovací údaje ke schránkám IMAP i odběry Web Push.
 
 ### Vytvoření účtu
 
@@ -64,14 +64,14 @@ Při spuštění přímo na hostingu nebo stroji s přístupem k databázi použ
 
 Zálohujte databázi a konfiguraci, použijte dosud neprovedené migrace ve vzestupném pořadí a poté nasaďte kód a odpovídající závislosti. SQL soubory, které už v databázi proběhly, znovu nespouštějte. Platí to i pro existující databázový svazek Dockeru.
 
-| Stav databáze | Migrace do aktuálního schématu |
+| Stav databáze | Migrace na `v1.4.0` |
 | --- | --- |
 | Prázdná databáze | 001–007 |
 | Instalace podle tagu v1.0.0 | 002–007 |
 | Instalace podle tagu v1.1.0 | 004–007 |
-| Už provedená migrace 004 | 005–007 |
 | Instalace podle tagu v1.2.0 | 006–007 |
-| Instalace podle tagu 1.3.0 | 007 |
+| Instalace podle tagu v1.3.0 | 007 |
+| Instalace podle tagu v1.4.0 | Žádná |
 
 Migrace `002_carrier_tracking.sql` zařadí i stávající otevřené zásilky PPL, Zásilkovny a Balíkovny s číslem a rozloží jejich první kontroly do čtyř hodin. Pokud v plánovači ještě používáte původní cestu `/cron/import`, nahraďte ji cestou `/cron/imap`.
 
@@ -79,7 +79,7 @@ Migrace `007_notifications.sql` přidává nastavení a frontu oznámení. Stáv
 
 ## Používání
 
-1. V menu zvolte **Přidat zásilku** a vyberte dopravce, obchod nebo **Osobní odběr**. U dopravce zadejte číslo zásilky, u obchodu nebo osobního odběru číslo objednávky. Podle potřeby doplňte odesílatele, vlastní popisek, výdejní kód a odkaz na sledování. Kde to dopravce umožňuje, aplikace odkaz sestaví z reference.
+1. V menu zvolte **Přidat zásilku** a vyberte dopravce, obchod nebo **Osobní odběr**. U dopravce zadejte číslo zásilky, u obchodu nebo osobního odběru číslo objednávky. Podle potřeby doplňte odesílatele, vlastní popisek, výdejní kód a odkaz na sledování. Kde to dopravce umožňuje, aplikace odkaz sestaví z reference. U vlastního odkazu použijte HTTPS a podporovanou doménu dopravce. **Osobní odběr** umožňuje vložit veřejný HTTPS odkaz libovolného obchodu. Nový ručně přidaný osobní odběr se hned zobrazí mezi zásilkami k vyzvednutí a při prázdném odesílateli použije hostitele z odkazu.
 2. Přehled odděluje zásilky k vyzvednutí, ve zpracování, zmeškané, nedávno doručené a nedávno stornované. Doručené, stornované a zmeškané zásilky zůstávají v přehledu tři dny od doručení, storna nebo konce lhůty k vyzvednutí. Starší najdete v **Archivu zásilek**. Na mobilu se detail otevře klepnutím na kartu a přehled lze obnovit tahem dolů.
 3. Detail ukazuje historii a podle dostupných údajů také místo výdeje, odhad doručení, časové okno nebo konec úložní doby. Z nabídky na kartě můžete zásilku upravit, otevřít sledování v nové kartě nebo potvrdit doručení. Potvrzení lze zrušit.
 4. Výdejní kódy jsou ve výchozím stavu skryté. V přehledu je lze odkrýt hromadně nebo u jednotlivé zásilky. Kód aplikace načte po vyžádání. QR kód Zásilkovny obsahuje výdejní kód. U připravené objednávky Luxoru obsahuje číslo objednávky.
@@ -108,7 +108,7 @@ Použijte původní avízo nebo přeposlanou zprávu, ve které zůstalo původn
 
 Zásilka externího dopravce uložená v AlzaBoxu se importuje z avíza daného dopravce. IKEA přeplánování bez čísla objednávky aplikace neumí přiřadit. Konkrétní podporované šablony popisuje [přehled avíz](docs/tracking.md).
 
-Aktuální seznam původních adres dopravců a obchodů najdete v **Příjmu pošty → Podporovaní odesílatelé avíz**. Pro vytvoření poštovního pravidla použijte **Kopírovat adresy**, které připraví jednu adresu na řádek, nebo **Stáhnout vizitku**, která uloží jeden kontakt se všemi adresami do souboru VCF.
+Aktuální seznam původních adres dopravců a obchodů najdete v **Nastavení → Příjem pošty**, v části **Podporovaní odesílatelé avíz**. Pro vytvoření poštovního pravidla použijte **Kopírovat adresy**, které připraví jednu adresu na řádek, nebo **Stáhnout vizitku**, která uloží jeden kontakt se všemi adresami do souboru VCF.
 
 ## Automatický import přes IMAP
 
@@ -130,7 +130,7 @@ Pokud z hlaviček nelze vybrat jednu adresu, automatický import zprávu odmítn
 ### Připojení schránky a první kontrola
 
 1. V **Nastavení → Příjem pošty** zvolte **Přidat schránku IMAP**. U Seznam Email Profi vyplňte celou adresu importní schránky, server `imap.seznam.cz`, heslo pro přístup poštovní aplikace a složku `INBOX`. Aplikace používá TLS na portu 993 a autentizaci IMAP `PLAIN` uvnitř TLS. Nastavení včetně hesla ukládá zašifrovaně.
-2. Doručte do schránky zkušební avízo a u zapnuté schránky klikněte na **Zkontrolovat**. Při první kontrole začne aplikace u nejstarších zpráv ve zvolené složce. Jedna dávka zpracuje nejvýše 20 zpráv. Další kontrola naváže tam, kde předchozí skončila. IMAP import zprávy jen čte, příznak přečtení se nemění.
+2. Doručte do schránky zkušební avízo a u zapnuté schránky klikněte na **Zkontrolovat**. Při první kontrole začne aplikace u nejstarších zpráv ve zvolené složce. Jedna dávka zpracuje nejvýše 20 zpráv a řídí se aktuálním limitem PHP `max_execution_time`. Při hodnotě `0` má import vlastní strop 18 sekund. Další kontrola naváže tam, kde předchozí skončila. IMAP import zprávy jen čte, příznak přečtení se nemění.
 3. Otevřete **Historii příjmu**. Podle schránky uvidíte doručení, čas zpracování, předmět, vnější adresy Od a Komu a výsledek. Pokud se zpráva přiřadila k zásilce, je u ní odkaz na detail. Při hlášce **Přeposílatel není povolen** zkontrolujte hlavičky a seznam povolených adres, pak zkušební zprávu přepošlete znovu. **Zpráva vyžaduje ruční kontrolu** znamená, že import avízo nedokázal jednoznačně zpracovat. Ve schránce vyhledejte původní zprávu a zkuste ji nahrát jako EML nebo zadejte zásilku ručně.
 4. Po ověření nastavte [URL cron](#plánování-přes-url-cron). **Vypnout příjem** schránku pozastaví a uchová pozici importu. **Zapnout příjem** ji obnoví. **Smazat** po potvrzení odstraní uložené připojení a pozici. Při změně hesla znovu uložte shodný server, adresu a složku, aby zůstala zachována pozice importu.
 
@@ -138,7 +138,13 @@ Při chybě připojení ověřte, že webové PHP na hostingu dosáhne na IMAP s
 
 ## Plánování přes URL cron
 
-Do `config-local.neon` nastavte samostatné tokeny `imapCronToken`, `trackingCronToken` a `notificationsCronToken` pro úlohy, které chcete zapnout. Pro každý token spusťte samostatně `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Prázdný token příslušnou URL vypne. S tokeny zacházejte jako s hesly.
+Z kořene projektu spusťte generátor tokenů.
+
+```sh
+php bin/generate-cron-tokens.php
+```
+
+Hodnoty pro používané úlohy vložte do `parameters` v `config-local.neon`. Prázdný `imapCronToken` nebo `trackingCronToken` příslušnou URL vypne. Pokud zapnete Web Push, `notificationsCronToken` je povinný a musí se od obou ostatních tokenů lišit. S tokeny zacházejte jako s hesly.
 
 Ve webovém plánovači hostingu nastavte pro každou zapnutou úlohu vlastní HTTPS požadavek **GET**.
 
@@ -148,20 +154,39 @@ Ve webovém plánovači hostingu nastavte pro každou zapnutou úlohu vlastní H
 | Kontrola veřejného sledování PPL, Zásilkovny a Balíkovny | `https://<vaše-doména>/cron/tracking?token=<trackingCronToken>` | Každých 15 minut |
 | Odeslání oznámení a opakování dočasných chyb | `https://<vaše-doména>/cron/notifications?token=<notificationsCronToken>` | Každých pět minut nezávisle na IMAP |
 
-Stačí plánovač, který umí zavolat URL. Úspěšný běh vypíše souhrn, HTTP 204 znamená souběžný běh stejné úlohy a HTTP 503 chybu dávky. U IMAPu ověřte výsledek v **Příjmu pošty** a **Historii příjmu**. Webový tracking bere jen zásilky, u kterých je naplánovaná další kontrola. Při chybách opakuje pokus s odstupem. Web dopravce se může změnit, takže avíza a ruční potvrzení zůstávají důležitými zdroji stavu. PPL využívá konfiguraci veřejného widgetu a nevyžaduje vlastní API klíč.
+Úspěšný běh vypíše souhrn. U IMAPu a trackingu znamená HTTP 204 souběžný běh stejné úlohy. HTTP 503 znamená chybu dávky a HTTP 403 nesprávný nebo vypnutý token. U IMAPu ověřte výsledek v **Příjmu pošty** a **Historii příjmu**. Webový tracking bere zásilky s naplánovanou kontrolou a při chybách pokus opakuje s odstupem. PPL využívá konfiguraci veřejného widgetu a nevyžaduje vlastní API klíč.
 
 ## Oznámení na mobilu a desktopu
 
-1. Proveďte migraci `007_notifications.sql` a nainstalujte závislosti z `composer.lock`. Webové PHP 8.3+ musí mít aktivní cURL, mbstring a OpenSSL s podporou P-256. Pro běžný provoz aplikaci zpřístupněte přes HTTPS.
-2. V místním terminálu spusťte z kořene projektu `php -r 'require "vendor/autoload.php"; foreach (Minishlink\WebPush\VAPID::createVapidKeys() as $name => $key) { echo $name, " ", $key, PHP_EOL; }'`. Výstup s privátním klíčem uchovejte v soukromí. Klíče uložte do `webPushVapidPublicKey` a `webPushVapidPrivateKey` v `config-local.neon` mimo veřejný adresář a Git. Pár bezpečně zálohujte. Po jeho výměně může být potřeba obnovit odběry.
-3. Nastavte `webPushVapidSubject` na kontaktní adresu ve tvaru `mailto:kontakt@vase-domena.cz` a doplňte vlastní `notificationsCronToken` podle předchozí kapitoly. Nastavte `notificationsEnabled: true` a nezávislý cron po pěti minutách. Před zapnutím v provozu ověřte, že z webového PHP lze navázat odchozí HTTPS spojení s push službami podporovaných prohlížečů.
-4. V aplikaci otevřete **Nastavení → Oznámení**, vyberte **Nová zásilka** a/nebo **Zásilka je k vyzvednutí** a povolte oznámení v aktuálním prohlížeči. V témže formuláři zaškrtněte dopravce a obchody, od kterých chcete oznámení přijímat. Výběr platí pro oba typy a celý účet. Tato záložka je dostupná po zapnutí funkce na serveru. Adresu aplikace včetně podadresáře si DuckTracking odvodí při připojení zařízení. Na iPhonu nebo iPadu otevřete aplikaci z ikony přidané přes Safari na plochu. Na Androidu i desktopu stačí povolení v běžné kartě. Povolení zařízení a jeho odpojení se spravují samostatně.
+### Zapnutí na serveru
 
-Při lokálním vývoji s `development: true` funguje registrace i přes HTTP na `127.0.0.1`, `localhost` nebo `[::1]`, pokud prohlížeč pro tuto adresu nabízí Web Push. Z jiného zařízení v místní síti otevřete HTTPS adresu s certifikátem, kterému zařízení důvěřuje. Na iPhonu otevřete tuto HTTPS adresu v Safari a přidejte ji na plochu. U vlastní certifikační autority nainstalujte její kořenový certifikát a v iOS mu povolte plnou důvěru. [MDN – zabezpečený kontext](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) · [Apple – důvěra certifikátu](https://support.apple.com/en-us/102390)
+1. Připravte databázi podle postupu pro [aktualizaci](#aktualizace), nainstalujte závislosti z `composer.lock` a zpřístupněte aplikaci přes HTTPS. Webové PHP musí mít povolené odchozí HTTPS k push službám.
+2. Spusťte `php bin/generate-vapid-key.php` a obě vypsané hodnoty vložte do `parameters` v `config-local.neon`. Klíče `webPushVapidPublicKey` a `webPushVapidPrivateKey` zálohujte společně. Po výměně páru může být potřeba znovu připojit zařízení.
+3. Nastavte `webPushVapidSubject` na kontaktní adresu, například `mailto:kontakt@example.cz`, a vyplňte samostatný `notificationsCronToken`. Zapněte `notificationsEnabled: true` a přidejte `/cron/notifications` do plánovače. Doporučený interval je pět minut. Pro dočasné vypnutí použijte `notificationsEnabled: false`.
 
-Tlačítko **Poslat zkušební oznámení na všechna zařízení** v nastavení provede okamžitý pokus na připojených zařízeních účtu. Funguje bez ohledu na volby typů a dopravců. Výsledek říká, kolik zpráv přijaly push služby. Zobrazení na zařízení ovlivňuje i systémové povolení oznámení.
+### Nastavení účtu a zařízení
 
-Po dokončení importu z IMAP aplikace zkusí oznámení krátce odesílat. Zbytek fronty a oznámení z webového trackingu zpracuje samostatný cron. Při ověřování zkontrolujte souhrn cronu, systémové povolení a na iOS spuštění z plochy. Při hlášení chyby vynechte klíče, adresy odběrů a token cronu. Pro dočasné vypnutí použijte `notificationsEnabled: false`. [Podpora prohlížečů](docs/ios-notifikace.md)
+1. V **Nastavení → Oznámení** vyberte **Nová zásilka**, **Zásilka je k vyzvednutí** nebo obě možnosti. Ve výchozím stavu jsou oba typy vypnuté. V seznamu **Přijímat oznámení od** zaškrtněte dopravce a obchody, od kterých chcete dostávat oznámení, a uložte nastavení. Na začátku jsou zaškrtnuté všechny položky. Tyto volby platí pro celý účet.
+2. Na iPhonu nebo iPadu přidejte aplikaci ze Safari na plochu a otevřete ji z ikony. Na Androidu a desktopu můžete v podporovaném prohlížeči použít běžnou kartu. [Podpora prohlížečů](docs/ios-notifikace.md)
+3. V každém prohlížeči nebo instalaci klikněte na **Povolit oznámení na tomto zařízení** a potvrďte systémovou výzvu. DuckTracking použije adresu, ze které zařízení připojujete, i v odkazech z oznámení. Zařízení lze odpojit v nastavení. Výslovné odhlášení odpojí odběr aktuálního prohlížeče.
+
+Při lokálním vývoji s `development: true` můžete použít HTTP na `127.0.0.1`, `localhost` nebo `[::1]`, pokud tam prohlížeč podporuje Web Push. Z jiného zařízení v místní síti použijte HTTPS s důvěryhodným certifikátem. Pokud používáte vlastní certifikační autoritu, nainstalujte její kořenový certifikát na telefon a v iOS mu povolte plnou důvěru. [MDN – zabezpečený kontext](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts) · [Apple – důvěra certifikátu](https://support.apple.com/en-us/102390)
+
+### Kdy aplikace posílá oznámení
+
+- **Nová zásilka** vzniká při automatickém založení z avíza přes IMAP. Ručně přidané zásilky a ručně nahrané EML zobrazí výsledek přímo v aplikaci.
+- **Zásilka je k vyzvednutí** vzniká při přechodu do tohoto stavu z IMAP nebo webového trackingu. Když první avízo založí zásilku rovnou připravenou k vyzvednutí a máte zapnuté oba typy, výzva k vyzvednutí má přednost. Zapnutí oznámení platí pro nové události.
+
+Titulek obsahuje událost a popisek zásilky, například **K vyzvednutí: Ukázkový obchod · Kniha**. Text může být **PPL · Hlavní 1**, pokud má aplikace k dispozici výdejní místo. Klepnutím na oznámení otevřete detail zásilky. Po vypršení relace se na něj můžete vrátit po přihlášení.
+
+Po dokončení importu z IMAP, i po ručním stisku **Zkontrolovat**, aplikace provede krátký pokus o odeslání. Zbytek fronty, opakované pokusy a oznámení z webového trackingu zpracuje `/cron/notifications`.
+
+### Zkušební oznámení a diagnostika
+
+- Tlačítko **Poslat zkušební oznámení na všechna zařízení** se pokusí odeslat zkušební oznámení na připojená zařízení účtu bez ohledu na výběr typů a dopravců. Klepnutí na zkušební oznámení otevře nastavení oznámení.
+- Ve vývojovém režimu jsou v menu zásilky zkušební volby pro oba typy událostí. Používají stejný formát, frontu a odkaz na detail jako skutečná oznámení. Test lze zopakovat bez změny stavu či historie zásilky.
+
+Výsledek zkoušky a souhrn cronu uvádějí počet zpráv přijatých push službou. Zobrazení závisí také na systémovém povolení a na iOS na spuštění z ikony na ploše. Odmítnuté požadavky najdete v logu Tracy podle HTTP stavu.
 
 ## Diagnostika a vývoj
 
