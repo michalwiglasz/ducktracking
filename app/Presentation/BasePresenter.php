@@ -33,7 +33,7 @@ abstract class BasePresenter extends Presenter
 		$wrappers['control']['description'] = 'span class=form-text';
 		$wrappers['control']['errorcontainer'] = 'span class=invalid-feedback';
 		$wrappers['control']['.error'] = 'is-invalid';
-		$wrappers['error']['container'] = 'div class="alert alert-danger"';
+		$wrappers['error']['container'] = 'ul class="alert alert-danger" style="padding-left: 2rem"';
 
 		$form->onRender[] = static function (Form $form): void {
 			$usedPrimary = false;
