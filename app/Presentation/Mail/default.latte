@@ -27,14 +27,12 @@
 </div>
 <ul n:if="$mailboxes" class="list-group">
 	<li n:foreach="$mailboxes as $box" class="list-group-item d-flex gap-2 justify-content-between align-items-center">
-		<span>
+		<span class="d-inline-flex flex-row align-items-center gap-2">
 			<strong>{$box->label}</strong>
 			{if $box->lastErrorCode}
-				<br>
 				<span class="badge text-bg-danger">Chyba při poslední kontrole</span>
 			{/if}
 			{if !$box->enabled}
-				<br>
 				<span class="badge text-bg-secondary">Příjem vypnutý</span>
 			{/if}
 		</span>
@@ -46,7 +44,11 @@
 				</form>
 				<a class="dropdown-item" n:href="editMailbox, id: $box->id"><i class="bi bi-pencil" aria-hidden="true"></i> Upravit</a>
 				<form method="post" action="{link setEnabled, id: $box->id, enabled: (int) !$box->enabled}">
-					<button type="submit" class="dropdown-item">{$box->enabled ? 'Vypnout příjem' : 'Zapnout příjem'}</button>
+					{if $box->enabled}
+						<button type="submit" class="dropdown-item"><i class="bi bi-pause-fill" aria-hidden="true"></i> Vypnout příjem</button>
+					{else}
+						<button type="submit" class="dropdown-item"><i class="bi bi-play-fill" aria-hidden="true"></i> Zapnout příjem</button>
+					{/if}
 				</form>
 				<div class="dropdown-divider"></div>
 				<button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#delete-mailbox"
