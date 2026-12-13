@@ -113,7 +113,26 @@ services:
 	- DuckTracking\Model\Notification\NotificationDeliveryService(enabled: %notificationsEnabled%)
 	- DuckTracking\Model\Notification\NotificationTestService
 	- DuckTracking\Model\Notification\NotificationPayloadFactory(allowLocalHttp: %debugMode%)
-	- DuckTracking\Model\Notification\MinishlinkWebPushTransport(vapidSubject: %webPushVapidSubject%, vapidPublicKey: %webPushVapidPublicKey%, vapidPrivateKey: %webPushVapidPrivateKey%)
+	webPushRequestTimeout: DuckTracking\Model\Notification\WebPushRequestTimeout
+	webPushLogger: DuckTracking\TracyToPsrLoggerAdapter
+	webPush:
+		create: Minishlink\WebPush\WebPush
+		arguments:
+			auth:
+				VAPID:
+					subject: %webPushVapidSubject%
+					publicKey: %webPushVapidPublicKey%
+					privateKey: %webPushVapidPrivateKey%
+			timeout: 4
+			clientOptions:
+				handler: @webPushRequestTimeout::createHandler()
+				allow_redirects: false
+				connect_timeout: 1.0
+				proxy: ''
+				verify: true
+			logger: @webPushLogger
+	- DuckTracking\Model\Notification\WebPushAccessor
+	- DuckTracking\Model\Notification\MinishlinkWebPushTransport
 	- DuckTracking\Presentation\Notification\WebPushBrowserCookie(allowLocalHttp: %debugMode%)
 	- DuckTracking\Presentation\Notification\NotificationPresenter(notificationsEnabled: %notificationsEnabled%, webPushVapidPublicKey: %webPushVapidPublicKey%)
 

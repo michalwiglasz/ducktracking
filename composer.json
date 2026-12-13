@@ -12,6 +12,7 @@
         "ext-sodium": "*",
         "ext-xmlwriter": "*",
         "bacon/bacon-qr-code": "^3.0",
+        "guzzlehttp/guzzle": "^7.9.2",
         "latte/latte": "^3.0",
         "minishlink/web-push": "^10",
         "nette/application": "^3.3",
@@ -22,6 +23,7 @@
         "nette/http": "^3.4",
         "nette/neon": "^3.4",
         "nette/security": "^3.2",
+        "psr/log": "^3.0",
         "tracy/tracy": "^2.10",
         "zbateson/mail-mime-parser": "^3.0"
     },

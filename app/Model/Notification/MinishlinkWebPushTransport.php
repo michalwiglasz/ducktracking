@@ -5,39 +5,25 @@ namespace DuckTracking\Model\Notification;
 
 use Minishlink\WebPush\ContentEncoding;
 use Minishlink\WebPush\Subscription;
-use Minishlink\WebPush\WebPush;
 use Throwable;
 
 final class MinishlinkWebPushTransport implements NotificationPushTransport
 {
 	public function __construct(
-		#[\SensitiveParameter] private string $vapidSubject,
-		#[\SensitiveParameter] private string $vapidPublicKey,
-		#[\SensitiveParameter] private string $vapidPrivateKey,
+		private WebPushAccessor $webPush,
+		private WebPushRequestTimeout $requestTimeout,
 	) {}
 
 
 	public function send(#[\SensitiveParameter] WebPushAddress $address, string $payload, int $ttl, string $topic, float $timeout): NotificationTransportResult
 	{
 		try {
-			$webPush = new WebPush(
-				['VAPID' => [
-					'subject' => $this->vapidSubject,
-					'publicKey' => $this->vapidPublicKey,
-					'privateKey' => $this->vapidPrivateKey,
-				]],
-				['TTL' => $ttl, 'urgency' => 'normal', 'topic' => $topic, 'batchSize' => 1, 'requestConcurrency' => 1],
-				(int) ceil($timeout),
-				[
-					'allow_redirects' => false,
-					'connect_timeout' => min(1.0, $timeout),
-					'timeout' => $timeout,
-					'proxy' => '',
-					'verify' => true,
-				],
-			);
 			$subscription = new Subscription($address->endpoint, $address->p256dh, $address->auth, ContentEncoding::aes128gcm);
-			$report = $webPush->sendOneNotification($subscription, $payload);
+			$report = $this->requestTimeout->run($timeout, fn() => $this->webPush->get()->sendOneNotification(
+				$subscription,
+				$payload,
+				options: ['TTL' => $ttl, 'topic' => $topic],
+			));
 			$response = $report->getResponse();
 			if ($report->isSuccess()) {
 				return new NotificationTransportResult(NotificationTransportOutcome::Accepted);
