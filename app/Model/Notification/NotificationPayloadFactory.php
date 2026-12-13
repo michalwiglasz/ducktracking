@@ -7,10 +7,13 @@ use InvalidArgumentException;
 
 final class NotificationPayloadFactory
 {
+	public function __construct(private bool $allowLocalHttp = false) {}
+
+
 	public function create(NotificationDelivery $delivery, string $baseUrl): NotificationPushPayload
 	{
-		if (!WebPushAddress::isValidBaseUrl($baseUrl)) {
-			throw new InvalidArgumentException('Notification base URL must be an absolute HTTPS URL without credentials, query, or fragment.');
+		if (!WebPushAddress::isValidBaseUrl($baseUrl, $this->allowLocalHttp)) {
+			throw new InvalidArgumentException('Invalid notification base URL.');
 		}
 
 		$navigate = rtrim($baseUrl, '/') . '/shipments/' . $delivery->shipmentId;

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 /** @testCase */
 
+use DuckTracking\Model\Notification\WebPushSubscriptionService;
+use Minishlink\WebPush\VAPID;
 use Tester\Assert;
 
 require __DIR__ . '/../bootstrap.php';
@@ -81,7 +83,7 @@ final class NotificationSettingsHttpTest extends HttpTestCase
 	}
 
 
-	public function testRegistrationIsDisabledWithoutServerConfiguration(): void
+	public function testRegistrationOnLoopbackFollowsServerConfiguration(): void
 	{
 		$this->browser->login($this->accounts);
 		if (!$this->container->getParameter('notificationsEnabled')) {
@@ -90,8 +92,34 @@ final class NotificationSettingsHttpTest extends HttpTestCase
 			return;
 		}
 
-		[$status] = $this->browser->requestJson([], '/settings/notifications/register');
-		Assert::same(403, $status);
+		[$status, $response] = $this->browser->requestJson(
+			$this->subscription(),
+			'/settings/notifications/register',
+			origin: 'http://127.0.0.1:8083',
+			host: '127.0.0.1:8083',
+		);
+		Assert::same(200, $status);
+		Assert::same(['registered' => true], json_decode($response, true, flags: JSON_THROW_ON_ERROR));
+		Assert::match('%A%Set-Cookie: dt_push_browser=%a%; HttpOnly; SameSite=Strict%A%', implode("\n", $this->browser->responseHeaders));
+
+		$subscriptions = $this->container->getByType(WebPushSubscriptionService::class);
+		$ids = $subscriptions->idsForOwner($this->owner);
+		Assert::count(1, $ids);
+		Assert::same('http://127.0.0.1:8083/', $subscriptions->getForDelivery($this->owner, $ids[0])?->baseUrl);
+	}
+
+
+	public function testRegistrationRejectsNonLoopbackHttpAndForeignOrigin(): void
+	{
+		if (!$this->container->getParameter('notificationsEnabled')) {
+			$this->skip('Registrace se ověřuje se zapnutými oznámeními.');
+		}
+		$this->browser->login($this->accounts);
+		$url = '/settings/notifications/register';
+		$payload = $this->subscription();
+		Assert::same(403, $this->browser->requestJson($payload, $url, origin: 'http://elsewhere.example')[0]);
+		Assert::same(403, $this->browser->requestJson($payload, $url, origin: 'http://duck.example', host: 'duck.example')[0]);
+		Assert::same([], $this->container->getByType(WebPushSubscriptionService::class)->idsForOwner($this->owner));
 	}
 
 
@@ -101,6 +129,15 @@ final class NotificationSettingsHttpTest extends HttpTestCase
 		[$status] = $this->browser->request(null, '/logout');
 
 		Assert::same(405, $status);
+	}
+
+
+	private function subscription(): array
+	{
+		return [
+			'endpoint' => 'https://web.push.apple.com/' . bin2hex(random_bytes(16)),
+			'keys' => ['p256dh' => VAPID::createVapidKeys()['publicKey'], 'auth' => 'AAAAAAAAAAAAAAAAAAAAAA'],
+		];
 	}
 
 

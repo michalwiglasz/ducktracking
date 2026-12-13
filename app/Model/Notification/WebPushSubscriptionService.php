@@ -15,6 +15,7 @@ final class WebPushSubscriptionService
 		private WebPushSubscriptionRepository $subscriptions,
 		private PushEndpointPolicy $endpointPolicy,
 		#[\SensitiveParameter] string $key,
+		private bool $allowLocalHttp = false,
 	) {
 		$this->encryptionKey = hash_hkdf('sha256', $key, SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES, 'ducktracking:webpush-subscriptions:v1');
 		$this->identityKey = hash_hkdf('sha256', $key, 32, 'ducktracking:webpush-identities:v1');
@@ -35,7 +36,7 @@ final class WebPushSubscriptionService
 	/** @param array{endpoint: string, keys: array{p256dh: string, auth: string}} $payload */
 	public function register(int $owner, #[\SensitiveParameter] string $browserToken, #[\SensitiveParameter] array $payload, string $baseUrl): void
 	{
-		if (!WebPushAddress::isValidBaseUrl($baseUrl)) {
+		if (!WebPushAddress::isValidBaseUrl($baseUrl, $this->allowLocalHttp)) {
 			throw new DomainException('Registraci oznámení se nepodařilo ověřit.');
 		}
 		$browserKey = $this->browserKey($browserToken);
@@ -114,7 +115,7 @@ final class WebPushSubscriptionService
 			$auth = $payload['keys']['auth'] ?? '';
 			$baseUrl = $payload['baseUrl'] ?? '';
 			$this->endpointPolicy->validateKeys($p256dh, $auth);
-			if (!WebPushAddress::isValidBaseUrl($baseUrl)) {
+			if (!WebPushAddress::isValidBaseUrl($baseUrl, $this->allowLocalHttp)) {
 				throw new DomainException;
 			}
 		} catch (\JsonException|DomainException|\TypeError) {

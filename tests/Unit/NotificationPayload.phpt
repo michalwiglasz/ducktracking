@@ -49,6 +49,36 @@ final class NotificationPayloadTest extends Tester\TestCase
 	}
 
 
+	/** @dataProvider loopbackBaseUrls */
+	public function testAllowsLoopbackHttpOnlyInDevelopment(string $baseUrl): void
+	{
+		$delivery = $this->delivery(1, 27, NotificationKind::NewShipment);
+		Assert::exception(fn() => (new NotificationPayloadFactory)->create($delivery, $baseUrl), InvalidArgumentException::class);
+		$payload = (new NotificationPayloadFactory(allowLocalHttp: true))->create($delivery, $baseUrl);
+		Assert::same(rtrim($baseUrl, '/') . '/shipments/27', $payload->navigate);
+	}
+
+
+	public function testDevelopmentDoesNotAllowLanHttp(): void
+	{
+		Assert::exception(
+			fn() => (new NotificationPayloadFactory(allowLocalHttp: true))
+				->create($this->delivery(1, 27, NotificationKind::NewShipment), 'http://192.168.1.5:8083/'),
+			InvalidArgumentException::class,
+		);
+	}
+
+
+	protected function loopbackBaseUrls(): array
+	{
+		return [
+			'ipv4' => ['http://127.0.0.1:8083/'],
+			'localhost' => ['http://localhost:8083/app/'],
+			'ipv6' => ['http://[::1]:8083/'],
+		];
+	}
+
+
 	protected function invalidBaseUrls(): array
 	{
 		return [

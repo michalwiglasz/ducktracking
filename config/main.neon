@@ -108,12 +108,12 @@ services:
 	- DuckTracking\Model\Notification\NotificationPreferenceService
 	- DuckTracking\Model\Notification\PushEndpointPolicy
 	- DuckTracking\Model\Notification\WebPushSubscriptionRepository
-	- DuckTracking\Model\Notification\WebPushSubscriptionService(key: %secretKey%)
+	- DuckTracking\Model\Notification\WebPushSubscriptionService(key: %secretKey%, allowLocalHttp: %debugMode%)
 	- DuckTracking\Model\Notification\NotificationDeliveryRepository
 	- DuckTracking\Model\Notification\NotificationDeliveryService(enabled: %notificationsEnabled%)
-	- DuckTracking\Model\Notification\NotificationPayloadFactory
+	- DuckTracking\Model\Notification\NotificationPayloadFactory(allowLocalHttp: %debugMode%)
 	- DuckTracking\Model\Notification\MinishlinkWebPushTransport(vapidSubject: %webPushVapidSubject%, vapidPublicKey: %webPushVapidPublicKey%, vapidPrivateKey: %webPushVapidPrivateKey%)
-	- DuckTracking\Presentation\Notification\WebPushBrowserCookie
+	- DuckTracking\Presentation\Notification\WebPushBrowserCookie(allowLocalHttp: %debugMode%)
 	- DuckTracking\Presentation\Notification\NotificationPresenter(notificationsEnabled: %notificationsEnabled%, webPushVapidPublicKey: %webPushVapidPublicKey%)
 
 	- DuckTracking\Presentation\Accessory\QrRenderer

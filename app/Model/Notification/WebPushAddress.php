@@ -16,14 +16,17 @@ final readonly class WebPushAddress
 	}
 
 
-	public static function isValidBaseUrl(mixed $url): bool
+	public static function isValidBaseUrl(mixed $url, bool $allowLocalHttp = false): bool
 	{
 		if (!is_string($url) || filter_var($url, FILTER_VALIDATE_URL) === false) {
 			return false;
 		}
 		$parts = parse_url($url);
+		$scheme = $parts['scheme'] ?? null;
+		$host = strtolower($parts['host'] ?? '');
+		$localHttp = $allowLocalHttp && $scheme === 'http' && in_array($host, ['127.0.0.1', 'localhost', '[::1]'], true);
 		$path = $parts['path'] ?? '';
-		return ($parts['scheme'] ?? null) === 'https'
+		return ($scheme === 'https' || $localHttp)
 			&& !array_intersect_key($parts, array_flip(['user', 'pass', 'query', 'fragment']))
 			&& preg_match('#\A(?:/[A-Za-z0-9._~-]+)*/?\z#D', $path) === 1
 			&& !array_intersect(explode('/', $path), ['.', '..']);

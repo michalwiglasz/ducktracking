@@ -84,7 +84,7 @@ final class NotificationPresenter extends BasePresenter
 		$request = $this->getHttpRequest();
 		$requestUrl = $request->getUrl();
 		$origin = $request->getHeader('Origin');
-		if (!$request->isSecured() || $origin === null || strcasecmp($requestUrl->getHostUrl(), $origin) !== 0) {
+		if (!$this->browserCookie->canIssue() || $origin === null || strcasecmp($requestUrl->getHostUrl(), $origin) !== 0) {
 			$this->error('Registrace zařízení musí proběhnout přes zabezpečené připojení této aplikace.', 403);
 		}
 		$baseUrl = $requestUrl->getBaseUrl();

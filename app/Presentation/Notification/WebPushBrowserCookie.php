@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace DuckTracking\Presentation\Notification;
 
+use DuckTracking\Model\Notification\WebPushAddress;
 use Nette\Http\IRequest;
 use Nette\Http\IResponse;
 use Nette\Http\Session;
@@ -11,7 +12,12 @@ final class WebPushBrowserCookie
 {
 	private const Name = 'dt_push_browser';
 
-	public function __construct(private IRequest $request, private IResponse $response, private Session $session) {}
+	public function __construct(
+		private IRequest $request,
+		private IResponse $response,
+		private Session $session,
+		private bool $allowLocalHttp = false,
+	) {}
 
 	public function token(): ?string
 	{
@@ -36,20 +42,22 @@ final class WebPushBrowserCookie
 
 	public function issue(string $token): void
 	{
-		$this->assertCanIssue();
-		$this->response->setCookie(self::Name, $token, new \DateTimeImmutable('+1 year'), $this->path(), null, true, true, 'Strict');
-	}
-
-	public function assertCanIssue(): void
-	{
-		if (!$this->request->isSecured()) {
+		if (!$this->canIssue()) {
 			throw new \DomainException('Pro připojení oznámení použijte zabezpečené HTTPS připojení.');
 		}
+		$this->response->setCookie(self::Name, $token, new \DateTimeImmutable('+1 year'), $this->path(), null, $this->request->isSecured(), true, 'Strict');
+	}
+
+	public function canIssue(): bool
+	{
+		return WebPushAddress::isValidBaseUrl($this->request->getUrl()->getBaseUrl(), $this->allowLocalHttp);
 	}
 
 	public function expire(): void
 	{
-		$this->response->setCookie(self::Name, '', new \DateTimeImmutable('-1 year'), $this->path(), null, true, true, 'Strict');
+		if ($this->canIssue()) {
+			$this->response->setCookie(self::Name, '', new \DateTimeImmutable('-1 year'), $this->path(), null, $this->request->isSecured(), true, 'Strict');
+		}
 	}
 
 	private function path(): string

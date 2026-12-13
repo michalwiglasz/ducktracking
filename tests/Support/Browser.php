@@ -45,14 +45,18 @@ final class Browser
 
 
 	/** @return array{int, string} Stavový kód a tělo JSON odpovědi. */
-	public function requestJson(array $data, string $url): array
+	public function requestJson(array $data, string $url, string $origin = 'http://127.0.0.1', ?string $host = null): array
 	{
-		[$response, $body] = $this->send($url, [
+		$headers = [
 			'Content-Type: application/json',
 			'Accept: application/json',
-			'Origin: http://127.0.0.1',
+			'Origin: ' . $origin,
 			'Sec-Fetch-Site: same-origin',
-		], json_encode($data, JSON_THROW_ON_ERROR));
+		];
+		if ($host !== null) {
+			$headers[] = 'Host: ' . $host;
+		}
+		[$response, $body] = $this->send($url, $headers, json_encode($data, JSON_THROW_ON_ERROR));
 		return [(int) explode(' ', $response[0])[1], $body];
 	}
 
