@@ -84,6 +84,24 @@ final class NotificationDeliveryTest extends Tester\TestCase
 		Assert::notContains('SYNTH-123', $transport->calls[0][2]);
 		$payload = json_decode($transport->calls[0][2], true, flags: JSON_THROW_ON_ERROR);
 		Assert::same($transport->calls[0][4], $payload['notification']['tag']);
+		Assert::same('https://duck.example.org/app/shipments/' . $this->shipmentId, $payload['notification']['navigate']);
+	}
+
+
+	public function testTwoDevicesReceiveLinksForTheirOwnOriginsAndPaths(): void
+	{
+		$this->registerDevice($this->owner, 'https://one.example.org');
+		$this->registerDevice($this->owner, 'https://two.example.org:8443/duck/');
+		$this->preferences->save($this->owner, true, false);
+		$transport = new NotificationDeliveryTransportStub(new NotificationTransportResult(NotificationTransportOutcome::Accepted));
+		$service = $this->service($transport);
+		$ids = $service->enqueue($this->owner, $this->shipmentId, null, ShipmentStatus::Registered, null);
+		Assert::count(2, $ids);
+		Assert::same(2, $service->dispatch($ids)->sent);
+		Assert::same([
+			'https://one.example.org/shipments/' . $this->shipmentId,
+			'https://two.example.org:8443/duck/shipments/' . $this->shipmentId,
+		], array_map(static fn(array $call) => json_decode($call[2], true, flags: JSON_THROW_ON_ERROR)['notification']['navigate'], $transport->calls));
 	}
 
 
@@ -223,13 +241,13 @@ final class NotificationDeliveryTest extends Tester\TestCase
 	}
 
 
-	private function registerDevice(int $owner): void
+	private function registerDevice(int $owner, string $baseUrl = 'https://duck.example.org/app/'): void
 	{
 		$keys = VAPID::createVapidKeys();
 		$this->subscriptions->register($owner, bin2hex(random_bytes(32)), [
 			'endpoint' => 'https://fcm.googleapis.com/fcm/send/' . bin2hex(random_bytes(16)),
 			'keys' => ['p256dh' => $keys['publicKey'], 'auth' => 'AAAAAAAAAAAAAAAAAAAAAA'],
-		]);
+		], $baseUrl);
 	}
 
 
@@ -241,7 +259,7 @@ final class NotificationDeliveryTest extends Tester\TestCase
 			$this->preferences,
 			$this->shipments,
 			$transport,
-			new NotificationPayloadFactory('https://duck.example.org'),
+			new NotificationPayloadFactory,
 			true,
 		);
 	}

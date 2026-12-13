@@ -1,34 +1,30 @@
 {block content}
 <script n:asset="notifications.js" defer></script>
-<a n:href="Shipment:default" class="d-inline-block mb-3 link-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Moje zásilky</a>
+{include '../@settingsTabs.latte'}
 <h1 class="h3 mb-3">Oznámení</h1>
 
-{if !$notificationsEnabled}
-	<div class="alert alert-secondary" role="status">Oznámení nejsou na tomto serveru zapnutá.</div>
-{else}
-	<div class="card card-body mb-4">
-		<h2 class="h5">Co chceš dostávat</h2>
-		<p class="text-body-secondary">Volby platí pro všechna připojená zařízení tohoto účtu.</p>
-		{control preferences}
-	</div>
+<div class="card card-body mb-4">
+	<h2 class="h5">Co chceš dostávat</h2>
+	<p class="text-body-secondary">Volby platí pro všechna připojená zařízení tohoto účtu.</p>
+	{control preferences}
+</div>
 
-	<section id="web-push-settings"
-		class="card card-body"
-		data-register-url="{$registerUrl}"
-		data-disconnect-url="{$disconnectUrl}"
-		data-vapid-public-key="{$vapidPublicKey}"
-		data-base-path="{$basePath}">
-		<h2 class="h5">Toto zařízení</h2>
-		<p n:if="$browserRegistered" class="text-body-secondary mb-3">Toto zařízení je připojené k oznámením.</p>
-		<p n:if="!$browserRegistered" class="text-body-secondary mb-3">Povolení oznámení se nastavuje zvlášť pro každý prohlížeč a zařízení.</p>
-		<p id="web-push-guidance" class="alert alert-info" role="status" hidden></p>
-		<div class="d-flex flex-wrap gap-2">
-			<button id="web-push-connect" class="btn btn-primary" type="button" n:if="!$browserRegistered">
-				<i class="bi bi-bell" aria-hidden="true"></i> Povolit oznámení na tomto zařízení
-			</button>
-			<button id="web-push-disconnect" class="btn btn-outline-secondary" type="button" n:if="$browserRegistered">
-				<i class="bi bi-bell-slash" aria-hidden="true"></i> Odpojit toto zařízení
-			</button>
-		</div>
-	</section>
-{/if}
+<section id="web-push-settings"
+	class="card card-body"
+	data-register-url="{$registerUrl}"
+	data-disconnect-url="{$disconnectUrl}"
+	data-vapid-public-key="{$vapidPublicKey}"
+	data-base-path="{$basePath}">
+	<h2 class="h5">Toto zařízení</h2>
+	<p n:if="$browserRegistered" class="text-body-secondary mb-3">Toto zařízení je připojené k oznámením.</p>
+	<p n:if="!$browserRegistered" class="text-body-secondary mb-3">Povolení oznámení se nastavuje zvlášť pro každý prohlížeč a zařízení.</p>
+	<p id="web-push-guidance" class="alert alert-info" role="status" hidden></p>
+	<div class="d-flex flex-wrap gap-2">
+		<button id="web-push-connect" class="btn btn-primary" type="button" n:if="!$browserRegistered">
+			<i class="bi bi-bell" aria-hidden="true"></i> Povolit oznámení na tomto zařízení
+		</button>
+		<button id="web-push-disconnect" class="btn btn-outline-secondary" type="button" n:if="$browserRegistered">
+			<i class="bi bi-bell-slash" aria-hidden="true"></i> Odpojit toto zařízení
+		</button>
+	</div>
+</section>

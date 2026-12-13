@@ -74,12 +74,10 @@ final class Bootstrap
 		if (($local['notificationsEnabled'] ?? false) !== true) {
 			return;
 		}
-		$baseUrl = $local['notificationsBaseUrl'] ?? '';
 		$token = $local['notificationsCronToken'] ?? '';
-		if (!is_string($baseUrl) || !self::isHttpsUrl($baseUrl)
-			|| !is_string($token) || !preg_match('/\A[A-Za-z0-9_-]{32,}\z/', $token)
+		if (!is_string($token) || !preg_match('/\A[A-Za-z0-9_-]{32,}\z/', $token)
 			|| in_array($token, [$local['imapCronToken'] ?? '', $local['trackingCronToken'] ?? ''], true)) {
-			throw new \RuntimeException('Pro oznámení nastavte HTTPS adresu aplikace a samostatný dlouhý token cronu.');
+			throw new \RuntimeException('Pro oznámení nastavte samostatný dlouhý token cronu.');
 		}
 
 		$subject = $local['webPushVapidSubject'] ?? '';

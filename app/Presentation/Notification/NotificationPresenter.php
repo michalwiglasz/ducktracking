@@ -32,15 +32,22 @@ final class NotificationPresenter extends BasePresenter
 		}
 	}
 
+
+	public function actionDefault(): void
+	{
+		if (!$this->notificationsEnabled) {
+			$this->redirect('Mail:default');
+		}
+	}
+
 	public function renderDefault(): void
 	{
 		$owner = (int) $this->getUser()->getId();
 		$browserToken = $this->browserCookie->token();
-		$this->template->preference = $this->preferences->get($owner);
 		$this->template->notificationsEnabled = $this->notificationsEnabled;
+		$this->template->currentSettingsTab = 'notifications';
 		$this->template->vapidPublicKey = $this->webPushVapidPublicKey;
-		$this->template->browserRegistered = $this->notificationsEnabled
-			&& $browserToken !== null
+		$this->template->browserRegistered = $browserToken !== null
 			&& $this->subscriptions->isRegistered($owner, $browserToken);
 		$this->template->registerUrl = $this->link('register');
 		$this->template->disconnectUrl = $this->link('disconnect');
@@ -74,14 +81,21 @@ final class NotificationPresenter extends BasePresenter
 		if (!$this->notificationsEnabled || $this->webPushVapidPublicKey === '') {
 			$this->error('Oznámení nejsou na tomto serveru zapnutá.', 503);
 		}
-		$contentLength = $this->getHttpRequest()->getHeader('Content-Length');
-		$contentType = $this->getHttpRequest()->getHeader('Content-Type');
+		$request = $this->getHttpRequest();
+		$requestUrl = $request->getUrl();
+		$origin = $request->getHeader('Origin');
+		if (!$request->isSecured() || $origin === null || strcasecmp($requestUrl->getHostUrl(), $origin) !== 0) {
+			$this->error('Registrace zařízení musí proběhnout přes zabezpečené připojení této aplikace.', 403);
+		}
+		$baseUrl = $requestUrl->getBaseUrl();
+		$contentLength = $request->getHeader('Content-Length');
+		$contentType = $request->getHeader('Content-Type');
 		if (($contentLength !== null && ctype_digit($contentLength) && (int) $contentLength > self::MaxPayloadBytes)
 			|| $contentType === null || preg_match('/\Aapplication\/json(?:\s*;|$)/i', $contentType) !== 1) {
 			$this->error('Registrace zařízení není platná.', 400);
 		}
 		$body = file_get_contents('php://input', false, null, 0, self::MaxPayloadBytes + 1);
-		if ($body === null || strlen($body) > self::MaxPayloadBytes) {
+		if ($body === false || strlen($body) > self::MaxPayloadBytes) {
 			$this->error('Registrace zařízení není platná.', 400);
 		}
 		try {
@@ -94,8 +108,7 @@ final class NotificationPresenter extends BasePresenter
 		}
 		$token = $this->browserCookie->token() ?? bin2hex(random_bytes(32));
 		try {
-			$this->browserCookie->assertCanIssue();
-			$this->subscriptions->register((int) $this->getUser()->getId(), $token, $payload);
+			$this->subscriptions->register((int) $this->getUser()->getId(), $token, $payload, $baseUrl);
 			$this->browserCookie->remember($token);
 			$this->browserCookie->issue($token);
 		} catch (WebPushSubscriptionConflict) {

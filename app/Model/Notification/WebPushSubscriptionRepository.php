@@ -12,9 +12,11 @@ final class WebPushSubscriptionRepository
 	}
 
 
-	public function isRegistered(int $owner, string $browserKey): bool
+	public function findForBrowser(int $owner, string $browserKey): ?WebPushSubscription
 	{
-		return $this->db->fetchField('SELECT id FROM web_push_subscriptions WHERE user_id = ? AND browser_key = ?', $owner, $browserKey) !== null;
+		$row = $this->db->fetch('SELECT id, user_id, browser_key, subscription_key, nonce, ciphertext, key_version
+			FROM web_push_subscriptions WHERE user_id = ? AND browser_key = ?', $owner, $browserKey);
+		return $row === null ? null : WebPushSubscription::fromRow($row);
 	}
 
 

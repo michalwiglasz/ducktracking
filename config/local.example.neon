@@ -12,7 +12,6 @@ parameters:
 	# Web Push pro vlastní oznámení. Před zapnutím vyplňte všechny hodnoty.
 	notificationsEnabled: false
 	notificationsCronToken: ''
-	notificationsBaseUrl: '' # HTTPS adresa aplikace včetně případného podadresáře.
 	webPushVapidSubject: '' # Kontakt ve formátu mailto: nebo HTTPS.
 	webPushVapidPublicKey: ''
 	webPushVapidPrivateKey: ''

@@ -1,0 +1,14 @@
+<nav aria-label="Nastavení" class="mb-4">
+	<ul class="nav nav-tabs">
+		<li class="nav-item">
+			<a class="nav-link{if $currentSettingsTab === 'mail'} active{/if}" n:href="Mail:default" n:attr="aria-current: $currentSettingsTab === 'mail' ? 'page' : null">
+				<i class="bi bi-envelope" aria-hidden="true"></i> Příjem pošty
+			</a>
+		</li>
+		<li n:if="$notificationsEnabled" class="nav-item">
+			<a class="nav-link{if $currentSettingsTab === 'notifications'} active{/if}" n:href="Notification:default" n:attr="aria-current: $currentSettingsTab === 'notifications' ? 'page' : null">
+				<i class="bi bi-bell" aria-hidden="true"></i> Oznámení
+			</a>
+		</li>
+	</ul>
+</nav>

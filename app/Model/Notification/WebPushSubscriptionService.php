@@ -23,13 +23,21 @@ final class WebPushSubscriptionService
 
 	public function isRegistered(int $owner, #[\SensitiveParameter] string $browserToken): bool
 	{
-		return $this->subscriptions->isRegistered($owner, $this->browserKey($browserToken));
+		$subscription = $this->subscriptions->findForBrowser($owner, $this->browserKey($browserToken));
+		try {
+			return $subscription !== null && $this->readAddress($subscription) !== null;
+		} catch (DomainException) {
+			return false;
+		}
 	}
 
 
 	/** @param array{endpoint: string, keys: array{p256dh: string, auth: string}} $payload */
-	public function register(int $owner, #[\SensitiveParameter] string $browserToken, #[\SensitiveParameter] array $payload): void
+	public function register(int $owner, #[\SensitiveParameter] string $browserToken, #[\SensitiveParameter] array $payload, string $baseUrl): void
 	{
+		if (!WebPushAddress::isValidBaseUrl($baseUrl)) {
+			throw new DomainException('Registraci oznámení se nepodařilo ověřit.');
+		}
 		$browserKey = $this->browserKey($browserToken);
 		$endpoint = $payload['endpoint'] ?? null;
 		$keys = $payload['keys'] ?? null;
@@ -47,7 +55,7 @@ final class WebPushSubscriptionService
 		$subscriptionKey = hash_hmac('sha256', "webpush:endpoint\0" . $endpoint, $this->identityKey, true);
 		$nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
 		$associatedData = $this->associatedData($owner, $browserKey, $subscriptionKey);
-		$plaintext = json_encode(['endpoint' => $endpoint, 'keys' => ['p256dh' => $p256dh, 'auth' => $auth]], JSON_THROW_ON_ERROR);
+		$plaintext = json_encode(['endpoint' => $endpoint, 'keys' => ['p256dh' => $p256dh, 'auth' => $auth], 'baseUrl' => $baseUrl], JSON_THROW_ON_ERROR);
 		$ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plaintext, $associatedData, $nonce, $this->encryptionKey);
 
 		try {
@@ -74,14 +82,17 @@ final class WebPushSubscriptionService
 	public function getForDelivery(int $owner, int $id): ?WebPushAddress
 	{
 		$subscription = $this->subscriptions->findForDelivery($owner, $id);
-		if ($subscription === null) {
-			return null;
-		}
+		return $subscription === null ? null : $this->readAddress($subscription);
+	}
+
+
+	private function readAddress(#[\SensitiveParameter] WebPushSubscription $subscription): ?WebPushAddress
+	{
 		if ($subscription->keyVersion !== 1) {
 			throw new DomainException('Odběr oznámení nelze načíst.');
 		}
 
-		$associatedData = $this->associatedData($owner, $subscription->browserKey, $subscription->subscriptionKey);
+		$associatedData = $this->associatedData($subscription->owner, $subscription->browserKey, $subscription->subscriptionKey);
 		$plaintext = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(
 			$subscription->ciphertext,
 			$associatedData,
@@ -94,15 +105,23 @@ final class WebPushSubscriptionService
 
 		try {
 			$payload = json_decode($plaintext, true, flags: JSON_THROW_ON_ERROR);
+			if (is_array($payload) && !array_key_exists('baseUrl', $payload)) {
+				// An older registration can be refreshed by the same browser.
+				return null;
+			}
 			$endpoint = $this->endpointPolicy->validateEndpoint($payload['endpoint'] ?? '');
 			$p256dh = $payload['keys']['p256dh'] ?? '';
 			$auth = $payload['keys']['auth'] ?? '';
+			$baseUrl = $payload['baseUrl'] ?? '';
 			$this->endpointPolicy->validateKeys($p256dh, $auth);
+			if (!WebPushAddress::isValidBaseUrl($baseUrl)) {
+				throw new DomainException;
+			}
 		} catch (\JsonException|DomainException|\TypeError) {
 			throw new DomainException('Odběr oznámení nelze načíst.');
 		}
 
-		return new WebPushAddress($id, $owner, $endpoint, $p256dh, $auth);
+		return new WebPushAddress($subscription->id, $subscription->owner, $endpoint, $p256dh, $auth, $baseUrl);
 	}
 
 

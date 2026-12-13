@@ -41,7 +41,7 @@ Vytvořte účet podle návodu níže a přihlaste se na [http://127.0.0.1:8083/
 
 1. Připravte MariaDB a v prázdné databázi importujte soubory z [migrations](migrations) ve vzestupném pořadí od `001_initial.sql`, například přes phpMyAdmin.
 2. Sestavte závislosti příkazem `composer install --no-dev --optimize-autoloader`. Pokud na hostingu nemáte Composer, spusťte jej lokálně a nahrajte aplikaci včetně adresáře `vendor/`. Použijte závislosti z `composer.lock`.
-3. Nastavte veřejný kořen webu na `www/` a zapněte HTTPS. Na Apache je potřeba `mod_rewrite` a povolení pravidel z `www/.htaccess`, aby fungovaly například cesty `/mail` a `/shipments/import`.
+3. Nastavte veřejný kořen webu na `www/` a zapněte HTTPS. Na Apache je potřeba `mod_rewrite` a povolení pravidel z `www/.htaccess`, aby fungovaly například cesty `/settings/mail` a `/shipments/import`.
 4. Vytvořte `config-local.neon` podle [vzoru](config/local.example.neon). Nastavte `development: false`, vyplňte DSN, databázového uživatele a heslo podle údajů hostingu a vygenerujte si `secretKeyBase64` stejným příkazem jako výše. Pro příjem EML nastavte limit PHP pro nahrávání alespoň na 2 MiB a limit velikosti POST o něco výš.
 5. Ověřte, že PHP může zapisovat do pracovního adresáře a do `var/log`. Vlastní cesty lze nastavit v `config-local.neon` pomocí `tempDir` a `logDir`. Uložte je mimo veřejný adresář stejně jako aplikační kód a konfiguraci.
 6. Vytvořte účet a podle potřeby nastavte [příjem pošty](#automatický-import-přes-imap) a [URL cron](#plánování-přes-url-cron).
@@ -118,7 +118,7 @@ Pro Seznam Email Profi si na své doméně založte samostatnou importní schrá
 
 V hlavní schránce, kam dostáváte avíza, nastavte pravidlo, které je podle původního odesílatele přepošle do importní schránky. Adresy pro filtr vezměte ze seznamu **Podporovaní odesílatelé avíz**. Při prvním testu stačí přeposlat jedno podporované avízo ručně.
 
-Na stránce **Příjem pošty → Povolení přeposílatelé** přidejte adresu své hlavní schránky, například `ja@example.cz`. Kterou adresu DuckTracking kontroluje, určuje vnější hlavička doručené zprávy.
+V **Nastavení → Příjem pošty** přidejte mezi povolené přeposílatele adresu své hlavní schránky, například `ja@example.cz`. Kterou adresu DuckTracking kontroluje, určuje vnější hlavička doručené zprávy.
 
 | Vnější hlavičky přijatého e-mailu | Adresa, kterou má vlastník povolit |
 | --- | --- |
@@ -129,7 +129,7 @@ Pokud z hlaviček nelze vybrat jednu adresu, automatický import zprávu odmítn
 
 ### Připojení schránky a první kontrola
 
-1. Otevřete **Příjem pošty → Přidat schránku IMAP**. U Seznam Email Profi vyplňte celou adresu importní schránky, server `imap.seznam.cz`, heslo pro přístup poštovní aplikace a složku `INBOX`. Aplikace používá TLS na portu 993 a autentizaci IMAP `PLAIN` uvnitř TLS. Nastavení včetně hesla ukládá zašifrovaně.
+1. V **Nastavení → Příjem pošty** zvolte **Přidat schránku IMAP**. U Seznam Email Profi vyplňte celou adresu importní schránky, server `imap.seznam.cz`, heslo pro přístup poštovní aplikace a složku `INBOX`. Aplikace používá TLS na portu 993 a autentizaci IMAP `PLAIN` uvnitř TLS. Nastavení včetně hesla ukládá zašifrovaně.
 2. Doručte do schránky zkušební avízo a u zapnuté schránky klikněte na **Zkontrolovat**. Při první kontrole začne aplikace u nejstarších zpráv ve zvolené složce. Jedna dávka zpracuje nejvýše 20 zpráv. Další kontrola naváže tam, kde předchozí skončila. IMAP import zprávy jen čte, příznak přečtení se nemění.
 3. Otevřete **Historii příjmu**. Podle schránky uvidíte doručení, čas zpracování, předmět, vnější adresy Od a Komu a výsledek. Pokud se zpráva přiřadila k zásilce, je u ní odkaz na detail. Při hlášce **Přeposílatel není povolen** zkontrolujte hlavičky a seznam povolených adres, pak zkušební zprávu přepošlete znovu. **Zpráva vyžaduje ruční kontrolu** znamená, že import avízo nedokázal jednoznačně zpracovat. Ve schránce vyhledejte původní zprávu a zkuste ji nahrát jako EML nebo zadejte zásilku ručně.
 4. Po ověření nastavte [URL cron](#plánování-přes-url-cron). **Vypnout příjem** schránku pozastaví a uchová pozici importu. **Zapnout příjem** ji obnoví. **Smazat** po potvrzení odstraní uložené připojení a pozici. Při změně hesla znovu uložte shodný server, adresu a složku, aby zůstala zachována pozice importu.
@@ -154,8 +154,8 @@ Stačí plánovač, který umí zavolat URL. Úspěšný běh vypíše souhrn, H
 
 1. Proveďte migraci `007_notifications.sql` a nainstalujte závislosti z `composer.lock`. Webové PHP 8.3+ musí mít aktivní cURL, mbstring a OpenSSL s podporou P-256. Aplikaci zpřístupněte přes HTTPS.
 2. V místním terminálu spusťte z kořene projektu `php -r 'require "vendor/autoload.php"; foreach (Minishlink\WebPush\VAPID::createVapidKeys() as $name => $key) { echo $name, " ", $key, PHP_EOL; }'`. Výstup s privátním klíčem uchovejte v soukromí. Klíče uložte do `webPushVapidPublicKey` a `webPushVapidPrivateKey` v `config-local.neon` mimo veřejný adresář a Git. Pár bezpečně zálohujte. Po jeho výměně může být potřeba obnovit odběry.
-3. Nastavte `notificationsBaseUrl` na HTTPS adresu DuckTrackingu včetně případného podadresáře, `webPushVapidSubject` na kontaktní adresu ve tvaru `mailto:kontakt@vase-domena.cz` a doplňte vlastní `notificationsCronToken` podle předchozí kapitoly. Nastavte `notificationsEnabled: true` a nezávislý cron po pěti minutách. Před zapnutím v provozu ověřte, že z webového PHP lze navázat odchozí HTTPS spojení s push službami podporovaných prohlížečů.
-4. V aplikaci otevřete **Nastavení oznámení**, vyberte **Nová zásilka** a/nebo **Zásilka je k vyzvednutí** a povolte oznámení v aktuálním prohlížeči. Na iPhonu nebo iPadu otevřete aplikaci z ikony přidané přes Safari na plochu. Na Androidu i desktopu stačí povolení v běžné kartě. Nastavení typu platí pro celý účet, povolení zařízení a jeho odpojení jsou samostatná.
+3. Nastavte `webPushVapidSubject` na kontaktní adresu ve tvaru `mailto:kontakt@vase-domena.cz` a doplňte vlastní `notificationsCronToken` podle předchozí kapitoly. Nastavte `notificationsEnabled: true` a nezávislý cron po pěti minutách. Před zapnutím v provozu ověřte, že z webového PHP lze navázat odchozí HTTPS spojení s push službami podporovaných prohlížečů.
+4. V aplikaci otevřete **Nastavení → Oznámení**, vyberte **Nová zásilka** a/nebo **Zásilka je k vyzvednutí** a povolte oznámení v aktuálním prohlížeči. Tato záložka je dostupná po zapnutí funkce na serveru. HTTPS adresu aplikace včetně podadresáře si DuckTracking odvodí při připojení zařízení. Na iPhonu nebo iPadu otevřete aplikaci z ikony přidané přes Safari na plochu. Na Androidu i desktopu stačí povolení v běžné kartě. Nastavení typu platí pro celý účet, povolení zařízení a jeho odpojení jsou samostatná.
 
 Po dokončení importu z IMAP aplikace zkusí oznámení krátce odesílat. Zbytek fronty a oznámení z webového trackingu zpracuje samostatný cron. Přijetí push službou nemusí znamenat zobrazení na zařízení. Při ověřování zkontrolujte souhrn cronu, systémové povolení a na iOS spuštění z plochy. Při hlášení chyby vynechte klíče, adresy odběrů a token cronu. Pro dočasné vypnutí použijte `notificationsEnabled: false`. [Podpora prohlížečů](docs/ios-notifikace.md)
 

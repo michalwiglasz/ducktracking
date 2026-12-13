@@ -11,10 +11,35 @@ require __DIR__ . '/../Support/email.php';
 
 final class MailTest extends HttpTestCase
 {
+	public function testSettingsNavigationAndMailRouteAliases(): void
+	{
+		$this->browser->login($this->accounts);
+		[$status, $page] = $this->browser->request(null, '/settings/mail');
+		Assert::same(200, $status);
+		Assert::contains('Příjem pošty', $page);
+		Assert::same(1, substr_count($page, ' Nastavení</a>'));
+		Assert::contains('href="/settings/mail"', $page);
+		Assert::notContains('href="/mail"', $page);
+		if ($this->container->getParameter('notificationsEnabled')) {
+			Assert::contains('href="/settings/notifications"', $page);
+		} else {
+			Assert::notContains('href="/settings/notifications"', $page);
+		}
+
+		[$status] = $this->browser->request(null, '/settings');
+		Assert::same(301, $status);
+		Assert::contains('/settings/mail', implode("\n", $this->browser->responseHeaders));
+
+		[$status] = $this->browser->request(null, '/mail');
+		Assert::same(301, $status);
+		Assert::contains('/settings/mail', implode("\n", $this->browser->responseHeaders));
+	}
+
+
 	public function testSupportedSenders(): void
 	{
 		$this->browser->login($this->accounts);
-		[, $mailPage] = $this->browser->request(null, '/mail');
+		[, $mailPage] = $this->browser->request(null, '/settings/mail');
 		$expected = [
 			['alza', 'sluzebnicek@alza.cz'],
 			['balikovna', 'balikovna@balikovna.cz'],
@@ -53,7 +78,7 @@ final class MailTest extends HttpTestCase
 	public function testCopyAddressesMatchRegisteredSenders(): void
 	{
 		$this->browser->login($this->accounts);
-		[, $page] = $this->browser->request(null, '/mail');
+		[, $page] = $this->browser->request(null, '/settings/mail');
 		$document = new DOMDocument;
 		$document->loadHTML($page, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
 		$xpath = new DOMXPath($document);
@@ -68,12 +93,12 @@ final class MailTest extends HttpTestCase
 	public function testDownloadSingleContactWithAllSenders(): void
 	{
 		$this->browser->login($this->accounts);
-		[, $page] = $this->browser->request(null, '/mail');
+		[, $page] = $this->browser->request(null, '/settings/mail');
 		$document = new DOMDocument;
 		$document->loadHTML($page, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
 		$link = (new DOMXPath($document))->evaluate('string(//a[@download="ducktracking-aviza.vcf"]/@href)');
 		$path = parse_url($link, PHP_URL_PATH);
-		Assert::same('/mail/contact', $path);
+		Assert::same('/settings/mail/contact', $path);
 
 		$addresses = array_column($this->container->getByType(DuckTracking\Model\Email\EmailParser::class)->supportedSenders(), 'address');
 		[$status, $card] = $this->browser->request(null, $path);
@@ -98,16 +123,16 @@ final class MailTest extends HttpTestCase
 		$forwarders = $this->container->getByType(DuckTracking\Model\Email\Inbound\AllowedForwarderService::class);
 		$forwarder = 'test@example.org';
 		$forwarders->add($this->otherOwner, $forwarder);
-		[, $mailPage] = $this->browser->request(null, '/mail');
+		[, $mailPage] = $this->browser->request(null, '/settings/mail');
 		Assert::notContains($forwarder, $mailPage, 'Seznam přeposílatelů je soukromý.');
 		$form = ['_do' => 'forwarder-submit', 'address' => 'test@EXAMPLE.ORG'];
-		Assert::same(403, $this->browser->request($form, '/mail', 'cross-site')[0], 'Přidání adresy ověřuje CSRF.');
+		Assert::same(403, $this->browser->request($form, '/settings/mail', 'cross-site')[0], 'Přidání adresy ověřuje CSRF.');
 		foreach ([1, 2] as $attempt) {
-			Assert::same(303, $this->browser->request($form, '/mail')[0], 'Přidání povolené adresy.');
+			Assert::same(303, $this->browser->request($form, '/settings/mail')[0], 'Přidání povolené adresy.');
 		}
 		Assert::same([$forwarder], $forwarders->addresses($this->owner));
-		Assert::contains($forwarder, $this->browser->request(null, '/mail')[1]);
-		Assert::same(303, $this->browser->request(['address' => $forwarder], '/mail/remove')[0]);
+		Assert::contains($forwarder, $this->browser->request(null, '/settings/mail')[1]);
+		Assert::same(303, $this->browser->request(['address' => $forwarder], '/settings/mail/remove')[0]);
 		Assert::same([], $forwarders->addresses($this->owner));
 		Assert::true($forwarders->permits($this->otherOwner, $forwarder));
 	}
@@ -129,7 +154,7 @@ final class MailTest extends HttpTestCase
 		Assert::same('sender_denied', $receive('2', 'other@example.org', $raw));
 		Assert::same('needs_review', $receive('3', $forwarder, 'unknown'), 'Neznámá šablona.');
 		Assert::same('too_large', $receive('4', $forwarder, str_repeat('x', 2097153)), 'Omezení velikosti před parsováním.');
-		$this->browser->request(['address' => $forwarder], '/mail/remove');
+		$this->browser->request(['address' => $forwarder], '/settings/mail/remove');
 		Assert::same('sender_denied', $receive('7', $forwarder, $raw), 'Odebraná adresa se odmítá.');
 	}
 

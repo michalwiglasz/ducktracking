@@ -1,6 +1,6 @@
 # Oznámení DuckTrackingu přes Web Push
 
-Oznámení se zapínají v **Nastavení → Oznámení**. Účet má dvě volby, obě výchozím stavem vypnuté. Systémové povolení se uděluje zvlášť v každém prohlížeči nebo instalaci. Uživatel může aktuální zařízení také odpojit.
+Oznámení se zapínají v **Nastavení → Oznámení**. Záložka se zobrazí po zapnutí funkce na serveru. Účet má dvě volby, obě výchozím stavem vypnuté. Systémové povolení se uděluje zvlášť v každém prohlížeči nebo instalaci. Uživatel může aktuální zařízení také odpojit.
 
 - **Nová zásilka** vzniká při automatickém založení zásilky z IMAP. Ruční evidence a nahrání EML zobrazují výsledek přímo v aplikaci.
 - **Zásilka je k vyzvednutí** vzniká při přijetí změny aktuálního stavu do `ready_for_pickup` z IMAP nebo webového trackingu a při automatickém založení rovnou v tomto stavu. Pokud platí oba typy a uživatel je má zapnuté, přijde jen výzva k vyzvednutí. Při zapnutém jediném typu přijde ten, pokud je stále relevantní.

@@ -3,7 +3,6 @@ parameters:
 	trackingCronToken: ''
 	notificationsEnabled: false
 	notificationsCronToken: ''
-	notificationsBaseUrl: ''
 	webPushVapidSubject: ''
 	webPushVapidPublicKey: ''
 	webPushVapidPrivateKey: ''
@@ -39,6 +38,7 @@ database:
 
 services:
 	router: DuckTracking\Routing\RouterFactory::create()
+	- DuckTracking\Presentation\Mail\MailPresenter(notificationsEnabled: %notificationsEnabled%)
 	- DuckTracking\Model\Security\UserService
 	- DuckTracking\Model\Shipment\ShipmentRepository
 	- DuckTracking\Model\Shipment\PickupCredentialService(key: %secretKey%)
@@ -109,7 +109,7 @@ services:
 	- DuckTracking\Model\Notification\WebPushSubscriptionService(key: %secretKey%)
 	- DuckTracking\Model\Notification\NotificationDeliveryRepository
 	- DuckTracking\Model\Notification\NotificationDeliveryService(enabled: %notificationsEnabled%)
-	- DuckTracking\Model\Notification\NotificationPayloadFactory(baseUrl: %notificationsBaseUrl%)
+	- DuckTracking\Model\Notification\NotificationPayloadFactory
 	- DuckTracking\Model\Notification\MinishlinkWebPushTransport(vapidSubject: %webPushVapidSubject%, vapidPublicKey: %webPushVapidPublicKey%, vapidPrivateKey: %webPushVapidPrivateKey%)
 	- DuckTracking\Presentation\Notification\WebPushBrowserCookie
 	- DuckTracking\Presentation\Notification\NotificationPresenter(notificationsEnabled: %notificationsEnabled%, webPushVapidPublicKey: %webPushVapidPublicKey%)

@@ -23,6 +23,7 @@ final class MailPresenter extends BasePresenter
 		private ImapImportRunner $runner,
 		private ImportedMessageService $import,
 		private EmailParser $emailParser,
+		private bool $notificationsEnabled,
 	) {}
 
 
@@ -32,6 +33,14 @@ final class MailPresenter extends BasePresenter
 		if (!$this->getUser()->isLoggedIn()) {
 			$this->redirect('Sign:default');
 		}
+	}
+
+
+	protected function beforeRender(): void
+	{
+		parent::beforeRender();
+		$this->template->currentSettingsTab = 'mail';
+		$this->template->notificationsEnabled = $this->notificationsEnabled;
 	}
 
 

@@ -15,7 +15,7 @@ function notificationsWithTestDevice(Container $container, int $owner): Notifica
 	$subscriptions->register($owner, bin2hex(random_bytes(32)), [
 		'endpoint' => 'https://fcm.googleapis.com/fcm/send/' . bin2hex(random_bytes(16)),
 		'keys' => ['p256dh' => VAPID::createVapidKeys()['publicKey'], 'auth' => 'AAAAAAAAAAAAAAAAAAAAAA'],
-	]);
+	], 'https://duck.example.org');
 	$transport = new class implements NotificationPushTransport {
 		public function send(WebPushAddress $address, string $payload, int $ttl, string $topic, float $timeout): NotificationTransportResult
 		{
@@ -28,7 +28,7 @@ function notificationsWithTestDevice(Container $container, int $owner): Notifica
 		$preferences,
 		$container->getByType(ShipmentRepository::class),
 		$transport,
-		new NotificationPayloadFactory('https://duck.example.org'),
+		new NotificationPayloadFactory,
 		enabled: true,
 	);
 }

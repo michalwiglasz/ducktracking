@@ -59,13 +59,15 @@ final class NotificationSettingsHttpTest extends HttpTestCase
 		$this->browser->login($this->accounts);
 		[$status, $page] = $this->browser->request(null, '/settings/notifications');
 
-		Assert::same(200, $status);
-		Assert::contains('Nastavení oznámení', $page);
 		if ($this->container->getParameter('notificationsEnabled')) {
+			Assert::same(200, $status);
+			Assert::contains('Oznámení', $page);
 			Assert::contains('Co chceš dostávat', $page);
 			Assert::contains('web-push-connect', $page);
+			Assert::contains('Příjem pošty', $page);
 		} else {
-			Assert::contains('Oznámení nejsou na tomto serveru zapnutá.', $page);
+			Assert::same(302, $status);
+			Assert::same('/settings/mail', $this->locationPath()['path']);
 		}
 	}
 
@@ -89,7 +91,7 @@ final class NotificationSettingsHttpTest extends HttpTestCase
 		}
 
 		[$status] = $this->browser->requestJson([], '/settings/notifications/register');
-		Assert::same(400, $status);
+		Assert::same(403, $status);
 	}
 
 

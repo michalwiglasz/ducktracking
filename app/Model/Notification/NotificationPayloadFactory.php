@@ -7,29 +7,13 @@ use InvalidArgumentException;
 
 final class NotificationPayloadFactory
 {
-	private string $baseUrl;
-
-	public function __construct(string $baseUrl)
+	public function create(NotificationDelivery $delivery, string $baseUrl): NotificationPushPayload
 	{
-		if ($baseUrl === '') {
-			$this->baseUrl = '';
-			return;
-		}
-		$parts = parse_url($baseUrl);
-		if (($parts['scheme'] ?? null) !== 'https' || !isset($parts['host']) || array_intersect(['user', 'pass', 'query', 'fragment'], array_keys($parts))) {
+		if (!WebPushAddress::isValidBaseUrl($baseUrl)) {
 			throw new InvalidArgumentException('Notification base URL must be an absolute HTTPS URL without credentials, query, or fragment.');
 		}
 
-		$this->baseUrl = rtrim($baseUrl, '/');
-	}
-
-
-	public function create(NotificationDelivery $delivery): NotificationPushPayload
-	{
-		if ($this->baseUrl === '') {
-			throw new \LogicException('Notification base URL is not configured.');
-		}
-		$navigate = $this->baseUrl . '/shipments/' . $delivery->shipmentId;
+		$navigate = rtrim($baseUrl, '/') . '/shipments/' . $delivery->shipmentId;
 		return new NotificationPushPayload('DuckTracking', $delivery->kind->title(), $navigate, $this->tagFor($delivery));
 	}
 

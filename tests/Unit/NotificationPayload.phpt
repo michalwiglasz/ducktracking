@@ -14,8 +14,8 @@ final class NotificationPayloadTest extends Tester\TestCase
 {
 	public function testPayloadUsesDeclarativePushFormatAndPrivateShipmentUrl(): void
 	{
-		$payload = (new NotificationPayloadFactory('https://duck.example/app/'))
-			->create($this->delivery(1, 3107, NotificationKind::ReadyForPickup));
+		$payload = (new NotificationPayloadFactory)
+			->create($this->delivery(1, 3107, NotificationKind::ReadyForPickup), 'https://duck.example/app/');
 		$data = json_decode($payload->toJson(), true, flags: JSON_THROW_ON_ERROR);
 
 		Assert::same(8030, $data['web_push']);
@@ -29,8 +29,8 @@ final class NotificationPayloadTest extends Tester\TestCase
 
 	public function testPayloadOmitsShipmentNumberAndPickupCredential(): void
 	{
-		$serialized = (new NotificationPayloadFactory('https://duck.example'))
-			->create($this->delivery(71, 72, NotificationKind::NewShipment))
+		$serialized = (new NotificationPayloadFactory)
+			->create($this->delivery(71, 72, NotificationKind::NewShipment), 'https://duck.example')
 			->toJson();
 
 		Assert::notContains('001234', $serialized);
@@ -43,7 +43,7 @@ final class NotificationPayloadTest extends Tester\TestCase
 	public function testRequiresHttpsBaseUrl(string $baseUrl): void
 	{
 		Assert::exception(
-			fn() => new NotificationPayloadFactory($baseUrl),
+			fn() => (new NotificationPayloadFactory)->create($this->delivery(1, 27, NotificationKind::NewShipment), $baseUrl),
 			InvalidArgumentException::class,
 		);
 	}
@@ -57,6 +57,9 @@ final class NotificationPayloadTest extends Tester\TestCase
 			'credentials' => ['https://user:password@duck.example'],
 			'query' => ['https://duck.example?host=evil.example'],
 			'fragment' => ['https://duck.example#target'],
+			'bare root jump' => ['https://duck.example/app/../another'],
+			'encoded root jump' => ['https://duck.example/app/%2e%2e/another'],
+			'second authority' => ['https://duck.example//evil.example'],
 		];
 	}
 
