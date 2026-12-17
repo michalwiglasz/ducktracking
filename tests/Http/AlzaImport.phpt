@@ -93,11 +93,24 @@ final class AlzaImportTest extends HttpTestCase
 	}
 
 
+	public function testCancellationWithoutAnOwnedOrderIsIgnored(): void
+	{
+		$other = $this->service->save($this->otherOwner, null, array_replace(shipmentFields(), ['order_reference' => '000457']));
+		$cancellation = $this->orderMail('Objednávka 000457 byla zrušena', 'Objednávka 000457 byla zrušena.', 3, '000457');
+
+		[$status, $page] = $this->browser->upload($cancellation);
+		Assert::same(303, $status);
+		Assert::contains('Storno Alzy přeskočeno', $page);
+		Assert::same('registered', $this->shipments->owned($this->otherOwner, $other)->status->value);
+		$query = $this->db->prepare('SELECT COUNT(*) FROM shipments WHERE user_id=? AND order_reference=?');
+		$query->execute([$this->owner, '000457']);
+		Assert::same(0, (int) $query->fetchColumn());
+	}
+
+
 	public function testCancellationNeedsUniqueExistingOrder(): void
 	{
 		$cancellation = $this->orderMail('Objednávka 000456 byla zrušena', 'Objednávka 000456 byla zrušena, jelikož nebyla vyzvednuta v termínu.', 3);
-		$unmatched = $this->orderMail('Objednávka 000457 byla zrušena', 'Objednávka 000457 byla zrušena.', 3, '000457');
-		Assert::contains('pouze k již evidované objednávce', $this->browser->upload($unmatched)[1]);
 		$this->service->save($this->owner, null, array_replace(shipmentFields(), ['order_reference' => '000456', 'tracking_number' => 'TEST-SPLIT']));
 		Assert::contains('více zásilek', $this->browser->upload($cancellation)[1]);
 	}

@@ -64,18 +64,20 @@ Při spuštění přímo na hostingu nebo stroji s přístupem k databázi použ
 
 Zálohujte databázi a konfiguraci, použijte dosud neprovedené migrace ve vzestupném pořadí a poté nasaďte kód a odpovídající závislosti. SQL soubory, které už v databázi proběhly, znovu nespouštějte. Platí to i pro existující databázový svazek Dockeru.
 
-| Stav databáze | Migrace na `v1.4.0` |
+| Stav databáze | Migrace na aktuální verzi |
 | --- | --- |
-| Prázdná databáze | 001–007 |
-| Instalace podle tagu v1.0.0 | 002–007 |
-| Instalace podle tagu v1.1.0 | 004–007 |
-| Instalace podle tagu v1.2.0 | 006–007 |
-| Instalace podle tagu v1.3.0 | 007 |
-| Instalace podle tagu v1.4.0 | Žádná |
+| Prázdná databáze | 001–008 |
+| Instalace podle tagu v1.0.0 | 002–008 |
+| Instalace podle tagu v1.1.0 | 004–008 |
+| Instalace podle tagu v1.2.0 | 006–008 |
+| Instalace podle tagu v1.3.0 | 007–008 |
+| Instalace podle tagů v1.4.0 až v1.5.2 | 008 |
 
 Migrace `002_carrier_tracking.sql` zařadí i stávající otevřené zásilky PPL, Zásilkovny a Balíkovny s číslem a rozloží jejich první kontroly do čtyř hodin. Pokud v plánovači ještě používáte původní cestu `/cron/import`, nahraďte ji cestou `/cron/imap`.
 
 Migrace `007_notifications.sql` přidává nastavení a frontu oznámení. Stávající zásilky a účty zachovává. Oznámení začnou vznikat pro nové události až po zapnutí na serveru a v nastavení uživatele.
+
+Migrace `008_ignored_import_messages.sql` přidává výsledek **Nerelevantní zpráva**. Použije se pro potvrzené storno Alzy bez odpovídající objednávky v evidenci, a to i při opakovaném zpracování z ruční kontroly.
 
 ## Používání
 

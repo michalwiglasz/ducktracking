@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace DuckTracking\Presentation\Shipment;
 
 use DomainException;
-use DuckTracking\Model\Email\{EmailImport, ImportOutcome};
+use DuckTracking\Model\Email\{EmailImport, ImportOutcome, NoticeIgnored};
 use DuckTracking\Model\Carrier\CarrierRegistry;
 use DuckTracking\Model\Notification\{NotificationDeliveryService, NotificationKind};
 use DuckTracking\Model\Shipment\{PickupCredentialService, Shipment, ShipmentEventService, ShipmentRepository, ShipmentService, ShipmentStatus};
@@ -121,6 +121,9 @@ final class ShipmentPresenter extends BasePresenter
 				throw new DomainException('Soubor je prázdný nebo jej nelze přečíst.');
 			}
 			$result = $this->emailImport->import((int) $this->getUser()->getId(), $contents);
+		} catch (NoticeIgnored $e) {
+			$this->flashMessage($e->getMessage(), 'info');
+			$this->redirect('default');
 		} catch (DomainException $e) {
 			$this->template->importError = $e->getMessage();
 			return;

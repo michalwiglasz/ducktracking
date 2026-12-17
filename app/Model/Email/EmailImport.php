@@ -54,6 +54,9 @@ final class EmailImport
 			$number = $notice->trackingNumber === null ? null : Strings::replace($notice->trackingNumber, '/\s+/', '', utf8: true);
 			$row = $this->shipments->findForImport($owner, $notice->carrier, $number, $notice->orderReference);
 			if (!$row && $notice->requiresExistingShipment) {
+				if ($notice->carrier === 'alza' && $notice->status === ShipmentStatus::Cancelled) {
+					throw new NoticeIgnored('Storno Alzy přeskočeno. Odpovídající objednávka není v evidenci.');
+				}
 				throw new NoticeNeedsReview('Avízo lze přiřadit pouze k již evidované objednávce.');
 			}
 			$reference = $number ?? $notice->orderReference;

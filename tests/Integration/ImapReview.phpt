@@ -68,6 +68,32 @@ final class ImapReviewTest extends ShipmentTestCase
 		Assert::same([], $this->import->reviewUids($this->box, self::Validity, [3]));
 	}
 
+	/** @dataProvider cancellationAttempts */
+	public function testUnmatchedAlzaCancellationIsIgnored(bool $retry): void
+	{
+		if ($retry) {
+			Assert::same(DeliveryOutcome::NeedsReview, $this->process($this->box, 3)->outcome);
+		}
+		$cancellation = message('sluzebnicek@alza.cz', 'Zrušení objednávky 000457',
+			'000457 Potvrzujeme zrušení objednávky. Potvrzujeme, že je objednávka zrušena.');
+		Assert::same(DeliveryOutcome::Ignored, $this->receive($this->box, 3, $cancellation, $retry)->outcome);
+
+		$history = $this->import->getHistory($this->owner, 10, 0);
+		Assert::count(1, $history);
+		Assert::same(DeliveryOutcome::Ignored, $history[0]->outcome);
+		Assert::null($history[0]->shipmentId);
+		Assert::same([], $this->import->reviewUids($this->box, self::Validity, [3]));
+		Assert::same([], $this->shipments->overview($this->owner));
+	}
+
+	protected function cancellationAttempts(): array
+	{
+		return [
+			'first delivery' => [false],
+			'retry from review' => [true],
+		];
+	}
+
 	private function createMailbox(string $folder): Mailbox
 	{
 		$settings = $this->container->getByType(MailboxService::class);
@@ -80,8 +106,13 @@ final class ImapReviewTest extends ShipmentTestCase
 
 	private function process(Mailbox $box, int $uid, ?string $tracking = null, bool $retry = false): ProcessedMessage
 	{
-		$eml = 'To: ' . self::Forwarder . "\r\n"
-			. message('noreply@zasilkovna.cz', 'Vaše zásilka byla přijata k přepravě', "Číslo zásilky: $tracking");
+		return $this->receive($box, $uid,
+			message('noreply@zasilkovna.cz', 'Vaše zásilka byla přijata k přepravě', "Číslo zásilky: $tracking"), $retry);
+	}
+
+	private function receive(Mailbox $box, int $uid, string $eml, bool $retry): ProcessedMessage
+	{
+		$eml = 'To: ' . self::Forwarder . "\r\n" . $eml;
 		$message = IncomingEmail::fromImap($this->owner, $box->deliveryId(self::Validity, $uid), 'inbox@example.org', $eml, mailboxId: $box->id);
 		return $this->mailboxes->processUid($box, $uid, fn() => $this->import->receive($message, retryReview: $retry));
 	}

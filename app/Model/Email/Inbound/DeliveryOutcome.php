@@ -11,6 +11,7 @@ enum DeliveryOutcome: string
 	case SenderDenied = 'sender_denied';
 	case TooLarge = 'too_large';
 	case NeedsReview = 'needs_review';
+	case Ignored = 'ignored';
 
 
 	public function getLabel(): string
@@ -22,6 +23,7 @@ enum DeliveryOutcome: string
 			self::SenderDenied => 'Přeposílatel není povolen',
 			self::TooLarge => 'Zpráva překračuje limit velikosti',
 			self::NeedsReview => 'Zpráva vyžaduje ruční kontrolu',
+			self::Ignored => 'Nerelevantní zpráva',
 		};
 	}
 }

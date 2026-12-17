@@ -8,6 +8,7 @@ use DuckTracking\Model\Email\EmailImport;
 use DuckTracking\Model\Email\EmailImportSource;
 use DuckTracking\Model\Email\ImportOutcome;
 use DuckTracking\Model\Email\ImportResult;
+use DuckTracking\Model\Email\NoticeIgnored;
 use DuckTracking\Model\Email\NoticeNeedsReview;
 use DuckTracking\Model\Security\UserRepository;
 use Nette\Database\Connection;
@@ -120,6 +121,8 @@ final class ImportedMessageService
 		try {
 			$source = $message->source === 'imap' ? EmailImportSource::Imap : EmailImportSource::Manual;
 			return $this->import->import($message->owner, $message->eml, $message->receivedAt, $source);
+		} catch (NoticeIgnored) {
+			return DeliveryOutcome::Ignored;
 		} catch (NoticeNeedsReview) {
 			return DeliveryOutcome::NeedsReview;
 		}
