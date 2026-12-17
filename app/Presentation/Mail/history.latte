@@ -1,41 +1,78 @@
 {block content}
 {include '../@settingsTabs.latte'}
 <a n:href="default" class="d-inline-block mb-3 link-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Příjem pošty</a>
-<h1 class="h3 mt-2">{block title}Historie příjmu{/block}</h1>
+<h1 class="h3 mb-3">{block title}Historie příjmu{/block}</h1>
 {if $groups}
 	{foreach $groups as $group}
-	<h2 class="h5 mt-4 text-break">{$group['title']}</h2>
-	<div class="table-responsive">
-		<table class="table table-sm align-middle">
-			<thead><tr><th>Doručeno do schránky</th><th>Zpracováno</th><th>Zpráva</th><th>Výsledek</th></tr></thead>
-			<tbody>
-				<tr n:foreach="$group['messages'] as $message">
-					<td>{if $message->receivedAt}{$message->receivedAt->setTimezone($timezone)|date:'j. n. Y H:i:s'}{else}—{/if}</td>
-					<td>{$message->processedAt->setTimezone($timezone)|date:'j. n. Y H:i:s'}</td>
-					<td class="text-break">
+	<section class="mb-4" aria-labelledby="mail-history-group-{$iterator->counter}">
+		<h2 class="h5 text-break" id="mail-history-group-{$iterator->counter}">{$group['title']}</h2>
+		<div class="list-group">
+			<div class="list-group-item bg-body-tertiary d-none d-md-block small fw-semibold">
+				<div class="row g-2 align-items-center">
+					<div class="col">Zpráva</div>
+					<div class="col-2">Doručeno do schránky</div>
+					<div class="col-2">Zpracováno</div>
+					<div class="col-3">Výsledek</div>
+					<div class="col-2 text-end">Akce</div>
+				</div>
+			</div>
+			<div n:foreach="$group['messages'] as $message" class="list-group-item">
+				{var $needsReview = $message->outcome === DuckTracking\Model\Email\Inbound\DeliveryOutcome::NeedsReview}
+				{var $badge = match ($message->outcome->value) {
+					'created', 'updated' => 'success',
+					'needs_review' => 'warning',
+					'sender_denied', 'too_large' => 'danger',
+					default => 'secondary',
+				}}
+				<div class="row g-2 align-items-center">
+					<div class="col-12 col-md text-break">
 						<div class="fw-semibold">{$message->subject ?? 'Předmět není dostupný'}</div>
-						<div class="small">Od: {$message->fromAddresses ?? '—'}</div>
-						<div class="small">Komu: {$message->toAddresses ?? '—'}</div>
-					</td>
-					<td>
-						{$message->outcome->getLabel()}
-						<div n:if="$message->shipmentId"><a n:href="Shipment:detail, id: $message->shipmentId">Detail zásilky</a></div>
-						<details n:if="$message->outcome === DuckTracking\Model\Email\Inbound\DeliveryOutcome::NeedsReview">
-							<summary>Jak zprávu zkontrolovat</summary>
-							<p class="mb-1">Ve schránce otevřete zprávu podle předmětu a času doručení. Automatický import z ní nedokázal jednoznačně určit údaje o zásilce.</p>
-							<a n:href="Shipment:import">Importovat původní avízo (.eml)</a><br>
-							<a n:href="Shipment:add">Zadat zásilku ručně</a>
-						</details>
-					</td>
-				</tr>
-			</tbody>
-		</table>
-	</div>
+						<div class="small text-body-secondary">Od: {$message->fromAddresses ?? '—'}</div>
+						<div class="small text-body-secondary">Komu: {$message->toAddresses ?? '—'}</div>
+					</div>
+					<div class="col-6 col-md-2 small">
+						<div class="d-md-none text-body-secondary">Doručeno do schránky</div>
+						{include messageTime, time: $message->receivedAt}
+					</div>
+					<div class="col-6 col-md-2 small">
+						<div class="d-md-none text-body-secondary">Zpracováno</div>
+						{include messageTime, time: $message->processedAt}
+					</div>
+					<div class="col col-md-3 small">
+						<span class="badge text-bg-{$badge} text-wrap text-start">{$message->outcome->getLabel()}</span>
+					</div>
+					<div n:if="$message->shipmentId || $needsReview" class="col-auto ms-auto col-md-2 text-end">
+						<div class="dropdown">
+							<button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"
+								aria-expanded="false" aria-label="Akce zprávy {$message->subject ?? 'bez předmětu'}">Akce</button>
+							<div class="dropdown-menu dropdown-menu-end">
+								<a n:if="$message->shipmentId" class="dropdown-item" n:href="Shipment:detail, id: $message->shipmentId">
+									<i class="bi bi-box-seam" aria-hidden="true"></i> Přejít na zásilku
+								</a>
+								{if $needsReview}
+									<p class="dropdown-item-text small text-body-secondary mb-0">Ve schránce otevřete zprávu podle předmětu a času doručení. Automatický import z ní nedokázal jednoznačně určit údaje o zásilce.</p>
+									<a class="dropdown-item" n:href="Shipment:import"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i> Importovat původní avízo (.eml)</a>
+									<a class="dropdown-item" n:href="Shipment:add"><i class="bi bi-plus-lg" aria-hidden="true"></i> Zadat zásilku ručně</a>
+								{/if}
+							</div>
+						</div>
+					</div>
+					<div n:else class="d-none d-md-block col-md-2"></div>
+				</div>
+			</div>
+		</div>
+	</section>
 	{/foreach}
-	<nav n:if="$pages->pageCount > 1" class="d-flex gap-3" aria-label="Stránky historie">
+	<nav n:if="$pages->pageCount > 1" class="mt-3 d-flex gap-3" aria-label="Stránky historie">
 		<a n:if="!$pages->first" n:href="history, page: $pages->page - 1">Novější zprávy</a>
 		<a n:if="!$pages->last" n:href="history, page: $pages->page + 1">Starší zprávy</a>
 	</nav>
 {else}
 	<p>Zatím nebyla zpracována žádná zpráva ze schránky.</p>
 {/if}
+{/block}
+
+{define messageTime, $time}
+	<time n:if="$time" datetime="{$time->format(\DATE_ATOM)}">{$time->setTimezone($timezone)|date:'j. n. Y H:i:s'}</time>
+	<span n:else class="text-body-secondary">—</span>
+{/define}

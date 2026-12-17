@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /** @testCase */
 
-use Tester\Assert;
+use DuckTracking\Model\Email\Inbound\{DeliveryOutcome, ImportedMessageRepository, MailboxService};
+use Tester\{Assert, DomQuery};
 
 require __DIR__ . '/../bootstrap.php';
 require __DIR__ . '/../Support/HttpTestCase.php';
@@ -11,6 +12,51 @@ require __DIR__ . '/../Support/email.php';
 
 final class MailTest extends HttpTestCase
 {
+	public function testHistoryShowsMailboxGroupsTimesAndActions(): void
+	{
+		$mailboxes = $this->container->getByType(MailboxService::class);
+		$history = $this->container->getByType(ImportedMessageRepository::class);
+		foreach (['prijem@example.org', 'archiv@example.org'] as $address) {
+			$mailboxes->save($this->owner, 'imap.example.org', $address, 'synthetic-password', 'INBOX');
+		}
+		[$inbox, $archive] = $mailboxes->forOwner($this->owner);
+		$shipment = $this->service->save($this->owner, null, pplShipmentFields());
+		$metadata = [
+			'user_id' => $this->owner,
+			'source' => 'imap',
+			'received_at' => '2026-12-17 16:10:01',
+			'processed_at' => '2026-12-17 16:15:02',
+			'from_addresses' => 'dopravce@example.org',
+			'to_addresses' => 'prijem@example.org',
+		];
+		$history->record($metadata + [
+			'delivery_key' => random_bytes(32), 'mailbox_id' => $inbox->id,
+			'shipment_id' => $shipment, 'subject' => 'Převzali jsme zásilku', 'outcome' => DeliveryOutcome::Created->value,
+		]);
+		$history->record($metadata + [
+			'delivery_key' => random_bytes(32), 'mailbox_id' => $archive->id,
+			'subject' => 'Avízo vyžaduje kontrolu', 'outcome' => DeliveryOutcome::NeedsReview->value,
+		]);
+		$this->browser->login($this->accounts);
+
+		[$status, $html] = $this->browser->request(null, '/settings/mail/history');
+		Assert::same(200, $status);
+		Assert::contains('dopravce@example.org', $html);
+		Assert::contains('17. 12. 2026 17:10:01', $html);
+		Assert::contains('17. 12. 2026 17:15:02', $html);
+		$page = DomQuery::fromHtml($html);
+		$groups = $page->find('section .list-group');
+		Assert::count(2, $groups);
+		Assert::contains('IMAP · prijem@example.org / INBOX', $html);
+		Assert::contains('IMAP · archiv@example.org / INBOX', $html);
+		Assert::count(1, $page->find('.badge.text-bg-success'));
+		Assert::count(1, $page->find('.badge.text-bg-warning'));
+		Assert::count(1, $page->find(".dropdown-menu a[href='/shipments/$shipment']"));
+		Assert::count(1, $page->find('.dropdown-menu a[href="/shipments/import"]'));
+		Assert::count(1, $page->find('.dropdown-menu a[href="/shipments/add"]'));
+	}
+
+
 	public function testSettingsNavigationAndMailRouteAliases(): void
 	{
 		$this->browser->login($this->accounts);
