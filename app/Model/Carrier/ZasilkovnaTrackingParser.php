@@ -40,23 +40,55 @@ final class ZasilkovnaTrackingParser implements TrackingParser
 			throw new TrackingFailure('invalid_identity');
 		}
 		$record = $matches[0];
-		$status = $this->field($pool, $record, 'packetStatusId');
-		if ($status === 3 || $status === '3') {
-			return [new TrackingObservation(ShipmentStatus::Delivered, 'delivered')];
-		}
-		if ($status !== 2 && $status !== '2') {
-			throw new TrackingFailure('unmapped');
-		}
-		$value = $this->field($pool, $record, 'storedUntil');
+		$status = match ($this->field($pool, $record, 'packetStatusId')) {
+			2, '2' => ShipmentStatus::ReadyForPickup,
+			3, '3' => ShipmentStatus::Delivered,
+			default => throw new TrackingFailure('unmapped'),
+		};
 		$until = null;
-		if ($value !== null) {
+		if ($status === ShipmentStatus::ReadyForPickup && ($value = $this->field($pool, $record, 'storedUntil')) !== null) {
 			$until = is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value, new \DateTimeZone('Europe/Prague')) : false;
 			if (!$until || $until->format('Y-m-d') !== $value) {
 				throw new TrackingFailure('invalid_date');
 			}
 			$until = $until->setTime(23, 59, 59)->setTimezone(new \DateTimeZone('UTC'));
 		}
-		return [new TrackingObservation(ShipmentStatus::ReadyForPickup, 'ready_for_pickup', pickupUntil: $until)];
+		[$place, $address] = $this->deliveryPlace($pool, $record);
+		return [new TrackingObservation($status, $status->value, pickupUntil: $until, place: $place, address: $address)];
+	}
+
+	/** @return array{?string, ?string} */
+	private function deliveryPlace(array $pool, array $record): array
+	{
+		$place = $this->optionalText($pool, $record, 'branchAddress');
+		$address = $this->optionalText($pool, $record, 'branchAddressFull');
+		if ($address === null) {
+			$homeDelivery = $place !== null && Strings::match($place, '/\b(?:domů|na adresu)\b/iu') !== null;
+			return [$homeDelivery ? 'Doručení na adresu' : $place, null];
+		}
+
+		$lines = array_filter(
+			array_map(Strings::trim(...), explode("\n", Strings::normalizeNewLines($address))),
+			static fn(string $line): bool => $line !== '',
+		);
+		// The display label can end with the same street shown in the full address.
+		$street = $place === null ? null : Strings::after($place, ', ', -1);
+		if ($street !== null && in_array($street, $lines, true)) {
+			$place = Strings::before($place, ', ', -1);
+		}
+		$address = implode(', ', $lines);
+		return [$place, mb_strlen($address) <= 255 ? $address : null];
+	}
+
+	private function optionalText(array $pool, array $record, string $field): ?string
+	{
+		$index = $record[$field] ?? null;
+		$value = is_int($index) ? ($pool[$index] ?? null) : null;
+		if (!is_string($value)) {
+			return null;
+		}
+		$value = Strings::trim($value);
+		return $value !== '' && mb_strlen($value) <= 255 ? $value : null;
 	}
 
 	private function field(array $pool, array $record, string $field): mixed

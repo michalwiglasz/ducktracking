@@ -64,6 +64,21 @@ final class TrackingRunnerPickupTest extends Tester\TestCase
 		$this->shipments->undoReceipt(1, $id);
 		Assert::same($id, $this->checks->next(['zasilkovna'])?->id, 'Resume after undo.');
 	}
+
+
+	public function testHomeDeliveryKeepsTheKnownAddress(): void
+	{
+		$id = $this->shipments->save(1, null, $this->fields);
+		$this->db->query('UPDATE shipments SET pickup_address=? WHERE id=?', 'Ukázková 1, 100 00 Praha', $id);
+		$check = due($this->db, $id, $this->checks);
+		$doc = packeta(null, status: '3', place: 'CZ Zásilkovna domů HD');
+
+		Assert::true($this->service->apply($check, $doc, $this->pack->parse($doc, 'Z0123')));
+		$shipment = $this->db->fetch('SELECT pickup_name, pickup_address, status FROM shipments WHERE id=?', $id);
+		Assert::same('Doručení na adresu', $shipment->pickup_name);
+		Assert::same('Ukázková 1, 100 00 Praha', $shipment->pickup_address);
+		Assert::same('delivered', $shipment->status);
+	}
 }
 
 (new TrackingRunnerPickupTest)->run();

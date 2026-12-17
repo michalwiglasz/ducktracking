@@ -29,6 +29,23 @@ test('Zásilkovna zohlední přechod na letní čas', function (): void {
 	Assert::exception(fn() => $pack->parse($doc, 'Z999'), TrackingFailure::class, 'invalid_identity');
 });
 
+test('Zásilkovna načte výdejní místo a adresu bez opakované ulice', function (): void {
+	$parser = new ZasilkovnaTrackingParser;
+	$document = packeta('2027-03-28', place: 'Testovací výdejna, Ukázková 1', address: "Ukázková 1\r\n100 00 Praha");
+	[$observation] = $parser->parse($document, '0123');
+	Assert::same(ShipmentStatus::ReadyForPickup, $observation->status);
+	Assert::same('Testovací výdejna', $observation->place);
+	Assert::same('Ukázková 1, 100 00 Praha', $observation->address);
+});
+
+test('Zásilkovna rozliší doručení na adresu bez zveřejněné adresy', function (): void {
+	$parser = new ZasilkovnaTrackingParser;
+	[$observation] = $parser->parse(packeta(null, status: '3', place: 'CZ Zásilkovna domů HD'), 'Z0123');
+	Assert::same(ShipmentStatus::Delivered, $observation->status);
+	Assert::same('Doručení na adresu', $observation->place);
+	Assert::null($observation->address);
+});
+
 test('PPL rozliší předání výdejně a příjemci', function (): void {
 	$ppl = new PplTrackingParser;
 	$parcel = deliveredPplParcel();

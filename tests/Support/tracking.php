@@ -9,9 +9,10 @@ function document(array $data): TrackingDocument
 	return new TrackingDocument(json_encode($data, JSON_THROW_ON_ERROR), 'application/json', new DateTimeImmutable);
 }
 
-function packeta(string $until): TrackingDocument
+function packeta(?string $until, string $status = '2', ?string $place = null, ?string $address = null): TrackingDocument
 {
-	$data = [['barcode' => 1, 'packetStatusId' => 2, 'storedUntil' => 3, 'canProlong' => 4], 'Z0123', '2', $until, '2099-12-31'];
+	$record = ['barcode' => 1, 'packetStatusId' => 2, 'storedUntil' => 3, 'canProlong' => 4];
+	$data = [$record + ['branchAddress' => 5, 'branchAddressFull' => 6], 'Z0123', $status, $until, '2099-12-31', $place, $address];
 	return new TrackingDocument('<script id="__NUXT_DATA__">' . json_encode($data) . '</script>', 'text/html', new DateTimeImmutable);
 }
 
