@@ -26,7 +26,8 @@ final class PplEmailParser extends CarrierEmailParser
 		$subject = Strings::replace(mb_strtolower($message->subject), '/^ppl\s*[–—-]\s*/u');
 		$phase = match ($subject) {
 			'převzali jsme vaši zásilku' => [ShipmentStatus::Shipped, 'shipped'],
-			'doručení vaší zásilky se nezdařilo' => [ShipmentStatus::InTransit, 'delivery_attempt_failed'],
+			'doručení vaší zásilky se nezdařilo',
+			'zásilku se nepodařilo doručit na výdejní místo' => [ShipmentStatus::InTransit, 'delivery_attempt_failed'],
 			'vaši zásilku budeme dnes doručovat' => [ShipmentStatus::InTransit, 'out_for_delivery'],
 			'vaše zásilka na vás čeká ve výdejním místě' => [ShipmentStatus::ReadyForPickup, 'ready_for_pickup'],
 			'vaše zásilka na vás stále čeká ve výdejním místě',

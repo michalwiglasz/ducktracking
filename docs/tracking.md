@@ -17,6 +17,8 @@ V lokální sadě je 28 zpráv od pěti dopravců a Alzy. U všech šesti služe
 
 U Alzy je v místním HTML vzorku PIN pod společným záhlavím tabulky. Syntetické testy navíc pokrývají PIN přímo za popiskem „Kód pro vyzvednutí“, pevnou mezeru mezi trojicemi číslic a odmítnutí rozporných kódů. Po uplynutí lhůty se importovaný PIN přestane zobrazovat.
 
+Avízo PPL „Zásilku se nepodařilo doručit na výdejní místo“ dokládá neúspěšný pokus o doručení. Zásilka je na cestě. HTML avízo ověřené přes IMAP obsahuje také název a adresu plánovaného náhradního výdejního místa a PIN pro převzetí.
+
 Samostatné parsery pokrývají všech 28 vzorků. U Alzy, IKEA, Luxoru, Martinusu, Penerini a Vaše-krmivo.cz tvoří výchozí popisek název nejdražšího výrobku podle ceny za kus. Pokud ceny nelze porovnat nebo se o nejvyšší cenu dělí více výrobků, rozhoduje pořadí v avízu. Počet dalších položek počítá řádky výrobků, bez dopravy a slev (např. „Police (+ 2 další)“ nebo „Kniha (+ 5 dalších)“). Název lze ručně upravit. Termíny uvedené jen datem platí do konce místního dne.
 
 Pro Alzu, PPL, DPD a Zásilkovnu zde chybí doložené finální avízo o převzetí příjemcem. Přehled proto potřebuje ruční uzavření zásilky. Dostupnost údajů se může mezi šablonami lišit.

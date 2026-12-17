@@ -77,6 +77,21 @@ test('Neúspěšný pokus ukončí okno', function () use ($original): void {
 	Assert::null($expected->deliveryWindowStart);
 });
 
+test('Neúspěšné doručení na výdejní místo načte náhradní místo', function () use ($fields): void {
+	$html = '<p>Zásilku doručíme na jiné výdejní místo.</p>' . "<p>$fields Váha zásilky: 1 kg</p>"
+		. '<h2>Na jaké výdejní místo bude zásilka doručena?</h2>'
+		. '<dl><dt>Název:</dt><dd>Testovací Parcelshop</dd><dt>Adresa:</dt><dd>Ukázková 1, 100 00 Praha</dd>'
+		. '<dt>Mapa:</dt><dd><a href="https://example.org/map">Zobrazit</a></dd></dl>';
+	$notice = emailParser()->parse(eml('Zásilku se nepodařilo doručit na výdejní místo', $html, type: 'text/html'));
+	Assert::same(ShipmentStatus::InTransit, $notice?->status);
+	Assert::same('delivery_attempt_failed', $notice->eventKind);
+	Assert::same('00001234567', $notice->trackingNumber);
+	Assert::same('001234', $notice->pickupCode);
+	Assert::same('Testovací Parcelshop', $notice->pickupName);
+	Assert::same('Ukázková 1, 100 00 Praha', $notice->pickupAddress);
+	Assert::null($notice->pickupUntil);
+});
+
 test('Původní čas a obsah v textu a HTML', function () use ($forwardedBody, $forward, $original): void {
 	$parser = emailParser();
 	$expected = $parser->parse($original);

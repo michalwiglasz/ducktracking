@@ -64,14 +64,15 @@ final class PplImportTest extends HttpTestCase
 	}
 
 
-	public function testFailedAttemptAndRetry(): void
+	/** @dataProvider failedAttemptSubjects */
+	public function testFailedAttemptAndRetry(string $subject): void
 	{
 		$this->browser->login($this->accounts);
 		$lookup = $this->db->prepare('SELECT id FROM shipments WHERE user_id = ? AND tracking_key = ?');
 		$attemptNumber = '0005678';
 		$delivery = str_replace('0004567', $attemptNumber, pplEmail('Vaši zásilku budeme dnes doručovat', '8'))
 			. ' dnes vám budeme v čase 13:47 - 14:47 doručovat';
-		$failure = str_replace(['0004567', '10:00:00'], [$attemptNumber, '10:00:38'], pplEmail('Doručení Vaší zásilky se nezdařilo', '9'));
+		$failure = str_replace(['0004567', '10:00:00'], [$attemptNumber, '10:00:38'], pplEmail($subject, '9'));
 		$this->browser->upload($delivery);
 		$lookup->execute([$this->owner, $attemptNumber]);
 		$attemptId = (int) $lookup->fetchColumn();
@@ -83,13 +84,22 @@ final class PplImportTest extends HttpTestCase
 		Assert::contains('Neúspěšný pokus o doručení', $this->browser->request()[1]);
 		$forward = "From: test@example.org\r\nSubject: Fwd: PPL\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"
 			. "----- Přeposlaná zpráva -----\nOd: support@ppl.cz\nDatum: út 9. 6. 2026 v 12:00\n"
-			. "Předmět: Doručení Vaší zásilky se nezdařilo\n\n" . explode("\r\n\r\n", $failure, 2)[1];
+			. "Předmět: $subject\n\n" . explode("\r\n\r\n", $failure, 2)[1];
 		Assert::same(303, $this->browser->upload($forward)[0]);
 		Assert::count(2, $this->events->history($this->owner, $attemptId));
 		$this->browser->upload(str_replace('8 Jun', '10 Jun', $delivery));
 		Assert::notNull($this->shipments->owned($this->owner, $attemptId)->deliveryWindowEnd);
 		Assert::notContains('Neúspěšný pokus o doručení', $this->browser->request()[1]);
 		Assert::contains('Neúspěšný pokus o doručení', $this->browser->request(null, '/shipments/' . $attemptId)[1]);
+	}
+
+
+	protected function failedAttemptSubjects(): array
+	{
+		return [
+			'delivery failure' => ['Doručení Vaší zásilky se nezdařilo'],
+			'pickup point failure' => ['PPL – Zásilku se nepodařilo doručit na výdejní místo'],
+		];
 	}
 }
 
