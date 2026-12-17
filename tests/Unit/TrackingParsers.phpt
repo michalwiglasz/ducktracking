@@ -46,6 +46,12 @@ test('Zásilkovna rozliší doručení na adresu bez zveřejněné adresy', func
 	Assert::null($observation->address);
 });
 
+test('Zásilkovna odmítne neznámý stav i se zveřejněnou adresou', function (): void {
+	$parser = new ZasilkovnaTrackingParser;
+	$document = packeta(null, status: '99', place: 'Testovací výdejna', address: 'Ukázková 1');
+	Assert::exception(fn() => $parser->parse($document, 'Z0123'), TrackingFailure::class, 'unmapped');
+});
+
 test('PPL rozliší předání výdejně a příjemci', function (): void {
 	$ppl = new PplTrackingParser;
 	$parcel = deliveredPplParcel();

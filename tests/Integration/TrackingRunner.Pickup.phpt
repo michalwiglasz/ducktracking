@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** @testCase */
 
 use DuckTracking\Model\Carrier\ZasilkovnaTrackingParser;
-use DuckTracking\Model\Shipment\ShipmentService;
+use DuckTracking\Model\Shipment\{ShipmentService, ShipmentStatus};
 use DuckTracking\Model\Tracking\{ShipmentTrackingCheckRepository, ShipmentTrackingCheckService};
 use Tester\Assert;
 
@@ -78,6 +78,31 @@ final class TrackingRunnerPickupTest extends Tester\TestCase
 		Assert::same('Doručení na adresu', $shipment->pickup_name);
 		Assert::same('Ukázková 1, 100 00 Praha', $shipment->pickup_address);
 		Assert::same('delivered', $shipment->status);
+	}
+
+
+	public function testTransitAddressIsStoredAfterAnUnmappedCheck(): void
+	{
+		$id = $this->shipments->save(1, null, $this->fields + ['status' => ShipmentStatus::Shipped->value]);
+		$this->checks->failed(due($this->db, $id, $this->checks), 'unmapped', 900);
+		$document = packeta(null, status: '31', place: 'Testovací výdejna, Ukázková 1', address: "Ukázková 1\n100 00 Praha");
+
+		for ($attempt = 0; $attempt < 2; $attempt++) {
+			$check = due($this->db, $id, $this->checks);
+			$observations = $this->pack->parse($document, $check->number);
+			Assert::true($this->service->apply($check, $document, $observations));
+		}
+
+		$shipment = $this->db->fetch('SELECT pickup_name, pickup_address, pickup_until, status FROM shipments WHERE id=?', $id);
+		Assert::same('Testovací výdejna', $shipment->pickup_name);
+		Assert::same('Ukázková 1, 100 00 Praha', $shipment->pickup_address);
+		Assert::same(ShipmentStatus::InTransit->value, $shipment->status);
+		Assert::null($shipment->pickup_until);
+		$check = $this->db->fetch('SELECT failures, last_error, last_success_at FROM shipment_tracking_checks WHERE shipment_id=?', $id);
+		Assert::same(0, $check->failures);
+		Assert::null($check->last_error);
+		Assert::notNull($check->last_success_at);
+		Assert::same(1, $this->db->fetchField("SELECT COUNT(*) FROM shipment_events WHERE source='tracking' AND shipment_id=?", $id));
 	}
 }
 

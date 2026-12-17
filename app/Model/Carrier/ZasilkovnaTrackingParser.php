@@ -41,6 +41,7 @@ final class ZasilkovnaTrackingParser implements TrackingParser
 		}
 		$record = $matches[0];
 		$status = match ($this->field($pool, $record, 'packetStatusId')) {
+			31, '31' => ShipmentStatus::InTransit,
 			2, '2' => ShipmentStatus::ReadyForPickup,
 			3, '3' => ShipmentStatus::Delivered,
 			default => throw new TrackingFailure('unmapped'),
