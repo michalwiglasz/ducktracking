@@ -19,6 +19,8 @@ final class RouterFactory
 		$routes->addRoute('login', 'Sign:default');
 		$routes->addRoute('logout', 'Sign:out');
 		$routes->addRoute('settings/notifications[/<action>]', 'Notification:default');
+		$routes->addRoute('settings/tracking/<id [1-9][0-9]*>/check', 'Tracking:check');
+		$routes->addRoute('settings/tracking', 'Tracking:default');
 		$routes->addRoute('shipments/<id [1-9][0-9]*>[/<action>]', 'Shipment:detail');
 		$routes->addRoute('shipments/<action>', 'Shipment:');
 		return $routes;

@@ -41,6 +41,7 @@ database:
 services:
 	router: DuckTracking\Routing\RouterFactory::create()
 	- DuckTracking\Presentation\Mail\MailPresenter(notificationsEnabled: %notificationsEnabled%)
+	- DuckTracking\Presentation\Tracking\TrackingPresenter(notificationsEnabled: %notificationsEnabled%)
 	- DuckTracking\Model\Security\UserService
 	- DuckTracking\Model\Shipment\ShipmentRepository
 	- DuckTracking\Model\Shipment\PickupCredentialService(key: %secretKey%)

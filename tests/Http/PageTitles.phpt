@@ -37,6 +37,7 @@ final class PageTitlesTest extends HttpTestCase
 			'import email' => ['/shipments/import', 'Importovat email'],
 			'mail settings' => ['/settings/mail', 'Příjem pošty'],
 			'mail history' => ['/settings/mail/history', 'Historie příjmu'],
+			'tracking settings' => ['/settings/tracking', 'Sledování zásilek'],
 			'notification settings' => ['/settings/notifications', 'Oznámení'],
 		];
 	}

@@ -5,6 +5,11 @@
 				<i class="bi bi-envelope" aria-hidden="true"></i> Příjem pošty
 			</a>
 		</li>
+		<li class="nav-item">
+			<a class="nav-link{if $currentSettingsTab === 'tracking'} active{/if}" n:href="Tracking:default" n:attr="aria-current: $currentSettingsTab === 'tracking' ? 'page' : null">
+				<i class="bi bi-truck" aria-hidden="true"></i> Sledování
+			</a>
+		</li>
 		<li n:if="$notificationsEnabled" class="nav-item">
 			<a class="nav-link{if $currentSettingsTab === 'notifications'} active{/if}" n:href="Notification:default" n:attr="aria-current: $currentSettingsTab === 'notifications' ? 'page' : null">
 				<i class="bi bi-bell" aria-hidden="true"></i> Oznámení

@@ -86,6 +86,8 @@ Migrace `008_ignored_import_messages.sql` přidává výsledek **Nerelevantní z
 3. Detail ukazuje historii a podle dostupných údajů také místo výdeje, odhad doručení, časové okno nebo konec úložní doby. Z nabídky na kartě můžete zásilku upravit, otevřít sledování v nové kartě nebo potvrdit doručení. Potvrzení lze zrušit.
 4. Výdejní kódy jsou ve výchozím stavu skryté. V přehledu je lze odkrýt hromadně nebo u jednotlivé zásilky. Kód aplikace načte po vyžádání. QR kód Zásilkovny obsahuje výdejní kód. U připravené objednávky Luxoru obsahuje číslo objednávky.
 
+V **Nastavení → Sledování** najdete poslední pokus, příští plánovanou kontrolu a výsledek webového sledování. V nabídce **Akce** můžete u otevřené zásilky spustit kontrolu ihned nebo přejít na její detail či web dopravce.
+
 ### Ruční import e-mailu
 
 V menu zvolte **Importovat email** a vyberte jeden soubor `.eml` do 2 MiB. Soubor můžete přetáhnout na formulář nebo přímo na přehled. Import po úspěchu ukáže, která zásilka vznikla nebo se aktualizovala. Opakované nahrání stejného avíza nevytváří další událost.

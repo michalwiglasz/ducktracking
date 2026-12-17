@@ -1,0 +1,74 @@
+{block content}
+{include '../@settingsTabs.latte'}
+<h1 class="h3 mb-3">{block title}Sledování zásilek{/block}</h1>
+{if $checks}
+	<div class="list-group">
+		<div class="list-group-item bg-body-tertiary d-none d-md-block small fw-semibold">
+			<div class="row g-2 align-items-center">
+				<div class="col">Zásilka</div>
+				<div class="col-2">Poslední kontrola</div>
+				<div class="col-2">Příští kontrola</div>
+				<div class="col-3">Výsledek</div>
+				<div class="col-2 text-end">Akce</div>
+			</div>
+		</div>
+		<div n:foreach="$checks as $check" class="list-group-item">
+			{var $shipment = $check->shipment}
+			{var $trackingUrl = $shipment->getTrackingUrl()}
+			<div class="row g-2 align-items-center">
+				<div class="col-12 col-md text-break">
+					<a class="fw-semibold link-body-emphasis text-decoration-none" n:href="Shipment:detail, id: $shipment->id">{$shipment->getDescription()}</a>
+					<div class="small text-body-secondary">{$shipment->getReference()}</div>
+				</div>
+				<div class="col-6 col-md-2 small">
+					<div class="d-md-none text-body-secondary">Poslední kontrola</div>
+					{include checkTime, time: $check->lastAttemptAt}
+				</div>
+				<div class="col-6 col-md-2 small">
+					<div class="d-md-none text-body-secondary">Příští kontrola</div>
+					{include checkTime, time: $check->nextCheckAt}
+				</div>
+				<div class="col col-md-3 small">
+					{if $check->lastError !== null}
+						<span class="badge text-bg-danger">Chyba</span> <code class="text-break">{$check->lastError}</code>
+					{elseif $check->lastAttemptAt !== null}
+						<span class="badge text-bg-success">Úspěšná kontrola</span>
+					{else}
+						<span class="text-body-secondary">Dosud nezkontrolováno</span>
+					{/if}
+				</div>
+				<div class="col-auto col-md-2 text-end">
+					<div class="dropdown">
+						<button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"
+							aria-expanded="false" aria-label="Akce zásilky {$shipment->getReference()}">Akce</button>
+						<div class="dropdown-menu dropdown-menu-end">
+							<a class="dropdown-item" n:href="Shipment:detail, id: $shipment->id">
+								<i class="bi bi-box-seam" aria-hidden="true"></i> Přejít na zásilku
+							</a>
+							<a n:if="$trackingUrl" class="dropdown-item" href="{$trackingUrl}" target="_blank" rel="noopener noreferrer">
+								<i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Přejít na trackingový web
+							</a>
+							<form method="post" action="{link check, id: $shipment->id, page: $pages->page}">
+								<button type="submit" class="dropdown-item" n:attr="disabled: !$check->canCheck()">
+									<i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Zkontrolovat
+								</button>
+							</form>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<nav n:if="$pages->pageCount > 1" class="mt-3 d-flex gap-3" aria-label="Stránky sledování">
+		<a n:if="!$pages->first" n:href="default, page: $pages->page - 1">Předchozí</a>
+		<a n:if="!$pages->last" n:href="default, page: $pages->page + 1">Další</a>
+	</nav>
+{else}
+	<p>Zatím tu nejsou žádné zásilky s webovým sledováním.</p>
+{/if}
+{/block}
+
+{define checkTime, $time}
+	<time n:if="$time" datetime="{$time->format(\DATE_ATOM)}">{$time->setTimezone($timezone)|date:'j. n. Y H:i'}</time>
+	<span n:else class="text-body-secondary">—</span>
+{/define}

@@ -19,6 +19,17 @@ final class ShipmentTrackingCheckService
 		private NotificationDeliveryService $notifications,
 	) {}
 
+	public function countForOwner(int $owner): int
+	{
+		return $this->checks->countForOwner($owner);
+	}
+
+	/** @return list<ShipmentTrackingSummary> */
+	public function forOwner(int $owner, int $limit, int $offset): array
+	{
+		return $this->checks->forOwner($owner, $limit, $offset);
+	}
+
 	public function apply(ShipmentTrackingCheck $check, TrackingDocument $document, array $observations): bool
 	{
 		return $this->db->transaction(function () use ($check, $document, $observations) {
