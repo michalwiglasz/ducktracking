@@ -4,7 +4,7 @@
 {include '_card.latte', row: $row, detail: true}
 <h2 class="h5 mt-4">Historie zásilky</h2>
 <ol class="list-group">
-<li class="list-group-item" n:foreach="$history as $event"><strong>{if $event->kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->kind === 'delivery_attempt_failed'}Neúspěšný pokus o doručení{elseif $event->status}{$event->status->label()}{elseif $event->kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
+<li class="list-group-item" n:foreach="$history as $event"><strong>{if $event->kind === 'receipt_undone'}Potvrzení doručení zrušeno{elseif $event->kind === 'delivery_attempt_failed'}Neúspěšný pokus o doručení{elseif $event->kind === 'delivery_redirected'}Přesměrování zásilky{elseif $event->status}{$event->status->label()}{elseif $event->kind === 'delay_notice'}Oznámení o zpoždění{else}Aktualizace zásilky{/if}</strong>
 <span class="d-block text-body-secondary small">{$event->eventAt|pragueDateTime} · {$event->sourceLabel()}</span>
 <span class="d-block text-body-secondary small" n:if="$event->estimatedDeliveryAt">Odhad doručení: {$event->estimatedDeliveryAt|pragueDateTime}</span>
 <span class="d-block text-body-secondary small" n:if="$event->deliveryWindowStart && $event->deliveryWindowEnd">{if $row->carrier::UsesPickupWindow}Termín vyzvednutí{else}Doručení{/if}: {$event->deliveryWindowStart|pragueDateTime} – {$event->deliveryWindowEnd|pragueDateTime}</span>

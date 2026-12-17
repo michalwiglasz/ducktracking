@@ -23,6 +23,10 @@ final class ZasilkovnaEmailParser extends CarrierEmailParser
 
 	protected function parseNotice(EmailMessage $message): ?ShipmentNotice
 	{
+		if ($message->subject === 'Zásilku jste si úspěšně přesměrovali') {
+			return $this->parseRedirection($message);
+		}
+
 		$kind = match ($message->subject) {
 			'Převzali jsme zásilku', 'Zásilka byla převzata', 'Vaše zásilka byla přijata k přepravě' => 'shipped',
 			'Zásilka je připravena k výdeji', 'Vaše zásilka je připravena k vyzvednutí' => 'ready_for_pickup',
@@ -47,6 +51,20 @@ final class ZasilkovnaEmailParser extends CarrierEmailParser
 			pickupAddress: $message->field('/Adresa: (.{1,255}?) Zobrazit na mapě/iu')
 				?? $message->field('/\b(Z-BOX .{1,248}?) Zobrazit na mapě/u'),
 			pickupUntil: $this->deadline($message),
+			trackingUrl: $this->carrier->trackingUrl(null, $number));
+	}
+
+	private function parseRedirection(EmailMessage $message): ?ShipmentNotice
+	{
+		$number = $message->field('/\bpřesměrování zásilky\s+Z?([0-9]{10})\s+od\b/iu');
+		$address = $message->field('/\bNové místo:\s*(.{1,255}?)\s+(?=Prosíme vyčkejte\b|Jakmile bude zásilka\b)/iu');
+		if ($number === null || $address === null) {
+			return null;
+		}
+
+		$number = 'Z' . $number;
+		return new ShipmentNotice($this->carrier->code, $number, ShipmentStatus::InTransit, 'delivery_redirected', $message->utcDate(),
+			pickupAddress: $address,
 			trackingUrl: $this->carrier->trackingUrl(null, $number));
 	}
 

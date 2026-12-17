@@ -86,8 +86,11 @@ final class EmailImport
 			if ($notice->deliveryWindowStart !== null) {
 				$values['estimated_delivery_at'] = null;
 			}
-			if ($notice->eventKind === 'delivery_attempt_failed') {
+			if (in_array($notice->eventKind, ['delivery_attempt_failed', 'delivery_redirected'], true)) {
 				$values['estimated_delivery_at'] = $values['delivery_window_start_at'] = $values['delivery_window_end_at'] = null;
+			}
+			if ($notice->eventKind === 'delivery_redirected') {
+				$values['pickup_name'] = $notice->pickupName;
 			}
 			if ($notice->estimatedDeliveryAt !== null) {
 				$values['delivery_window_start_at'] = $values['delivery_window_end_at'] = null;
