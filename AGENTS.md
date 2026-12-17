@@ -3,6 +3,7 @@
 Soukromý český přehled příchozích zásilek. První produkční nasazení odpovídá tagu `v1.0.0`. Před změnou integrací projdi [přehled vzorových avíz](docs/tracking.md), před změnou úložiště [datový model](docs/databaze.md). [Architektura](docs/architektura.md) popisuje přihlášení, stavový model, a URL cron. Při implementaci postupuj podle [plánu fází a jejich návazností](docs/implementace.md).
 
 - Cílit na PHP 8.3+, Nette a MariaDB na sdíleném hostingu. Použít stávající Git repozitář a remote. Změny schématu verzovat společně s kódem.
+- Dokončené a ověřené změny průběžně commitovat, pokud vlastník neurčí jinak.
 - Každou databázovou entitu reprezentovat vlastní typovanou třídou. Řádky Nette Database mapovat při načtení. Službám, presenterům a šablonám předávat entity nebo typované projekce.
 - Pravidla šablon patří do parserů. Všechny změny fáze vyhodnocuje společný [číselník a pravidla přechodů](docs/stavy.md). Presenter čte uložený stav.
 - Všechny uživatelské dotazy omezit vlastníkem. Přístupové klíče, hesla, skutečná čísla zásilek, PSČ příjemců a kopie e-mailů držet mimo Git a logy.
